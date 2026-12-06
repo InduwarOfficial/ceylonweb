@@ -79,7 +79,9 @@ export default function AuthModal({ open, initialMode, onClose }) {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || 'We could not complete your registration.');
+        setError(
+          data.detail ? `${data.error} (${data.detail})` : data.error || 'We could not complete your registration.'
+        );
         return;
       }
       setSuccess(data.message);
@@ -111,7 +113,9 @@ export default function AuthModal({ open, initialMode, onClose }) {
         if (data.code === 'WAITING') {
           setWaitingPlatform(data.platform || 'Platform');
         }
-        setError(data.error || 'We could not sign you in.');
+        setError(
+          data.detail ? `${data.error} (${data.detail})` : data.error || 'We could not sign you in.'
+        );
         return;
       }
       onClose();

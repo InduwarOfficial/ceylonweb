@@ -43,11 +43,23 @@ export async function POST(request) {
 
     const supabase = getSupabaseAdmin();
 
-    const { data: existing } = await supabase
+    const { data: existing, error: existingError } = await supabase
       .from('members')
       .select('id')
       .eq('email', email.toLowerCase().trim())
       .maybeSingle();
+
+    if (existingError) {
+      console.error('Register lookup error:', existingError);
+      return NextResponse.json(
+        {
+          error: 'We could not reach the member database. Please try again in a moment.',
+          code: 'DB_ERROR',
+          detail: existingError.message,
+        },
+        { status: 500 }
+      );
+    }
 
     if (existing) {
       return NextResponse.json(
@@ -77,12 +89,16 @@ export async function POST(request) {
       finalPlatformId = String(platformId).trim();
 
       // Is this ID already verified by an admin?
-      const { data: saved } = await supabase
+      const { data: saved, error: savedError } = await supabase
         .from('saved_ids')
         .select('id')
         .eq('platform', finalPlatform)
         .eq('platform_id', finalPlatformId)
         .maybeSingle();
+
+      if (savedError) {
+        console.error('Saved ID lookup error:', savedError);
+      }
 
       approvalStatus = saved ? 'approved' : 'pending';
     }
@@ -110,7 +126,11 @@ export async function POST(request) {
     if (error) {
       console.error('Register error:', error);
       return NextResponse.json(
-        { error: 'Registration failed. Please try again.' },
+        {
+          error: 'Registration failed. Please try again.',
+          code: 'DB_ERROR',
+          detail: error.message,
+        },
         { status: 500 }
       );
     }

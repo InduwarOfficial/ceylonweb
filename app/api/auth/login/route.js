@@ -13,11 +13,24 @@ export async function POST(request) {
     }
 
     const supabase = getSupabaseAdmin();
-    const { data: member } = await supabase
+    const { data: member, error: memberError } = await supabase
       .from('members')
       .select('*')
       .eq('email', email.toLowerCase().trim())
       .maybeSingle();
+
+    if (memberError) {
+      console.error('Login lookup error:', memberError);
+      return NextResponse.json(
+        {
+          error:
+            'We could not reach the member database. Please try again in a moment, or contact us.',
+          code: 'DB_ERROR',
+          detail: memberError.message,
+        },
+        { status: 500 }
+      );
+    }
 
     if (!member) {
       return NextResponse.json(

@@ -34,6 +34,7 @@ export default function AdminPage() {
   const [feedbacks, setFeedbacks] = useState([]);
   const [messages, setMessages] = useState([]);
   const [settings, setSettings] = useState(EMPTY_SETTINGS);
+  const [health, setHealth] = useState(null);
   const [smtpPass, setSmtpPass] = useState('');
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState('');
@@ -49,25 +50,27 @@ export default function AdminPage() {
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [mRes, iRes, aRes, sRes, fRes, cRes] = await Promise.all([
+      const [mRes, iRes, aRes, sRes, fRes, cRes, hRes] = await Promise.all([
         fetch('/api/admin/members'),
         fetch('/api/admin/ids'),
         fetch('/api/admin/approve'),
         fetch('/api/admin/settings'),
         fetch('/api/feedback'),
         fetch('/api/contact'),
+        fetch('/api/admin/health'),
       ]);
       if (mRes.status === 401) {
         router.push('/admin/login');
         return;
       }
-      const [m, i, a, s, f, c] = await Promise.all([
+      const [m, i, a, s, f, c, h] = await Promise.all([
         mRes.json(),
         iRes.json(),
         aRes.json(),
         sRes.json(),
         fRes.json(),
         cRes.json(),
+        hRes.json(),
       ]);
       setMembers(m.members || []);
       setIds(i.ids || []);
@@ -75,6 +78,7 @@ export default function AdminPage() {
       if (s.settings) setSettings(s.settings);
       setFeedbacks(f.feedbacks || []);
       setMessages(c.messages || []);
+      setHealth(h);
     } catch {
       setError('Could not load data.');
     } finally {
@@ -252,6 +256,9 @@ export default function AdminPage() {
           <span>CeylonTraders</span>
         </Link>
         <div className="nav-actions">
+          <Link href="/" className="btn btn-glass btn-sm">
+            View site
+          </Link>
           <span className="badge badge-outline">Admin</span>
           <button className="btn btn-glass btn-sm" onClick={logout}>
             Sign out
@@ -333,6 +340,90 @@ export default function AdminPage() {
                       <span>Enabled members</span>
                     </div>
                   </div>
+
+                  {health && (
+                    <div
+                      style={{
+                        marginTop: 18,
+                        padding: '20px 22px',
+                        borderRadius: 'var(--r-lg)',
+                        border: '1px solid var(--line-soft)',
+                        background: 'var(--bg-soft)',
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          gap: 12,
+                          flexWrap: 'wrap',
+                          marginBottom: 14,
+                        }}
+                      >
+                        <b style={{ fontSize: 13.5 }}>System status</b>
+                        <span className="badge badge-outline">{health.url || 'no URL'}</span>
+                      </div>
+
+                      <div
+                        style={{
+                          display: 'flex',
+                          gap: 8,
+                          flexWrap: 'wrap',
+                          marginBottom: health.roleOk ? 12 : 14,
+                        }}
+                      >
+                        <span
+                          className={`badge ${health.roleOk ? 'badge-green' : 'badge-outline'}`}
+                        >
+                          Key role: {health.role}
+                        </span>
+                        {!health.roleOk && (
+                          <span className="badge badge-outline">
+                            SUPABASE_SERVICE_ROLE_KEY looks wrong
+                          </span>
+                        )}
+                      </div>
+
+                      <div style={{ display: 'grid', gap: 7 }}>
+                        {(health.checks || []).map((c) => (
+                          <div
+                            key={c.table}
+                            style={{
+                              display: 'flex',
+                              gap: 10,
+                              alignItems: 'flex-start',
+                              fontSize: 12.5,
+                              lineHeight: 1.5,
+                            }}
+                          >
+                            <span
+                              style={{
+                                width: 7,
+                                height: 7,
+                                borderRadius: '50%',
+                                marginTop: 6,
+                                flexShrink: 0,
+                                background: c.ok ? 'var(--ink)' : 'transparent',
+                                border: c.ok ? 'none' : '1.5px solid var(--ink)',
+                              }}
+                            />
+                            <code style={{ flexShrink: 0 }}>{c.table}</code>
+                            <span style={{ color: 'var(--ink-3)' }}>
+                              {c.ok ? 'OK' : c.error}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+
+                      {health.checks && health.checks.some((c) => !c.ok) && (
+                        <p style={{ marginTop: 14, fontSize: 12.5, lineHeight: 1.6 }}>
+                          Permission errors are fixed by running{' '}
+                          <code>supabase/fix-permissions.sql</code> in the Supabase SQL Editor.
+                        </p>
+                      )}
+                    </div>
+                  )}
 
                   <p
                     style={{
