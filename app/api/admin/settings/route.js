@@ -4,29 +4,31 @@ import { getAdminSession } from '../../../../lib/auth';
 import { sendTestEmail } from '../../../../lib/mailer';
 
 function unauthorized() {
-  return NextResponse.json({ error: 'Admin login required' }, { status: 401 });
+  return NextResponse.json({ error: 'Admin login required.' }, { status: 401 });
 }
 
-// GET - Email / SMTP Settings (password එක පෙන්නන්නේ නැහැ)
+function shape(data) {
+  return {
+    admin_email: data.admin_email || '',
+    smtp_host: data.smtp_host || '',
+    smtp_port: data.smtp_port || 587,
+    smtp_user: data.smtp_user || '',
+    smtp_from: data.smtp_from || '',
+    smtp_secure: !!data.smtp_secure,
+    has_pass: !!data.smtp_pass,
+  };
+}
+
+// GET — email / SMTP settings (the password is never returned)
 export async function GET(request) {
   if (!getAdminSession(request)) return unauthorized();
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase.from('site_settings').select('*').eq('id', 1).single();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({
-    settings: {
-      admin_email: data.admin_email || '',
-      smtp_host: data.smtp_host || '',
-      smtp_port: data.smtp_port || 587,
-      smtp_user: data.smtp_user || '',
-      smtp_from: data.smtp_from || '',
-      smtp_secure: !!data.smtp_secure,
-      has_pass: !!data.smtp_pass,
-    },
-  });
+  return NextResponse.json({ settings: shape(data) });
 }
 
-// POST - Settings Save කරන්න / Test Email යවන්න
+// POST — save settings or send a test email
 export async function POST(request) {
   if (!getAdminSession(request)) return unauthorized();
   const body = await request.json();
@@ -35,7 +37,7 @@ export async function POST(request) {
   if (body.action === 'test') {
     try {
       await sendTestEmail(body.to || undefined);
-      return NextResponse.json({ success: true, message: 'Test Email එක යවපුණා! Inbox එක බලන්න.' });
+      return NextResponse.json({ success: true, message: 'Test email sent — check your inbox.' });
     } catch (err) {
       return NextResponse.json({ error: err.message }, { status: 500 });
     }
@@ -43,8 +45,7 @@ export async function POST(request) {
 
   const { admin_email, smtp_host, smtp_port, smtp_user, smtp_pass, smtp_from, smtp_secure } = body;
 
-  // Password එක හිස්ව එවුවොත් පරණ එක තියාගන්න
-  let updateData = {
+  const updateData = {
     admin_email: admin_email || '',
     smtp_host: smtp_host || '',
     smtp_port: parseInt(smtp_port || '587', 10),
@@ -53,6 +54,7 @@ export async function POST(request) {
     smtp_secure: !!smtp_secure,
     updated_at: new Date().toISOString(),
   };
+  // Keep the stored password when the field is left blank
   if (smtp_pass && String(smtp_pass).trim()) {
     updateData.smtp_pass = String(smtp_pass).trim();
   }
@@ -65,16 +67,5 @@ export async function POST(request) {
     .single();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-  return NextResponse.json({
-    success: true,
-    settings: {
-      admin_email: data.admin_email || '',
-      smtp_host: data.smtp_host || '',
-      smtp_port: data.smtp_port || 587,
-      smtp_user: data.smtp_user || '',
-      smtp_from: data.smtp_from || '',
-      smtp_secure: !!data.smtp_secure,
-      has_pass: !!data.smtp_pass,
-    },
-  });
+  return NextResponse.json({ success: true, settings: shape(data) });
 }

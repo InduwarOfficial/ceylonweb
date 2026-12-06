@@ -5,7 +5,8 @@ import Link from 'next/link';
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const [form, setForm] = useState({ email: '', password: '' });
+  const [email, setEmail] = useState('ceylontraders379@gmail.com');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -17,46 +18,118 @@ export default function AdminLoginPage() {
       const res = await fetch('/api/admin/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ email, password }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || 'Login වෙන්න බැරි වුණා.');
+        setError(data.error || 'Incorrect email or password.');
         return;
       }
       router.push('/admin');
       router.refresh();
     } catch {
-      setError('Network error එකක් වුණා.');
+      setError('Network error. Please try again.');
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 20 }}>
-      <div className="modal-box" style={{ maxWidth: 440 }}>
-        <Link href="/" className="logo" style={{ marginBottom: 22 }}>
+    <div
+      style={{
+        minHeight: '100vh',
+        display: 'grid',
+        placeItems: 'center',
+        padding: 24,
+        background: 'var(--bg-soft)',
+      }}
+    >
+      <div style={{ width: '100%', maxWidth: 400 }}>
+        <Link
+          href="/"
+          className="logo"
+          style={{ justifyContent: 'center', marginBottom: 30, display: 'flex' }}
+        >
           <span className="logo-mark">CT</span>
-          <span>Ceylon<span className="gold-text">Traders</span></span>
+          <span>CeylonTraders</span>
         </Link>
-        <h3 className="modal-title">🔐 Admin Panel Login</h3>
-        <p className="modal-sub">Admin Email සහ Password එක දාලා Login වෙන්න.</p>
-        {error && <div className="form-error">{error}</div>}
-        <form onSubmit={submit}>
-          <div className="form-group">
-            <label>Admin Email</label>
-            <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required placeholder="admin@ceylontraders.com" />
-          </div>
-          <div className="form-group">
-            <label>Password</label>
-            <input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required placeholder="••••••••" />
-          </div>
-          <button className="btn btn-gold" style={{ width: '100%', justifyContent: 'center' }} disabled={loading}>
-            {loading ? <span className="spinner" /> : 'Login වෙන්න'}
-          </button>
-        </form>
-        <p className="modal-switch"><Link href="/" style={{ color: 'var(--gold-2)', fontWeight: 700 }}>← Home එකට ආපහු</Link></p>
+
+        <div
+          style={{
+            background: '#fff',
+            border: '1px solid var(--line-soft)',
+            borderRadius: 'var(--r-xl)',
+            padding: '36px 30px',
+            boxShadow: '0 24px 60px rgba(0,0,0,.07)',
+            animation: 'modalIn .5s cubic-bezier(.16,1,.3,1) both',
+          }}
+        >
+          <h1
+            style={{
+              fontSize: 25,
+              fontWeight: 600,
+              letterSpacing: '-0.035em',
+              textAlign: 'center',
+            }}
+          >
+            Admin access
+          </h1>
+          <p
+            style={{
+              marginTop: 8,
+              marginBottom: 26,
+              textAlign: 'center',
+              fontSize: 13.5,
+              color: 'var(--ink-3)',
+            }}
+          >
+            Sign in to manage members, IDs and approvals.
+          </p>
+
+          {error && <div className="form-error">{error}</div>}
+
+          <form onSubmit={submit}>
+            <div className="form-group">
+              <label>Email</label>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                autoComplete="username"
+              />
+            </div>
+            <div className="form-group">
+              <label>Password</label>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                required
+                autoComplete="current-password"
+              />
+            </div>
+            <button
+              className="btn btn-primary btn-block"
+              style={{ marginTop: 8 }}
+              disabled={loading}
+            >
+              {loading ? <span className="spinner" /> : 'Sign in'}
+            </button>
+          </form>
+        </div>
+
+        <p
+          style={{
+            textAlign: 'center',
+            marginTop: 20,
+            fontSize: 12.5,
+            color: 'var(--ink-4)',
+          }}
+        >
+          Authorised personnel only.
+        </p>
       </div>
     </div>
   );

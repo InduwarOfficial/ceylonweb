@@ -6,31 +6,54 @@ import { sendAdminNotification } from '../../../../lib/mailer';
 export async function POST(request) {
   try {
     const body = await request.json();
-    const { memberType, name, email, phone, city, birthday, password, confirmPassword, platform, platformId } = body;
+    const {
+      memberType,
+      name,
+      email,
+      phone,
+      city,
+      birthday,
+      password,
+      confirmPassword,
+      platform,
+      platformId,
+    } = body;
 
-    // Validation
     if (!name || !email || !phone || !city || !birthday || !password || !confirmPassword) {
-      return NextResponse.json({ error: 'අනිවාර්යයෙන්ම හැම field එකම පුරවන්න.' }, { status: 400 });
+      return NextResponse.json({ error: 'Please complete every field.' }, { status: 400 });
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return NextResponse.json({ error: 'හරි Email එකක් දාන්න.' }, { status: 400 });
+      return NextResponse.json({ error: 'Please enter a valid email address.' }, { status: 400 });
     }
     if (password.length < 6) {
-      return NextResponse.json({ error: 'Password එක අක්ෂර 6කට වඩා තියෙන්න ඕන.' }, { status: 400 });
+      return NextResponse.json(
+        { error: 'Your password must be at least 6 characters.' },
+        { status: 400 }
+      );
     }
     if (password !== confirmPassword) {
-      return NextResponse.json({ error: 'Password දෙක ගැලපෙන්නෙ නැහැ. නැවත ටයිප් කරන්න.' }, { status: 400 });
+      return NextResponse.json({ error: 'The two passwords do not match.' }, { status: 400 });
     }
     if (!['new', 'existing'].includes(memberType)) {
-      return NextResponse.json({ error: 'Member type එක තෝරන්න (New / Existing).' }, { status: 400 });
+      return NextResponse.json(
+        { error: 'Please choose a member type (New or Existing).' },
+        { status: 400 }
+      );
     }
 
     const supabase = getSupabaseAdmin();
 
-    // Email එක දැනටමත් තියෙනවද?
-    const { data: existing } = await supabase.from('members').select('id').eq('email', email.toLowerCase().trim()).maybeSingle();
+    const { data: existing } = await supabase
+      .from('members')
+      .select('id')
+      .eq('email', email.toLowerCase().trim())
+      .maybeSingle();
+
     if (existing) {
-      return NextResponse.json({ error: 'මේ Email එකෙන් දැනටමත් Register වෙලා තියෙනවා. Sign In කරන්න.' }, { status: 400 });
+      return NextResponse.json(
+        { error: 'This email is already registered. Please sign in instead.' },
+        { status: 400 }
+      );
     }
 
     let approvalStatus = 'approved';
@@ -39,15 +62,21 @@ export async function POST(request) {
 
     if (memberType === 'existing') {
       if (!platform || !PLATFORMS.includes(platform)) {
-        return NextResponse.json({ error: 'Platform එකක් තෝරන්න (Exness / Neex / Mexc / Weex).' }, { status: 400 });
+        return NextResponse.json(
+          { error: 'Please select a platform (Exness, Neex, Mexc or Weex).' },
+          { status: 400 }
+        );
       }
       if (!platformId || !String(platformId).trim()) {
-        return NextResponse.json({ error: `${platform} ID එක දාන්න.` }, { status: 400 });
+        return NextResponse.json(
+          { error: `Please enter your ${platform} ID.` },
+          { status: 400 }
+        );
       }
       finalPlatform = platform;
       finalPlatformId = String(platformId).trim();
 
-      // Admin Panel -> ID section එකේ මේ ID එක saved වෙලා තියෙනවද?
+      // Is this ID already verified by an admin?
       const { data: saved } = await supabase
         .from('saved_ids')
         .select('id')
@@ -80,10 +109,13 @@ export async function POST(request) {
 
     if (error) {
       console.error('Register error:', error);
-      return NextResponse.json({ error: 'Register වෙන්න බැරි වුණා. නැවත උත්සාහ කරන්න.' }, { status: 500 });
+      return NextResponse.json(
+        { error: 'Registration failed. Please try again.' },
+        { status: 500 }
+      );
     }
 
-    // ID approve වෙන්න තියෙනවනම් Admin ට Email යවන්න
+    // Notify the admin when the ID needs manual approval
     if (approvalStatus === 'pending') {
       try {
         await sendAdminNotification({
@@ -94,7 +126,7 @@ export async function POST(request) {
         });
       } catch (mailErr) {
         console.error('Admin notification email failed:', mailErr.message);
-        // Registration එක fail කරන්න එපා - Admin Panel -> Approve එකේ පෙන්නනවා
+        // Never fail the registration because of email
       }
     }
 
@@ -103,12 +135,12 @@ export async function POST(request) {
       approvalStatus,
       message:
         approvalStatus === 'pending'
-          ? `Register වුණා! නමුත් ඔබේ ${finalPlatform} ID එක Admin විසින් Approve කරන්න ඕන. Sign In කරද්දි Waiting Message එක පෙන්නනවා.`
-          : 'Register වුණා! දැන් Sign In කරන්න පුළුවන්.',
+          ? `Registration complete. Your ${finalPlatform} ID is waiting for admin approval — you can sign in as soon as it is verified.`
+          : 'Registration complete. You can sign in now.',
       member,
     });
   } catch (err) {
     console.error('Register exception:', err);
-    return NextResponse.json({ error: 'Server error එකක් වුණා. නැවත උත්සාහ කරන්න.' }, { status: 500 });
+    return NextResponse.json({ error: 'Server error. Please try again.' }, { status: 500 });
   }
 }

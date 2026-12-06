@@ -1,9 +1,9 @@
 -- ============================================================
--- CeylonTraders - Supabase Database Schema
--- Supabase Dashboard -> SQL Editor -> New Query -> මේක paste කරලා Run කරන්න
+-- CeylonTraders — Supabase Database Schema
+-- Run this in: Supabase Dashboard -> SQL Editor -> New Query
 -- ============================================================
 
--- 1) Members (New + Existing Members ඔක්කොම)
+-- 1) Members (new + existing)
 create table if not exists public.members (
   id uuid primary key default gen_random_uuid(),
   name text not null,
@@ -21,7 +21,7 @@ create table if not exists public.members (
   created_at timestamptz not null default now()
 );
 
--- 2) Saved IDs (Admin Panel -> ID section එකෙන් manual add කරන IDs)
+-- 2) Saved IDs (verified IDs added manually from Admin -> Saved IDs)
 create table if not exists public.saved_ids (
   id uuid primary key default gen_random_uuid(),
   platform text not null check (platform in ('Exness', 'Neex', 'Mexc', 'Weex')),
@@ -30,7 +30,7 @@ create table if not exists public.saved_ids (
   unique (platform, platform_id)
 );
 
--- 3) Site Settings (Admin Email + SMTP Settings - Admin Panel එකෙන් වෙනස් කරන්න පුළුවන්)
+-- 3) Site settings (admin email + SMTP, editable from Admin -> Email)
 create table if not exists public.site_settings (
   id int primary key check (id = 1),
   admin_email text default 'ceylontraders379@gmail.com',
@@ -47,7 +47,7 @@ insert into public.site_settings (id, admin_email)
 values (1, 'ceylontraders379@gmail.com')
 on conflict (id) do nothing;
 
--- 4) Feedbacks (Profit Members ලා දෙන Feedback)
+-- 4) Feedback submitted by members
 create table if not exists public.feedbacks (
   id uuid primary key default gen_random_uuid(),
   name text not null,
@@ -57,7 +57,7 @@ create table if not exists public.feedbacks (
   created_at timestamptz not null default now()
 );
 
--- 5) Contact Messages (Contact Page එකෙන් එන Messages)
+-- 5) Contact messages
 create table if not exists public.contact_messages (
   id uuid primary key default gen_random_uuid(),
   name text not null,
@@ -72,7 +72,7 @@ create index if not exists idx_members_email on public.members (email);
 create index if not exists idx_members_approval on public.members (approval_status);
 create index if not exists idx_saved_ids_lookup on public.saved_ids (platform, platform_id);
 
--- Row Level Security ON කරන්න (Server එක service_role key එකෙන් access කරන නිසා ආරක්ෂිතයි)
+-- Row Level Security: the server uses the service_role key, so RLS keeps the tables closed to everyone else.
 alter table public.members enable row level security;
 alter table public.saved_ids enable row level security;
 alter table public.site_settings enable row level security;

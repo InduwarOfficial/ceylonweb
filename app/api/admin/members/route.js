@@ -3,26 +3,28 @@ import { getSupabaseAdmin } from '../../../../lib/supabase';
 import { getAdminSession } from '../../../../lib/auth';
 
 function unauthorized() {
-  return NextResponse.json({ error: 'Admin login required' }, { status: 401 });
+  return NextResponse.json({ error: 'Admin login required.' }, { status: 401 });
 }
 
-// GET - ඔක්කොම Members ලා (New + Existing)
+// GET — every member (new + existing)
 export async function GET(request) {
   if (!getAdminSession(request)) return unauthorized();
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from('members')
-    .select('id, name, email, phone, city, birthday, member_type, platform, platform_id, is_enabled, approval_status, created_at')
+    .select(
+      'id, name, email, phone, city, birthday, member_type, platform, platform_id, is_enabled, approval_status, created_at'
+    )
     .order('created_at', { ascending: false });
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ members: data });
 }
 
-// PATCH - Enable / Disable / Delete
+// PATCH — enable / disable / delete
 export async function PATCH(request) {
   if (!getAdminSession(request)) return unauthorized();
   const { id, is_enabled, action } = await request.json();
-  if (!id) return NextResponse.json({ error: 'Member id එක ඕන.' }, { status: 400 });
+  if (!id) return NextResponse.json({ error: 'Member id is required.' }, { status: 400 });
 
   const supabase = getSupabaseAdmin();
 

@@ -6,7 +6,10 @@ export async function POST(request) {
   try {
     const { email, password } = await request.json();
     if (!email || !password) {
-      return NextResponse.json({ error: 'Email සහ Password දෙකම දාන්න.' }, { status: 400 });
+      return NextResponse.json(
+        { error: 'Please enter both your email and password.' },
+        { status: 400 }
+      );
     }
 
     const supabase = getSupabaseAdmin();
@@ -17,17 +20,23 @@ export async function POST(request) {
       .maybeSingle();
 
     if (!member) {
-      return NextResponse.json({ error: 'මේ Email එකෙන් Register වෙලා නැහැ.' }, { status: 401 });
+      return NextResponse.json(
+        { error: 'No account found with this email address.' },
+        { status: 401 }
+      );
     }
 
     const ok = await verifyPassword(password, member.password_hash);
     if (!ok) {
-      return NextResponse.json({ error: 'Password එක වැරදියි. නැවත උත්සාහ කරන්න.' }, { status: 401 });
+      return NextResponse.json({ error: 'Incorrect password. Please try again.' }, { status: 401 });
     }
 
     if (!member.is_enabled) {
       return NextResponse.json(
-        { error: 'ඔයාගේ Account එක Admin විසින් Disabled කරලා තියෙනවා. අපිව අමතන්න.', code: 'DISABLED' },
+        {
+          error: 'Your account has been disabled by an admin. Please contact us.',
+          code: 'DISABLED',
+        },
         { status: 403 }
       );
     }
@@ -45,7 +54,10 @@ export async function POST(request) {
 
     if (member.approval_status === 'rejected') {
       return NextResponse.json(
-        { error: 'ඔයාගේ ID එක Admin විසින් Reject කරලා තියෙනවා. අපිව අමතන්න.', code: 'REJECTED' },
+        {
+          error: 'Your ID was rejected by an admin. Please contact us for help.',
+          code: 'REJECTED',
+        },
         { status: 403 }
       );
     }
@@ -70,6 +82,6 @@ export async function POST(request) {
     return res;
   } catch (err) {
     console.error('Login exception:', err);
-    return NextResponse.json({ error: 'Server error එකක් වුණා. නැවත උත්සාහ කරන්න.' }, { status: 500 });
+    return NextResponse.json({ error: 'Server error. Please try again.' }, { status: 500 });
   }
 }

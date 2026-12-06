@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '../../../lib/supabase';
 
-// GET - Feedbacks පෙන්නන්න (Home Page එකේ)
+// GET — public feedback list
 export async function GET() {
   try {
     const supabase = getSupabaseAdmin();
@@ -17,12 +17,15 @@ export async function GET() {
   }
 }
 
-// POST - අලුත් Feedback එකක් දාන්න
+// POST — submit feedback
 export async function POST(request) {
   try {
     const { name, email, rating, message } = await request.json();
     if (!name || !email || !message) {
-      return NextResponse.json({ error: 'Name, Email සහ Message එක අනිවාර්යයි.' }, { status: 400 });
+      return NextResponse.json(
+        { error: 'Name, email and message are required.' },
+        { status: 400 }
+      );
     }
     const supabase = getSupabaseAdmin();
     const { error } = await supabase.from('feedbacks').insert({
@@ -32,9 +35,9 @@ export async function POST(request) {
       message: String(message).trim(),
     });
     if (error) throw error;
-    return NextResponse.json({ success: true, message: 'ස්තුතියි! ඔබේ Feedback එක ලැබුණා.' });
+    return NextResponse.json({ success: true, message: 'Thank you — your feedback was received.' });
   } catch (err) {
     console.error('Feedback error:', err);
-    return NextResponse.json({ error: 'Feedback එක යවන්න බැරි වුණා.' }, { status: 500 });
+    return NextResponse.json({ error: 'Could not send your feedback.' }, { status: 500 });
   }
 }

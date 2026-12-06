@@ -1,8 +1,8 @@
 'use client';
 import { useEffect, useRef } from 'react';
 
-// Scroll එකේදී Animation එකෙන් පෙන්නන Wrapper එකක්
-export default function Reveal({ children, className = '' }) {
+// Fades content in when it scrolls into view
+export default function Reveal({ children, className = '', delay = 0 }) {
   const ref = useRef(null);
 
   useEffect(() => {
@@ -17,14 +17,18 @@ export default function Reveal({ children, className = '' }) {
           }
         });
       },
-      { threshold: 0.12 }
+      { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }
     );
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
 
   return (
-    <div ref={ref} className={`reveal ${className}`}>
+    <div
+      ref={ref}
+      className={`reveal ${className}`}
+      style={delay ? { transitionDelay: `${delay}ms` } : undefined}
+    >
       {children}
     </div>
   );

@@ -1,144 +1,136 @@
-# 🚀 CeylonTraders — Complete Website
+# CeylonTraders
 
-Forex & Crypto Trading Community Website (Exness, Neex, Mexc, Weex) — Next.js + Supabase + Vercel
+A minimal, monochrome (black & white) community website for a Forex and Crypto trading group built around **Exness, Neex, Mexc and Weex**.
 
----
-
-## ✨ තියෙන Features
-
-| Feature | විස්තරය |
-|---|---|
-| **Home Page** | ලස්සන Hero Section, Glass Cards, Animations, Platforms, Why Us, How It Works, FAQ |
-| **Register Popup** | Register Click කරාම New Member / Existing Member තෝරන්න පුළුවන් Animated Popup එකක් |
-| **New Member** | Name, Email, Phone, City, Birthday, Password (Confirm එක්ක) |
-| **Existing Member** | ඒවාට අමතරව Platform (Exness/Neex/Mexc/Weex) + Dynamic ID Field (`Enter Your Neex Id` / `Enter Your Mexc Uid` වගේ) |
-| **Sign In** | Email + Password. ID Approve වෙන්න තියෙනවනම් Glass Waiting Message එක: *"Your Neex Id Not Approved By Admin"* |
-| **Admin Panel** | `/admin` — Dashboard, Members (Enable/Disable), ID Section, Approve Section, Email/SMTP Settings, Feedbacks, Messages |
-| **ID System** | Admin Manual ID Add කරාම ඒ ID එකට ගැලපෙන Members ලා Auto Approve වෙනවා |
-| **Email Notification** | Pending ID එකක් තියෙනවනම් Admin ට SMTP හරහා Email එකක් යනවා (Template එක ඇතුළුව) |
-| **Contact Page** | `/contact` — Form + Contact Info |
-| **Live Chat Bot** | පහළ දකුණු පැත්තේ Floating Chat Widget එකක් |
-| **Social Media** | WhatsApp, Telegram, Facebook, TikTok, Mail Icons |
-| **Feedback** | Members ලාට Feedback දාන්න පුළුවන්, Home Page එකේ පෙන්නනවා |
-| **Member Dashboard** | Sign In කරාම `/dashboard` එකට යනවා |
+Built with **Next.js 14 (App Router) + Supabase (Postgres) + Vercel**, with email notifications over SMTP.
 
 ---
 
-## 🛠️ Step-by-Step Deployment Guide
+## Features
 
-### Step 1: Supabase Project එකක් හදන්න
-1. [supabase.com](https://supabase.com) ගිහින් අලුත් Project එකක් හදන්න (නම: `ceylontraders`)
-2. Project එක Ready වුණාම **SQL Editor** → **New Query** → `supabase/schema.sql` file එකේ තියෙන SQL එක Copy කරලා **Run** කරන්න
-3. **Project Settings → API** වලින් මේවා Copy කරගන්න:
+| Area | Details |
+| --- | --- |
+| **Home** | Apple-style hero, glass navigation, scroll animations, platforms, why us, three-step onboarding, feedback, FAQ, CTA |
+| **Register popup** | Opens from the navbar or hero. First step offers **New Member** or **Existing Member** |
+| **New Member** | Name, Email, Phone, City, Birthday, Password + Confirm Password |
+| **Existing Member** | The same fields plus **Platform** (Exness / Neex / Mexc / Weex) and a dynamic ID field — `Enter Your Neex Id`, `Enter Your Exness Id`, `Enter Your Mexc Uid`, `Enter Your Weex Uid` |
+| **Sign In** | Email + password. If the platform ID is not verified, an animated glass panel shows *"Your {Platform} Id Not Approved By Admin"* |
+| **Admin panel** | `/admin` — Dashboard, Members, Saved IDs, Approve, Email, Feedback, Messages |
+| **Members** | Every new and existing member with Name, Email, Phone, platform, status, plus per-member **Enable / Disable / Delete** |
+| **Saved IDs** | Add a verified ID manually (platform + ID/UID). Platform can be changed later — the ID itself is locked. IDs can be deleted |
+| **Auto approval** | Adding an ID that matches a pending member approves that member instantly |
+| **Approve** | Full registration details, editable platform and ID, then Save / Approve / Reject |
+| **Email** | Notification address + SMTP host/port/user/password/from, with a test-email button |
+| **Contact** | `/contact` page with contact cards, social icons and a message form |
+| **Live chat** | Floating support widget with quick replies and a WhatsApp shortcut |
+| **Feedback** | Members can submit feedback; the latest entries appear on the homepage |
+| **Dashboard** | Members-only area at `/dashboard` after sign in |
+
+---
+
+## How approval works
+
+```
+Existing member registers with a platform ID
+                │
+                ▼
+   Is that ID already saved in Admin → Saved IDs?
+                │
+        ┌───────┴────────┐
+       Yes              No
+        │                │
+        ▼                ▼
+    Approved          Pending
+        │                │
+        │                ├──► Admin receives an email over SMTP
+        │                └──► Sign in shows "Your {Platform} Id Not Approved By Admin"
+        ▼
+   Can sign in
+```
+
+An admin clears the pending state in two ways:
+
+1. **Approve section** — review the details, correct the platform or ID, then Approve or Reject.
+2. **Saved IDs section** — add the ID manually; any matching pending member is approved automatically.
+
+---
+
+## Deployment
+
+### 1. Create the Supabase project
+
+1. Sign in at [supabase.com](https://supabase.com) and create a new project.
+2. Open **SQL Editor → New Query**, paste the contents of `supabase/schema.sql` and **Run** it.
+3. From **Project Settings → API**, copy:
    - Project URL
    - `anon` public key
-   - `service_role` secret key ⚠️ (කාටත් පෙන්නන්න එපා)
+   - `service_role` secret key (server only — never expose this)
 
-### Step 2: Code එක GitHub වලට දාන්න
-1. මේ `ceylon-traders` folder එක GitHub Repo එකක් විදියට Push කරන්න
-   ```bash
-   git init
-   git add .
-   git commit -m "CeylonTraders Website"
-   git branch -M main
-   git remote add origin https://github.com/YOUR-USERNAME/ceylon-traders.git
-   git push -u origin main
-   ```
+### 2. Push the code to GitHub
 
-### Step 3: Vercel වල Deploy කරන්න
-1. [vercel.com](https://vercel.com) ගිහින් **Add New → Project** → ඔබේ GitHub Repo එක තෝරන්න
-2. **Environment Variables** වලට මේවා දාන්න:
+```bash
+git init
+git add .
+git commit -m "CeylonTraders"
+git branch -M main
+git remote add origin https://github.com/<your-username>/<your-repo>.git
+git push -u origin main
+```
 
-   | Variable | Value |
-   |---|---|
-   | `NEXT_PUBLIC_SUPABASE_URL` | Supabase Project URL එක |
-   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon key එක |
-   | `SUPABASE_SERVICE_ROLE_KEY` | service_role key එක |
-   | `SESSION_SECRET` | දිග Random String එකක් (උදා: `openssl rand -hex 32` වලින් හදන්න) |
-   | `ADMIN_EMAIL` | ඔබේ Admin Email එක (උදා: `admin@ceylontraders.com`) |
-   | `ADMIN_PASSWORD` | ⚠️ **අනිවාර්යයෙන්ම වෙනස් කරන්න!** |
+### 3. Deploy on Vercel
 
-3. **Deploy** ඔබන්න → 2-3 විනාඩියකින් Website එක Live වෙනවා 🎉
+1. [vercel.com](https://vercel.com) → **Add New → Project** → import the repository.
+2. Add these environment variables:
 
-### Step 4: Admin Panel එකට යන්න
-- Website එකේ URL එකට `/admin` දාලා යන්න (උදා: `https://ceylon-traders.vercel.app/admin`)
-- `ADMIN_EMAIL` සහ `ADMIN_PASSWORD` එකෙන් Login වෙන්න
+| Variable | Value |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `anon` key |
+| `SUPABASE_SERVICE_ROLE_KEY` | `service_role` key |
+| `SESSION_SECRET` | Long random string (`openssl rand -hex 32`) |
+| `ADMIN_EMAIL` | `ceylontraders379@gmail.com` |
+| `ADMIN_PASSWORD` | Your own strong password — change this |
 
-### Step 5: Email / SMTP Settings දාන්න
-1. Admin Panel → **Email** Section එකට යන්න
-2. Admin Notification Email එක දාන්න (උදා: `ceylontraders379@gmail.com`)
-3. SMTP Settings පුරවන්න:
-   - **Gmail නම්:** Host `smtp.gmail.com`, Port `587`, User ඔබේ Gmail එක, Password = **App Password** එකක්
-     - Gmail App Password හදන්න: Google Account → Security → 2-Step Verification ON කරන්න → App Passwords → අලුත් එකක් හදන්න
-   - **Test Email** Button එක ඔබලා වැඩ කරනවද බලන්න
-4. **Save** කරන්න
+3. Deploy.
+
+### 4. Set up email (SMTP)
+
+1. Sign in at `/admin` with your `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
+2. Open the **Email** tab.
+3. Notification email: `ceylontraders379@gmail.com`
+4. For Gmail: host `smtp.gmail.com`, port `587`, user = your Gmail address, password = a Gmail **App Password** (Google Account → Security → 2-Step Verification → App passwords).
+5. Press **Send test email**, then **Save settings**.
 
 ---
 
-## 🔄 වැඩ කරන විදිය (Workflow)
-
-```
-Existing Member Register
-        │
-        ▼
-ID එක Admin Panel → ID Section එකේ Saved වෙලා තියෙනවද?
-        │
-   ┌────┴────┐
-   │         │
-  ඔව්        නැහැ
-   │         │
-   ▼         ▼
-Approved   Pending
-   │         │
-   │         ├─► Admin ට Email යනවා (SMTP හරහා)
-   │         └─► Sign In කරද්දි "Your {Platform} Id Not Approved By Admin" පෙන්නනවා
-   ▼
-Sign In කරන්න පුළුවන් ✅
-```
-
-**Admin ට පුළුවන්:**
-- **ID Section:** Manual ID Add කරන්න → ඒ ID එකට ගැලපෙන Pending Members ලා **Auto Approve** වෙනවා
-- **Approve Section:** Pending Members ලගේ Platform + ID Edit කරලා Save / Approve / Reject කරන්න
-- **Members Section:** හැමෝම බලන්න, Enable / Disable කරන්න, Delete කරන්න
-- **Email Section:** Notification Email එක සහ SMTP Settings වෙනස් කරන්න
-
----
-
-## 📞 Contact Info (Site එකේ තියෙනවා)
-
-- ✈️ Telegram: [@CeylonTraders18](https://t.me/CeylonTraders18)
-- 📱 WhatsApp: +94 72 266 0999 / +94 76 736 9158
-- 📧 Email: ceylontraders379@gmail.com
-
-## 🔗 Affiliate Links වෙනස් කරන්න ඕන නම්
-
-`app/page.jsx` එකේ `PLATFORMS` Array එකේ `url` වලට ඔබේ Affiliate Links දාන්න.
-`components/Footer.jsx` එකේද ඒ Links තියෙනවා.
-
-## 📁 Project Structure
+## Project structure
 
 ```
 ceylon-traders/
 ├── app/
-│   ├── page.jsx              # Home Page (Hero, Platforms, Feedback, FAQ)
-│   ├── contact/page.jsx      # Contact Page
-│   ├── dashboard/page.jsx    # Member Dashboard (Sign In කරාම)
-│   ├── admin/page.jsx        # Admin Panel
-│   ├── admin/login/page.jsx  # Admin Login
-│   └── api/                  # Backend API Routes
-│       ├── auth/             # Register, Login, Logout, Me
-│       ├── admin/            # Members, IDs, Approve, Settings
-│       ├── feedback/         # Feedback Submit + List
-│       └── contact/          # Contact Messages
+│   ├── page.jsx              # Home
+│   ├── contact/page.jsx      # Contact
+│   ├── dashboard/page.jsx    # Member area
+│   ├── admin/page.jsx        # Admin panel
+│   ├── admin/login/page.jsx  # Admin sign in
+│   ├── globals.css           # Design system
+│   └── api/                  # auth, admin, feedback, contact routes
 ├── components/               # Navbar, AuthModal, LiveChat, Footer, SocialIcons
-├── lib/                      # Supabase, Auth (Session), Mailer (SMTP)
-└── supabase/schema.sql       # Database Tables
+├── lib/                      # Supabase client, session auth, SMTP mailer
+└── supabase/schema.sql       # Database schema
 ```
 
 ---
 
-## ⚠️ වැදගත්
+## Customising
 
-- `ADMIN_PASSWORD` එක Deploy කරාම අනිවාර්යයෙන්ම වෙනස් කරන්න!
-- `SUPABASE_SERVICE_ROLE_KEY` එක කාටත් Share කරන්න එපා — Server එකේ විතරක් තියෙන්න ඕන
-- Trading වල අවදානමක් තියෙනවා — Members ලාට ඒ ගැන දැනුවත් කරන්න
+- **Affiliate links** — edit the `PLATFORMS` array in `app/page.jsx` and the platform links in `components/Footer.jsx` and `app/dashboard/page.jsx`.
+- **Contact details** — `components/SocialIcons.jsx` (`SOCIALS`) drives every social link, and `components/Footer.jsx` / `app/contact/page.jsx` show the numbers.
+- **Brand colours** — all colours live at the top of `app/globals.css` as CSS variables.
+
+## Security notes
+
+- Set a strong `ADMIN_PASSWORD` before going live.
+- Never commit `.env` or share `SUPABASE_SERVICE_ROLE_KEY`.
+- RLS is enabled on every table; all database access happens server-side with the service role key.
+- Trading carries significant risk. Make sure visitors understand this.

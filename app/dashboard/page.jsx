@@ -4,6 +4,13 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { SocialRow, SOCIALS } from '../../components/SocialIcons';
 
+const PLATFORM_LINKS = [
+  { name: 'Exness', url: 'https://www.exness.com' },
+  { name: 'Neex', url: 'https://www.neex.com' },
+  { name: 'Mexc', url: 'https://www.mexc.com' },
+  { name: 'Weex', url: 'https://www.weex.com' },
+];
+
 export default function DashboardPage() {
   const router = useRouter();
   const [member, setMember] = useState(null);
@@ -35,8 +42,8 @@ export default function DashboardPage() {
     return (
       <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}>
         <div style={{ textAlign: 'center' }}>
-          <div className="spinner" style={{ width: 40, height: 40, borderWidth: 4, color: 'var(--gold)' }} />
-          <p style={{ color: 'var(--muted)', marginTop: 16 }}>Loading...</p>
+          <div className="spinner" style={{ width: 34, height: 34, borderWidth: 3 }} />
+          <p style={{ color: 'var(--ink-4)', marginTop: 16, fontSize: 13 }}>Loading</p>
         </div>
       </div>
     );
@@ -47,61 +54,114 @@ export default function DashboardPage() {
   return (
     <div className="dashboard-wrap">
       <div className="container">
-        <header className="navbar">
+        <header className="navbar" style={{ position: 'sticky' }}>
           <Link href="/" className="logo">
             <span className="logo-mark">CT</span>
-            <span>Ceylon<span className="gold-text">Traders</span></span>
+            <span>CeylonTraders</span>
           </Link>
           <div className="nav-actions">
-            <span style={{ color: 'var(--muted)', fontSize: '0.92rem' }}>👋 {member.name}</span>
-            <button className="btn btn-glass btn-sm" onClick={logout}>Logout</button>
+            <span className="badge badge-outline">{member.name}</span>
+            <button className="btn btn-glass btn-sm" onClick={logout}>
+              Sign out
+            </button>
           </div>
         </header>
 
-        <div className="dash-card">
-          <h2 style={{ fontSize: '1.7rem' }}>Welcome, <span className="gold-text">{member.name}</span>! 🎉</h2>
-          <p style={{ color: 'var(--muted)', marginTop: 6 }}>
-            {member.member_type === 'new' ? '🆕 New Member' : '📈 Existing Member'}
-            {'  •  '}
-            <span className={`badge ${member.approval_status === 'approved' ? 'badge-green' : 'badge-gold'}`}>
-              {member.approval_status === 'approved' ? '✓ Approved' : '⏳ Pending Approval'}
+        <div className="dash-card" style={{ marginTop: 24 }}>
+          <h2>Welcome, {member.name}.</h2>
+          <p style={{ color: 'var(--ink-3)', marginTop: 10, fontSize: 14, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+            <span className="badge badge-outline">
+              {member.member_type === 'new' ? 'New member' : 'Existing member'}
+            </span>
+            <span
+              className={`badge ${member.approval_status === 'approved' ? 'badge-green' : 'badge-outline'}`}
+            >
+              {member.approval_status === 'approved' ? 'Verified' : 'Pending approval'}
             </span>
           </p>
 
           <div className="dash-grid">
-            <div className="dash-item"><small>Email</small><b>{member.email}</b></div>
-            <div className="dash-item"><small>Phone</small><b>{member.phone}</b></div>
-            <div className="dash-item"><small>City</small><b>{member.city}</b></div>
-            <div className="dash-item"><small>Birthday</small><b>{member.birthday}</b></div>
+            <div className="dash-item">
+              <small>Email</small>
+              <b>{member.email}</b>
+            </div>
+            <div className="dash-item">
+              <small>Phone</small>
+              <b>{member.phone}</b>
+            </div>
+            <div className="dash-item">
+              <small>City</small>
+              <b>{member.city}</b>
+            </div>
+            <div className="dash-item">
+              <small>Birthday</small>
+              <b>{member.birthday}</b>
+            </div>
             {member.platform && (
-              <>
-                <div className="dash-item"><small>Platform</small><b>{member.platform}</b></div>
-                <div className="dash-item"><small>Platform ID</small><b>{member.platform_id}</b></div>
-              </>
+              <div className="dash-item">
+                <small>Platform</small>
+                <b>{member.platform}</b>
+              </div>
+            )}
+            {member.platform_id && (
+              <div className="dash-item">
+                <small>Platform ID</small>
+                <b>{member.platform_id}</b>
+              </div>
             )}
           </div>
         </div>
 
         <div className="dash-card">
-          <h3 style={{ fontSize: '1.3rem', marginBottom: 8 }}>🎯 අපේ VIP Group එකට Join වෙන්න</h3>
-          <p style={{ color: 'var(--muted)', marginBottom: 20 }}>
-            Daily Quality Signals, Expert Support සහ Profit කරන Community එකක්. Group එකට එන්න අපිව සම්බන්ධ වෙන්න:
+          <h3 style={{ fontSize: 20, letterSpacing: '-0.03em', marginBottom: 8 }}>
+            Join the group
+          </h3>
+          <p style={{ color: 'var(--ink-3)', marginBottom: 22, fontSize: 14, lineHeight: 1.6 }}>
+            Daily signals, direct support and a community that trades seriously. Reach us on any of
+            these channels.
           </p>
+
           <SocialRow />
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 22 }}>
-            <a className="btn btn-emerald" href={SOCIALS.whatsapp1} target="_blank" rel="noreferrer">📱 WhatsApp Group</a>
-            <a className="btn btn-glass" href={SOCIALS.telegram} target="_blank" rel="noreferrer">✈️ Telegram: @CeylonTraders18</a>
+
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 24 }}>
+            <a
+              className="btn btn-primary btn-sm"
+              href={SOCIALS.whatsapp1}
+              target="_blank"
+              rel="noreferrer"
+            >
+              WhatsApp group
+            </a>
+            <a
+              className="btn btn-glass btn-sm"
+              href={SOCIALS.telegram}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Telegram — @CeylonTraders18
+            </a>
           </div>
         </div>
 
         <div className="dash-card">
-          <h3 style={{ fontSize: '1.3rem', marginBottom: 8 }}>📈 Trading Platforms</h3>
-          <p style={{ color: 'var(--muted)', marginBottom: 18 }}>ඔයා කැමති Platform එකෙන් Trade කරන්න පුළුවන්:</p>
+          <h3 style={{ fontSize: 20, letterSpacing: '-0.03em', marginBottom: 8 }}>
+            Your platforms
+          </h3>
+          <p style={{ color: 'var(--ink-3)', marginBottom: 20, fontSize: 14 }}>
+            Open any of the platforms we support.
+          </p>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <a className="btn btn-glass btn-sm" href="https://www.exness.com" target="_blank" rel="noreferrer">Exness →</a>
-            <a className="btn btn-glass btn-sm" href="https://www.neex.com" target="_blank" rel="noreferrer">Neex →</a>
-            <a className="btn btn-glass btn-sm" href="https://www.mexc.com" target="_blank" rel="noreferrer">Mexc →</a>
-            <a className="btn btn-glass btn-sm" href="https://www.weex.com" target="_blank" rel="noreferrer">Weex →</a>
+            {PLATFORM_LINKS.map((p) => (
+              <a
+                key={p.name}
+                className="btn btn-glass btn-sm"
+                href={p.url}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {p.name}
+              </a>
+            ))}
           </div>
         </div>
       </div>
