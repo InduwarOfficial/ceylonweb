@@ -2,7 +2,7 @@
 import Logo from './Logo';
 import { useState } from 'react';
 import Link from 'next/link';
-import { SocialRow, SOCIALS, FacebookIcon, WhatsAppIcon } from './SocialIcons';
+import { SocialRow, FacebookIcon, WhatsAppIcon } from './SocialIcons';
 
 /* ------------------------------------------------------------------
    Designer credit — change these two links to point at Induwara's
@@ -10,8 +10,9 @@ import { SocialRow, SOCIALS, FacebookIcon, WhatsAppIcon } from './SocialIcons';
 ------------------------------------------------------------------ */
 export const DESIGNER = {
   name: 'Induwara Thathsara',
-  facebook: SOCIALS.facebook,
-  whatsapp: SOCIALS.whatsapp2,
+  facebook: 'https://www.facebook.com/profile.php?id=61595473522949',
+  whatsapp:
+    'https://wa.me/94764247716?text=Hey%20I%20am%20From%20Ceylon%20Traders%20Website',
 };
 
 const PLATFORM_LINKS = [
