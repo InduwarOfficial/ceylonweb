@@ -1,0 +1,365 @@
+-- ============================================================================
+--  CeylonTraders — COMPLETE DATABASE SETUP (one file, run once)
+--
+--  Supabase Dashboard  ->  SQL Editor  ->  New query
+--  Paste ALL of this file  ->  press Run.
+--
+--  Every statement is idempotent: running it again later is harmless.
+--  It covers everything the site uses:
+--     members · saved IDs · site settings · feedback · contact messages
+--     live chat (bot + admin) · analyze discussion (posts, replies, likes)
+--     admin accounts with per-section access · account-creation videos
+--     replaceable site pictures · permissions / RLS
+--
+--  At the very end there is a CHECK section — it prints what actually
+--  exists, so you can see at a glance that everything landed.
+-- ============================================================================
+
+
+-- ============================================================================
+--  0. Basics
+-- ============================================================================
+grant usage on schema public to anon, authenticated, service_role;
+grant all privileges on all tables    in schema public to service_role;
+grant all privileges on all sequences in schema public to service_role;
+alter default privileges in schema public grant all on tables    to service_role;
+alter default privileges in schema public grant all on sequences to service_role;
+
+
+-- ============================================================================
+--  1. Members  (new + existing accounts)
+-- ============================================================================
+create table if not exists public.members (
+  id              uuid primary key default gen_random_uuid(),
+  name            text not null,
+  email           text not null unique,
+  phone           text not null,
+  city            text not null,
+  birthday        date not null,
+  password_hash   text not null,
+  member_type     text not null check (member_type in ('new', 'existing')),
+  platform        text,
+  platform_id     text,
+  avatar          text,
+  is_enabled      boolean not null default true,
+  approval_status text not null default 'approved'
+                  check (approval_status in ('approved', 'pending', 'rejected')),
+  created_at      timestamptz not null default now()
+);
+
+-- tables created by an earlier version may miss a column
+alter table public.members add column if not exists avatar          text;
+alter table public.members add column if not exists platform        text;
+alter table public.members add column if not exists platform_id     text;
+alter table public.members add column if not exists approval_status text default 'approved';
+alter table public.members add column if not exists is_enabled      boolean default true;
+
+-- the five platforms we support
+alter table public.members drop constraint if exists members_platform_check;
+alter table public.members
+  add constraint members_platform_check
+  check (platform is null or platform in ('Exness', 'Neex', 'Binance', 'Mexc', 'Weex'));
+
+create index if not exists idx_members_email    on public.members (email);
+create index if not exists idx_members_approval on public.members (approval_status);
+
+
+-- ============================================================================
+--  2. Saved IDs  (verified platform IDs, Admin -> Saved IDs)
+-- ============================================================================
+create table if not exists public.saved_ids (
+  id          uuid primary key default gen_random_uuid(),
+  platform    text not null,
+  platform_id text not null,
+  created_at  timestamptz not null default now(),
+  unique (platform, platform_id)
+);
+
+alter table public.saved_ids drop constraint if exists saved_ids_platform_check;
+alter table public.saved_ids
+  add constraint saved_ids_platform_check
+  check (platform in ('Exness', 'Neex', 'Binance', 'Mexc', 'Weex'));
+
+create index if not exists idx_saved_ids_lookup on public.saved_ids (platform, platform_id);
+
+
+-- ============================================================================
+--  3. Site settings  (one row: id = 1)
+-- ============================================================================
+create table if not exists public.site_settings (
+  id int primary key check (id = 1),
+  admin_email text default 'ceylontraders379@gmail.com',
+  smtp_host   text default '',
+  smtp_port   int  default 587,
+  smtp_user   text default '',
+  smtp_pass   text default '',
+  smtp_from   text default '',
+  smtp_secure boolean default false,
+  updated_at  timestamptz not null default now()
+);
+
+insert into public.site_settings (id, admin_email)
+values (1, 'ceylontraders379@gmail.com')
+on conflict (id) do nothing;
+
+-- email / contact
+alter table public.site_settings add column if not exists contact_email     text;
+alter table public.site_settings add column if not exists livechat_email    text default '';
+
+-- AI assistant + live chat
+alter table public.site_settings add column if not exists gemini_api_key    text default '';
+alter table public.site_settings add column if not exists gemini_model      text default 'gemini-2.5-flash';
+alter table public.site_settings add column if not exists bot_name          text default 'CeylonTraders Assistant';
+alter table public.site_settings add column if not exists bot_avatar        text default '';
+alter table public.site_settings add column if not exists bot_greeting      text default '';
+alter table public.site_settings add column if not exists bot_instructions  text default '';
+alter table public.site_settings add column if not exists livechat_online   boolean default true;
+
+-- analyze discussion
+alter table public.site_settings add column if not exists analysis_enabled      boolean default true;
+alter table public.site_settings add column if not exists analysis_review       boolean default false;
+alter table public.site_settings add column if not exists analysis_auto_approve boolean default true;
+alter table public.site_settings add column if not exists analysis_image_days   int     default 7;
+alter table public.site_settings add column if not exists analysis_enabled_roles text   default 'existing';
+
+-- feedback moderation
+alter table public.site_settings add column if not exists feedback_review boolean default true;
+
+-- appearance (Admin -> Appearance)
+alter table public.site_settings add column if not exists hero_logo_opacity int  default 8;
+alter table public.site_settings add column if not exists hero_logo_url     text default '';
+
+-- replaceable pictures (Admin -> Images)
+alter table public.site_settings add column if not exists ui_images jsonb not null default '{}'::jsonb;
+
+-- make sure nothing is left waiting on review
+update public.site_settings
+   set analysis_review = false,
+       analysis_auto_approve = true
+ where id = 1
+   and analysis_auto_approve is distinct from true;
+
+
+-- ============================================================================
+--  4. Feedback  (pending -> published, Admin -> Feedback)
+-- ============================================================================
+create table if not exists public.feedbacks (
+  id          uuid primary key default gen_random_uuid(),
+  name        text not null,
+  email       text not null,
+  rating      int  not null default 5 check (rating >= 1 and rating <= 5),
+  message     text not null,
+  created_at  timestamptz not null default now()
+);
+
+alter table public.feedbacks add column if not exists avatar      text;
+alter table public.feedbacks add column if not exists status      text default 'pending';
+alter table public.feedbacks add column if not exists approved_at timestamptz;
+alter table public.feedbacks add column if not exists updated_at  timestamptz;
+
+-- anything already on the site stays visible
+update public.feedbacks
+   set status = 'published',
+       approved_at = coalesce(approved_at, created_at)
+ where status is null;
+
+create index if not exists idx_feedbacks_status on public.feedbacks (status, created_at desc);
+
+
+-- ============================================================================
+--  5. Contact messages  (Admin -> Messages)
+-- ============================================================================
+create table if not exists public.contact_messages (
+  id         uuid primary key default gen_random_uuid(),
+  name       text not null,
+  email      text not null,
+  subject    text default '',
+  message    text not null,
+  created_at timestamptz not null default now()
+);
+
+
+-- ============================================================================
+--  6. Live chat  (visitor <-> admin, Admin -> Live Chats)
+-- ============================================================================
+create table if not exists public.chat_sessions (
+  id         uuid primary key default gen_random_uuid(),
+  token      text not null,
+  name       text not null,
+  email      text not null,
+  reason     text not null,
+  status     text not null default 'open' check (status in ('open', 'closed')),
+  member_id  uuid,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  closed_at  timestamptz
+);
+
+create table if not exists public.chat_messages (
+  id         uuid primary key default gen_random_uuid(),
+  session_id uuid not null references public.chat_sessions(id) on delete cascade,
+  sender     text not null check (sender in ('member', 'admin', 'system')),
+  body       text not null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_chat_messages_session on public.chat_messages (session_id, created_at);
+create index if not exists idx_chat_sessions_status  on public.chat_sessions (status, updated_at desc);
+
+
+-- ============================================================================
+--  7. Analyze Discussion  (posts + comments + replies + likes)
+-- ============================================================================
+create table if not exists public.analysis_posts (
+  id               uuid primary key default gen_random_uuid(),
+  member_id        uuid,
+  member_name      text not null,
+  member_avatar    text,
+  title            text not null,
+  platform         text default '',
+  pair             text default '',
+  timeframe        text default '',
+  direction        text not null default 'neutral'
+                   check (direction in ('buy', 'sell', 'neutral')),
+  body             text not null,
+  image            text default '',
+  image_expires_at timestamptz default (now() + interval '7 days'),
+  status           text not null default 'pending'
+                   check (status in ('pending', 'approved', 'rejected')),
+  admin_note       text default '',
+  created_at       timestamptz not null default now(),
+  approved_at      timestamptz
+);
+
+create table if not exists public.analysis_comments (
+  id            uuid primary key default gen_random_uuid(),
+  post_id       uuid not null references public.analysis_posts(id) on delete cascade,
+  member_id     uuid,
+  member_name   text not null,
+  member_avatar text,
+  body          text not null,
+  created_at    timestamptz not null default now()
+);
+
+alter table public.analysis_posts    add column if not exists member_avatar text;
+alter table public.analysis_comments add column if not exists member_avatar text;
+alter table public.analysis_comments
+  add column if not exists parent_id uuid references public.analysis_comments(id) on delete cascade;
+
+create table if not exists public.analysis_comment_likes (
+  comment_id uuid not null references public.analysis_comments(id) on delete cascade,
+  member_id  uuid not null,
+  created_at timestamptz not null default now(),
+  primary key (comment_id, member_id)
+);
+
+create index if not exists idx_analysis_comments_post   on public.analysis_comments (post_id, created_at);
+create index if not exists idx_analysis_comments_parent on public.analysis_comments (parent_id);
+create index if not exists idx_analysis_likes_comment   on public.analysis_comment_likes (comment_id);
+
+-- publish anything still waiting from before
+update public.analysis_posts
+   set status = 'approved',
+       approved_at = coalesce(approved_at, now())
+ where status = 'pending'
+   and exists (select 1 from public.site_settings s where s.id = 1 and s.analysis_review = false);
+
+
+-- ============================================================================
+--  8. Admin accounts  (Admin -> Admins, per-section access)
+-- ============================================================================
+create table if not exists public.admins (
+  id            uuid primary key default gen_random_uuid(),
+  name          text,
+  email         text not null unique,
+  password_hash text not null,
+  sections      jsonb not null default '[]'::jsonb,
+  is_owner      boolean not null default false,
+  created_at    timestamptz not null default now()
+);
+
+create index if not exists admins_email_idx on public.admins (lower(email));
+
+-- sections an admin can be given:
+--   dashboard · members · approve · ids · messages · feedbacks · livechats
+--   analysis · guides · ai · email · appearance · images
+
+
+-- ============================================================================
+--  9. Account creation guidance videos  (home page section)
+-- ============================================================================
+create table if not exists public.guide_videos (
+  id          uuid primary key default gen_random_uuid(),
+  platform    text not null default 'Exness',
+  title       text,
+  thumbnail   text,
+  youtube_url text not null,
+  clicks      int  not null default 0,
+  position    int  not null default 0,
+  created_at  timestamptz not null default now()
+);
+
+create index if not exists guide_videos_created_idx on public.guide_videos (created_at desc);
+
+
+-- ============================================================================
+--  10. Permissions + row level security
+--      The site talks to the database with the service_role key only,
+--      so RLS keeps every table closed to everyone else.
+-- ============================================================================
+alter table public.members                enable row level security;
+alter table public.saved_ids              enable row level security;
+alter table public.site_settings          enable row level security;
+alter table public.feedbacks              enable row level security;
+alter table public.contact_messages       enable row level security;
+alter table public.chat_sessions          enable row level security;
+alter table public.chat_messages          enable row level security;
+alter table public.analysis_posts         enable row level security;
+alter table public.analysis_comments      enable row level security;
+alter table public.analysis_comment_likes enable row level security;
+alter table public.admins                 enable row level security;
+alter table public.guide_videos           enable row level security;
+
+grant all privileges on all tables    in schema public to service_role;
+grant all privileges on all sequences in schema public to service_role;
+
+-- the home page reads the guide videos with the public key
+grant select on public.guide_videos to anon, authenticated;
+
+
+-- ============================================================================
+--  11. CHECK — what you should see after a successful run
+-- ============================================================================
+select 'members'                as table_name, count(*) as rows from public.members
+union all select 'saved_ids',              count(*) from public.saved_ids
+union all select 'site_settings',          count(*) from public.site_settings
+union all select 'feedbacks',              count(*) from public.feedbacks
+union all select 'contact_messages',       count(*) from public.contact_messages
+union all select 'chat_sessions',          count(*) from public.chat_sessions
+union all select 'chat_messages',          count(*) from public.chat_messages
+union all select 'analysis_posts',         count(*) from public.analysis_posts
+union all select 'analysis_comments',      count(*) from public.analysis_comments
+union all select 'analysis_comment_likes', count(*) from public.analysis_comment_likes
+union all select 'admins',                 count(*) from public.admins
+union all select 'guide_videos',           count(*) from public.guide_videos
+order by table_name;
+
+-- every settings column the site expects (should be 20 rows)
+select column_name, data_type
+from information_schema.columns
+where table_schema = 'public'
+  and table_name = 'site_settings'
+  and column_name in (
+    'admin_email','contact_email','livechat_email','smtp_host','smtp_port',
+    'smtp_user','smtp_pass','smtp_from','smtp_secure',
+    'gemini_api_key','gemini_model','bot_name','bot_avatar','bot_greeting',
+    'bot_instructions','livechat_online',
+    'analysis_enabled','analysis_review','analysis_auto_approve',
+    'analysis_image_days','analysis_enabled_roles',
+    'feedback_review','hero_logo_opacity','hero_logo_url','ui_images'
+  )
+order by column_name;
+
+-- ============================================================================
+--  Done. Nothing else to run.
+-- ============================================================================
