@@ -1,10 +1,26 @@
 'use client';
 import Logo from './Logo';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+
+const NAV_ITEMS = [
+  { label: 'Home', href: '/#home', id: 'home' },
+  { label: 'Platforms', href: '/#platforms', id: 'platforms' },
+  { label: 'Analysis', href: '/analysis', id: null },
+  { label: 'Why Us', href: '/#why', id: 'why' },
+  { label: 'Feedback', href: '/#feedback', id: 'feedback' },
+  { label: 'Contact', href: '/contact', id: null },
+];
 
 export default function Navbar({ onRegister, onSignIn }) {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+  const rowRef = useRef(null);
+  const linkRefs = useRef([]);
+  const [active, setActive] = useState(0);
+  const [hover, setHover] = useState(-1);
+  const [pill, setPill] = useState({ left: 0, width: 0, ready: false });
   const [member, setMember] = useState(null);
 
   const close = () => setOpen(false);
@@ -18,31 +34,81 @@ export default function Navbar({ onRegister, onSignIn }) {
       .catch(() => {});
   }, []);
 
+  // which pill is lit: the hovered link, otherwise the current section
+  const lit = hover >= 0 ? hover : active;
+
+  useEffect(() => {
+    const el = linkRefs.current[lit];
+    if (!el) return;
+    const left = el.offsetLeft;
+    const { width } = el.getBoundingClientRect();
+    setPill((p) => (p.left === left && p.width === width && p.ready ? p : { left, width, ready: true }));
+  }, [lit, pathname, open]);
+
+  // follow the page: the pill slides to whichever section is in view
+  useEffect(() => {
+    const onRoute = () => {
+      if (pathname !== '/') return setActive(pathname === '/analysis' ? 2 : pathname === '/contact' ? 5 : 0);
+    };
+    onRoute();
+  }, [pathname]);
+
+  useEffect(() => {
+    if (pathname !== '/') return undefined;
+    const sections = NAV_ITEMS.map((item, index) =>
+      item.id ? document.getElementById(item.id) : null
+    );
+    if (!sections.some(Boolean)) return undefined;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const index = sections.indexOf(entry.target);
+          if (index >= 0) setActive(index);
+        });
+      },
+      { rootMargin: '-45% 0px -50% 0px', threshold: 0 }
+    );
+    sections.forEach((el) => el && observer.observe(el));
+    return () => observer.disconnect();
+  }, [pathname]);
+
   return (
     <header className="navbar">
       <Link href="/" className="logo" onClick={close}>
         <Logo size="nav" />
       </Link>
 
-      <nav className={`nav-links ${open ? 'open' : ''}`}>
-        <Link href="/#home" onClick={close}>
-          Home
-        </Link>
-        <Link href="/#platforms" onClick={close}>
-          Platforms
-        </Link>
-        <Link href="/analysis" onClick={close}>
-          Analysis
-        </Link>
-        <Link href="/#why" onClick={close}>
-          Why Us
-        </Link>
-        <Link href="/#feedback" onClick={close}>
-          Feedback
-        </Link>
-        <Link href="/contact" onClick={close}>
-          Contact
-        </Link>
+      <nav
+        ref={rowRef}
+        className={`nav-links ${open ? 'open' : ''}`}
+        onMouseLeave={() => setHover(-1)}
+      >
+        <span
+          className={`nav-pill${pill.ready ? ' is-ready' : ''}`}
+          aria-hidden="true"
+          style={{ transform: `translateX(${pill.left}px)`, width: pill.width }}
+        />
+
+        {NAV_ITEMS.map((item, i) => (
+          <Link
+            key={item.label}
+            href={item.href}
+            ref={(el) => {
+              linkRefs.current[i] = el;
+            }}
+            className={i === lit ? 'is-lit' : ''}
+            onClick={() => {
+              setActive(i);
+              close();
+            }}
+            onMouseEnter={() => setHover(i)}
+            onFocus={() => setHover(i)}
+          >
+            {item.label}
+          </Link>
+        ))}
 
         <div className="nav-mobile-actions">
           {member ? (

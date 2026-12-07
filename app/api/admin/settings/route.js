@@ -36,6 +36,7 @@ function shape(data) {
     bot_greeting: data.bot_greeting || '',
     bot_instructions: data.bot_instructions || '',
     livechat_email: data.livechat_email || '',
+    contact_email: data.contact_email || '',
     livechat_online: data.livechat_online !== false,
     // Analysis
     analysis_enabled: data.analysis_enabled !== false,
@@ -185,6 +186,8 @@ export async function POST(request) {
   if (body.bot_instructions !== undefined)
     updateData.bot_instructions = String(body.bot_instructions || '').trim();
   if (body.gemini_model !== undefined) updateData.gemini_model = String(body.gemini_model || '').trim();
+  if (body.contact_email !== undefined)
+    updateData.contact_email = String(body.contact_email || '').trim();
   if (body.livechat_email !== undefined)
     updateData.livechat_email = String(body.livechat_email || '').trim();
   if (body.livechat_online !== undefined) updateData.livechat_online = !!body.livechat_online;
@@ -222,6 +225,18 @@ export async function POST(request) {
 
   // A database that has not run the newest SQL has no analysis_review column —
   // drop it and save the rest instead of failing the whole form.
+  if (error && /contact_email/i.test(error.message || '')) {
+    delete updateData.contact_email;
+    const retry = await supabase
+      .from('site_settings')
+      .update(updateData)
+      .eq('id', 1)
+      .select('*')
+      .single();
+    data = retry.data;
+    error = retry.error;
+  }
+
   if (error && /feedback_review/i.test(error.message || '')) {
     delete updateData.feedback_review;
     const retry = await supabase

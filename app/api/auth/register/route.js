@@ -17,6 +17,7 @@ export async function POST(request) {
       confirmPassword,
       platform,
       platformId,
+      avatar,
     } = body;
 
     if (!name || !email || !phone || !city || !birthday || !password || !confirmPassword) {
@@ -40,6 +41,13 @@ export async function POST(request) {
         { status: 400 }
       );
     }
+
+    // Optional profile photo (already squared + compressed in the browser).
+    const cleanAvatar =
+      avatar && /^data:image\/(png|jpe?g|webp);base64,/i.test(String(avatar)) &&
+      String(avatar).length < 400000
+        ? String(avatar)
+        : '';
 
     const supabase = getSupabaseAdmin();
 
@@ -119,9 +127,38 @@ export async function POST(request) {
         platform_id: finalPlatformId,
         approval_status: approvalStatus,
         is_enabled: true,
+        avatar: cleanAvatar,
       })
-      .select('id, name, email, member_type, platform, platform_id, approval_status')
+      .select('id, name, email, member_type, platform, platform_id, approval_status, avatar')
       .single();
+
+    if (error && /avatar/i.test(error.message || '')) {
+      const retry = await supabase
+        .from('members')
+        .insert({
+          name: String(name).trim(),
+          email: email.toLowerCase().trim(),
+          phone: String(phone).trim(),
+          city: String(city).trim(),
+          birthday,
+          password_hash: passwordHash,
+          member_type: memberType,
+          platform: finalPlatform,
+          platform_id: finalPlatformId,
+          approval_status: approvalStatus,
+          is_enabled: true,
+        })
+        .select('id, name, email, member_type, platform, platform_id, approval_status')
+        .single();
+      if (!retry.error && retry.data) {
+        return NextResponse.json({
+          success: true,
+          member: retry.data,
+          approvalStatus,
+          message: 'Registration complete. You can sign in now.',
+        });
+      }
+    }
 
     if (error) {
       console.error('Register error:', error);

@@ -10,7 +10,7 @@ export async function GET(request) {
   const supabase = getSupabaseAdmin();
   const { data: member } = await supabase
     .from('members')
-    .select('id, name, email, phone, city, birthday, member_type, platform, platform_id, approval_status, is_enabled, created_at')
+    .select('id, name, email, phone, city, birthday, member_type, platform, platform_id, approval_status, is_enabled, created_at, avatar')
     .eq('id', session.memberId)
     .maybeSingle();
 

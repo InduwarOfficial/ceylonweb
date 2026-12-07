@@ -271,7 +271,9 @@ export default function AnalysisPage() {
     const open = replyTo === c.id;
     return (
       <div className={`an-comment${isReply ? ' is-reply' : ''}`}>
-        <span className="an-comment-avatar">{initials(c.member_name)}</span>
+        <span className="an-comment-avatar">
+          {c.member_avatar ? <img src={c.member_avatar} alt="" /> : initials(c.member_name)}
+        </span>
         <div className="an-comment-main">
           <b>
             {c.member_name}
@@ -437,7 +439,9 @@ export default function AnalysisPage() {
           <p className="an-text">{p.body}</p>
 
           <div className="an-author">
-            <span className="an-avatar">{initials(p.member_name)}</span>
+            <span className="an-avatar">
+              {p.member_avatar ? <img src={p.member_avatar} alt="" /> : initials(p.member_name)}
+            </span>
             <span>
               <b>{p.member_name}</b>
               <em>

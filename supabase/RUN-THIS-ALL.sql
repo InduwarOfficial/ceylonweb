@@ -339,7 +339,7 @@ create index if not exists idx_feedbacks_status on public.feedbacks (status, cre
 
 
 -- ============================================================
--- 8. Permissions + RLS (run last)   (from supabase/fix-permissions.sql)
+-- 8. Permissions + RLS   (from supabase/fix-permissions.sql)
 -- ============================================================
 
 -- ============================================================
@@ -371,6 +371,47 @@ alter table public.saved_ids        enable row level security;
 alter table public.site_settings    enable row level security;
 alter table public.feedbacks        enable row level security;
 alter table public.contact_messages enable row level security;
+
+
+-- ============================================================
+-- 9. Profile pictures + contact email  (from supabase/profiles.sql)
+-- ============================================================
+
+-- 1) Member profile picture
+alter table public.members
+  add column if not exists avatar text;
+
+-- 2) Picture snapshot on feedback cards
+alter table public.feedbacks
+  add column if not exists avatar text;
+
+-- 3) Picture on Analysis posts + comments
+alter table public.analysis_posts
+  add column if not exists member_avatar text;
+
+alter table public.analysis_comments
+  add column if not exists member_avatar text;
+
+-- 4) Separate notification address for the contact form
+--    (falls back to site_settings.admin_email when empty)
+alter table public.site_settings
+  add column if not exists contact_email text;
+
+-- The contact address itself is not set here — it is set in the admin
+-- panel at  /admin -> Email -> "Contact form notifications".
+
+-- VERIFY: this should list all five new columns.
+select table_name, column_name, data_type
+from information_schema.columns
+where table_schema = 'public'
+  and (
+    (table_name = 'members'           and column_name = 'avatar')        or
+    (table_name = 'feedbacks'         and column_name = 'avatar')        or
+    (table_name = 'analysis_posts'    and column_name = 'member_avatar') or
+    (table_name = 'analysis_comments' and column_name = 'member_avatar') or
+    (table_name = 'site_settings'     and column_name = 'contact_email')
+  )
+order by table_name, column_name;
 
 -- ============================================================
 -- VERIFY — the result of this query should list service_role

@@ -34,6 +34,7 @@ const EMPTY_SETTINGS = {
   bot_greeting: '',
   bot_instructions: '',
   livechat_email: '',
+  contact_email: '',
   livechat_online: true,
   analysis_enabled: true,
   analysis_review: false,
@@ -1233,8 +1234,8 @@ export default function AdminPage() {
                 <div className="admin-panel">
                   <h2>Email</h2>
                   <p className="panel-sub">
-                    Notification emails are sent here through SMTP whenever a member is waiting for
-                    ID approval.
+                    Notification emails are sent here through SMTP: ID approval requests and every
+                    message sent from the contact page.
                   </p>
 
                   <form onSubmit={saveSettings} style={{ maxWidth: 620 }}>
@@ -1250,6 +1251,22 @@ export default function AdminPage() {
                       />
                       <p className="field-hint">
                         Approval requests are delivered to this address.
+                      </p>
+                    </div>
+
+                    <div className="form-group">
+                      <label>Contact form notifications</label>
+                      <input
+                        type="email"
+                        value={settings.contact_email}
+                        onChange={(e) =>
+                          setSettings({ ...settings, contact_email: e.target.value })
+                        }
+                        placeholder="Leave empty to use the address above"
+                      />
+                      <p className="field-hint">
+                        Every message sent from the contact page is emailed here (and kept in Admin →
+                        Messages). Leave it empty to use the notification email above.
                       </p>
                     </div>
 

@@ -3,6 +3,7 @@ import Logo from './Logo';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { SOCIALS } from './SocialIcons';
+import { profilePhoto } from '../lib/image';
 
 const PLATFORMS = ['Exness', 'Neex', 'Binance', 'Mexc', 'Weex'];
 
@@ -55,6 +56,7 @@ const emptyRegister = {
   confirmPassword: '',
   platform: '',
   platformId: '',
+  avatar: '',
 };
 
 function strength(pw) {
@@ -72,6 +74,7 @@ export default function AuthModal({ open, initialMode, onClose }) {
   const [step, setStep] = useState('choose'); // choose | form
   const [memberType, setMemberType] = useState('new'); // new | existing
   const [form, setForm] = useState(emptyRegister);
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [loginForm, setLoginForm] = useState({ email: '', password: '' });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -112,6 +115,22 @@ export default function AuthModal({ open, initialMode, onClose }) {
   const pwLevel = strength(form.password);
 
   const stepIndex = mode === 'signin' ? 2 : step === 'choose' ? 1 : 2;
+
+  async function pickPhoto(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setError('');
+    setPhotoBusy(true);
+    try {
+      const avatar = await profilePhoto(file, 256);
+      set({ avatar });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setPhotoBusy(false);
+      e.target.value = '';
+    }
+  }
 
   async function handleRegister(e) {
     e.preventDefault();
@@ -397,6 +416,47 @@ export default function AuthModal({ open, initialMode, onClose }) {
               {success && <div className="form-success">{success}</div>}
 
               <form onSubmit={handleRegister}>
+                <div className="reg-photo">
+                  <span className={`reg-photo-frame${form.avatar ? ' is-set' : ''}`}>
+                    {form.avatar ? (
+                      <img src={form.avatar} alt="Your profile picture" />
+                    ) : (
+                      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                        <path
+                          d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-3.3 0-6 1.9-6 4.2V20h12v-1.8c0-2.3-2.7-4.2-6-4.2Z"
+                          fill="currentColor"
+                        />
+                      </svg>
+                    )}
+                  </span>
+                  <span className="reg-photo-text">
+                    <b>Profile picture</b>
+                    <em>
+                      Optional — it appears on your feedback and your chart analysis. Square pictures
+                      look best.
+                    </em>
+                  </span>
+                  <label className="reg-photo-btn" htmlFor="reg-photo-input">
+                    {photoBusy ? <span className="spinner" /> : form.avatar ? 'Change' : 'Upload'}
+                    <input
+                      id="reg-photo-input"
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={pickPhoto}
+                    />
+                  </label>
+                  {form.avatar && (
+                    <button
+                      type="button"
+                      className="reg-photo-clear"
+                      onClick={() => set({ avatar: '' })}
+                      aria-label="Remove picture"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+
                 {memberType === 'existing' && (
                   <div className="form-section">
                     <span>Personal details</span>

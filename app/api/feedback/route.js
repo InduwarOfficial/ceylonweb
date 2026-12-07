@@ -9,7 +9,7 @@ export async function GET() {
 
   const withStatus = await supabase
     .from('feedbacks')
-    .select('id, name, rating, message, created_at, status')
+    .select('id, name, rating, message, created_at, status, avatar')
     .order('created_at', { ascending: false })
     .limit(40);
 
@@ -98,13 +98,16 @@ export async function POST(request) {
       rating: Math.min(5, Math.max(1, parseInt(rating || '5', 10))),
       message: String(message).trim(),
     };
+    // the member's own photo travels with the feedback, so the card shows a face
+    const withAvatar = member.avatar ? { ...row, avatar: member.avatar } : row;
 
     let { error } = await supabase
       .from('feedbacks')
-      .insert({ ...row, status: review ? 'pending' : 'published' });
+      .insert({ ...withAvatar, status: review ? 'pending' : 'published' });
 
     // no status column yet — save it as a plain row
-    if (error && /status/i.test(error.message || '')) {
+    if (error) {
+      // an older database may miss `avatar` or `status` — retry with the basics
       const retry = await supabase.from('feedbacks').insert(row);
       error = retry.error;
     }

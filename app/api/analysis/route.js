@@ -10,7 +10,7 @@ async function requireExistingMember(request, supabase) {
 
   const { data: member } = await supabase
     .from('members')
-    .select('id, name, member_type, is_enabled')
+    .select('id, name, member_type, is_enabled, avatar')
     .eq('id', session.memberId)
     .maybeSingle();
 
@@ -45,7 +45,7 @@ async function readComments(supabase, postIds) {
   if (!postIds.length) return [];
   const withReply = await supabase
     .from('analysis_comments')
-    .select('id, post_id, member_id, member_name, body, created_at, parent_id')
+    .select('id, post_id, member_id, member_name, body, created_at, parent_id, member_avatar')
     .in('post_id', postIds)
     .order('created_at', { ascending: true })
     .limit(600);
@@ -120,7 +120,7 @@ export async function GET(request) {
       const { data } = await supabase
         .from('analysis_posts')
         .select(
-          'id, member_id, member_name, title, platform, pair, timeframe, direction, body, image, status, admin_note, created_at, approved_at'
+          'id, member_id, member_name, member_avatar, title, platform, pair, timeframe, direction, body, image, status, admin_note, created_at, approved_at'
         )
         .eq('member_id', session.memberId)
         .order('created_at', { ascending: false })
@@ -135,7 +135,7 @@ export async function GET(request) {
     const { data: posts, error } = await supabase
       .from('analysis_posts')
       .select(
-        'id, member_name, title, platform, pair, timeframe, direction, body, image, created_at, approved_at'
+        'id, member_id, member_name, member_avatar, title, platform, pair, timeframe, direction, body, image, created_at, approved_at'
       )
       .eq('status', 'approved')
       .order('approved_at', { ascending: false })
@@ -210,7 +210,7 @@ export async function POST(request) {
         : false;
     const autoApprove = !review;
 
-    const { error } = await supabase.from('analysis_posts').insert({
+    const row = {
       member_id: check.member.id,
       member_name: check.member.name,
       title: cleanTitle,
@@ -223,7 +223,15 @@ export async function POST(request) {
       image_expires_at: cleanImage ? expires : null,
       status: autoApprove ? 'approved' : 'pending',
       approved_at: autoApprove ? new Date().toISOString() : null,
-    });
+    };
+    if (check.member.avatar) row.member_avatar = check.member.avatar;
+
+    let { error } = await supabase.from('analysis_posts').insert(row);
+    if (error && /member_avatar/i.test(error.message || '')) {
+      delete row.member_avatar;
+      const retry = await supabase.from('analysis_posts').insert(row);
+      error = retry.error;
+    }
     if (error) throw error;
 
     return NextResponse.json({
@@ -334,9 +342,13 @@ export async function PATCH(request) {
       member_name: check.member.name,
       body: text,
     };
+    if (check.member.avatar) row.member_avatar = check.member.avatar;
 
     let { error } = await supabase.from('analysis_comments').insert({ ...row, parent_id: parentId });
-    if (error && /parent_id/i.test(error.message || '')) {
+    if (error && /member_avatar/i.test(error.message || '')) {
+      delete row.member_avatar;
+    }
+    if (error && /parent_id|member_avatar/i.test(error.message || '')) {
       // replies need supabase/analysis-comments-v2.sql — save it as a normal
       // comment instead of losing what the member wrote
       const retry = await supabase.from('analysis_comments').insert(row);

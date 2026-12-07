@@ -23,7 +23,7 @@ export async function GET(request) {
 
   const withStatus = await supabase
     .from('feedbacks')
-    .select('id, name, email, rating, message, created_at, status, approved_at')
+    .select('id, name, email, rating, message, created_at, status, approved_at, avatar')
     .order('created_at', { ascending: false })
     .limit(200);
 

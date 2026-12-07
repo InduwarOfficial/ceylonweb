@@ -418,13 +418,17 @@ export default function HomePage() {
                   <p className="fb-text">{f.message}</p>
                   <div className="fb-who">
                     <span className="fb-avatar">
-                      {String(f.name || 'M')
+                      {f.avatar ? (
+                        <img src={f.avatar} alt="" />
+                      ) : (
+                        String(f.name || 'M')
                         .trim()
                         .split(/\s+/)
                         .slice(0, 2)
-                        .map((w) => w[0])
-                        .join('')
-                        .toUpperCase()}
+                          .map((w) => w[0])
+                          .join('')
+                          .toUpperCase()
+                      )}
                     </span>
                     <span className="fb-meta">
                       <b>{f.name}</b>

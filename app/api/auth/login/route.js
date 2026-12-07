@@ -110,6 +110,7 @@ export async function POST(request) {
         platform: member.platform,
         platform_id: member.platform_id,
         approval_status: member.approval_status,
+        avatar: member.avatar || '',
       },
     });
     res.headers.set('Set-Cookie', sessionCookie('ct_session', token));

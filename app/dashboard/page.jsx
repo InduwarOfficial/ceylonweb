@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { SocialRow, SOCIALS, WhatsAppIcon, TelegramIcon } from '../../components/SocialIcons';
 import SectionBar from '../../components/SectionBar';
+import { profilePhoto } from '../../lib/image';
 
 const PLATFORM_LINKS = [
   { name: 'Exness', url: 'https://www.exness.com', logo: '/logos/exness.png' },
@@ -57,6 +58,8 @@ function initials(name = '') {
 export default function DashboardPage() {
   const router = useRouter();
   const [member, setMember] = useState(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoMsg, setPhotoMsg] = useState('');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -80,6 +83,31 @@ export default function DashboardPage() {
     router.push('/');
     router.refresh();
   }
+  async function changePhoto(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setPhotoBusy(true);
+    setPhotoMsg('');
+    try {
+      const avatar = await profilePhoto(file, 256);
+      const res = await fetch('/api/member/avatar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ avatar }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not save your picture.');
+      setMember({ ...(member || {}), avatar: data.avatar });
+      setPhotoMsg('Profile picture updated.');
+    } catch (err) {
+      setPhotoMsg(err.message);
+    } finally {
+      setPhotoBusy(false);
+      e.target.value = '';
+    }
+  }
+
+
 
   if (loading) {
     return (
@@ -115,7 +143,13 @@ export default function DashboardPage() {
                 <span>View site</span>
               </Link>
               <span className="dash-who">
-                <span className="dash-who-avatar">{initials(member.name)}</span>
+                <span className="dash-who-avatar">
+                  {member.avatar ? (
+                    <img src={member.avatar} alt="" />
+                  ) : (
+                    initials(member.name)
+                  )}
+                </span>
                 <span className="dash-who-text">
                   <small>Signed in</small>
                   <b>{member.name}</b>
@@ -146,13 +180,34 @@ export default function DashboardPage() {
           <div className="dash-hero-aurora" aria-hidden="true" />
 
           <div className="dash-hero-top">
-            <span className="dash-avatar">{initials(member.name)}</span>
+            <span className={`dash-avatar${photoBusy ? ' is-busy' : ''}`}>
+              {member.avatar ? <img src={member.avatar} alt="Your profile picture" /> : initials(member.name)}
+              <label className="dash-avatar-edit" htmlFor="dash-photo-input" title="Change picture">
+                {photoBusy ? (
+                  <span className="spinner" />
+                ) : (
+                  <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                    <path
+                      d="M4 8.5h2.2l1.3-2h9l1.3 2H20a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5a1 1 0 0 1 1-1Zm8 8.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"
+                      fill="currentColor"
+                    />
+                  </svg>
+                )}
+                <input
+                  id="dash-photo-input"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={changePhoto}
+                />
+              </label>
+            </span>
 
             <div className="dash-hero-text">
               <span className="dash-eyebrow">Member dashboard</span>
               <h1>
                 Welcome, <span>{member.name}</span>
               </h1>
+              {photoMsg && <p className="dash-photo-msg">{photoMsg}</p>}
               <div className="dash-badges">
                 <span className="tag-soft">
                   {member.member_type === 'new' ? 'New member' : 'Existing member'}
