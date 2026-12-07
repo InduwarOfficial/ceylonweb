@@ -2232,7 +2232,7 @@ export default function AdminPage() {
                     <div className="appearance-preview">
                       <div
                         className="appearance-thumb"
-                        style={{ backgroundImage: "url('/brand/logo.webp')" }}
+                        style={{ backgroundImage: "url('/brand/logo-watermark.webp')" }}
                         aria-hidden="true"
                       >
                         <span

@@ -7474,18 +7474,17 @@ code {
 .hero-logo-bg {
   position: absolute;
   left: 50%;
-  top: 44%;
-  width: min(720px, 74vw);
-  aspect-ratio: 1 / 1;
+  top: 37%;
+  width: min(720px, 68vw);
+  aspect-ratio: 900 / 383;
   transform: translate(-50%, -50%);
-  background-image: url('/brand/logo.webp');
+  background-image: url('/brand/logo-watermark.webp');
   background-repeat: no-repeat;
   background-position: center;
   background-size: contain;
   pointer-events: none;
   z-index: 0;
   transition: opacity 0.5s var(--ease-apple);
-  mix-blend-mode: multiply;
 }
 
 .hero .container {
@@ -7495,8 +7494,8 @@ code {
 
 @media (max-width: 860px) {
   .hero-logo-bg {
-    width: 86vw;
-    top: 40%;
+    width: 88vw;
+    top: 34%;
   }
 }
 
@@ -7533,7 +7532,7 @@ code {
   width: 82%;
   height: 82%;
   transform: translate(-50%, -50%);
-  background-image: url('/brand/logo.webp');
+  background-image: url('/brand/logo-watermark.webp');
   background-repeat: no-repeat;
   background-position: center;
   background-size: contain;
@@ -7560,16 +7559,32 @@ code {
   gap: 14px;
 }
 
+.form-group .slider-row input[type='range'],
 .slider-row input[type='range'] {
   flex: 1;
+  width: auto;
+  height: 22px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   -webkit-appearance: none;
   appearance: none;
-  height: 4px;
-  border-radius: 980px;
-  background: linear-gradient(90deg, var(--ink) 0%, var(--ink) 50%, var(--line) 50%);
-  background: var(--line);
   outline: none;
   cursor: pointer;
+}
+
+.slider-row input[type='range']::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 980px;
+  background: var(--line);
+}
+
+.slider-row input[type='range']::-moz-range-track {
+  height: 5px;
+  border-radius: 980px;
+  background: var(--line);
 }
 
 .slider-row input[type='range']::-webkit-slider-thumb {
@@ -7577,10 +7592,11 @@ code {
   appearance: none;
   width: 20px;
   height: 20px;
+  margin-top: -7.5px;
   border-radius: 50%;
   background: #fff;
   border: 1px solid var(--line);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
   cursor: grab;
   transition: transform 0.2s var(--ease-apple);
 }
@@ -7596,7 +7612,7 @@ code {
   border-radius: 50%;
   background: #fff;
   border: 1px solid var(--line);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
 }
 
 .slider-value {
