@@ -5,12 +5,6 @@ import { FacebookIcon, WhatsAppIcon } from './SocialIcons';
 
 const STORAGE_KEY = 'ct_livechat_session';
 
-const QUICK = [
-  { label: 'How do I register?', send: 'How do I register?' },
-  { label: 'ලියාපදිංචි වෙන්නේ කොහොමද?', send: 'ලියාපදිංචි වෙන්නේ කොහොමද?' },
-  { label: 'My ID is not approved', send: 'My platform ID is not approved yet' },
-  { label: 'Platforms you support', send: 'Which platforms do you support?' },
-];
 
 // A bundled avatar means the bot always has a face, even before an admin
 // uploads one — no more empty "CT" box in the chat.
@@ -329,6 +323,17 @@ export default function LiveChat() {
               </span>
             </div>
 
+            {view === 'bot' && (
+              <button
+                type="button"
+                className="lc-human"
+                onClick={() => setView('handoff')}
+                title="Talk to a human instead"
+              >
+                Human
+              </button>
+            )}
+
             <button className="lc-icon-btn" onClick={() => setOpen(false)} aria-label="Close chat">
               ✕
             </button>
@@ -450,20 +455,6 @@ export default function LiveChat() {
                   Live chat
                 </button>
               )}
-            </div>
-          )}
-
-          {/* ---------- quick replies ---------- */}
-          {view === 'bot' && (
-            <div className="lc-quick">
-              {QUICK.map((q) => (
-                <button key={q.label} onClick={() => sendToBot(q.send)} disabled={typing}>
-                  {q.label}
-                </button>
-              ))}
-              <button className="is-live-chip" onClick={() => setView('handoff')}>
-                💬 Live chat
-              </button>
             </div>
           )}
 

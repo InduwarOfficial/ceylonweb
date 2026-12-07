@@ -8312,3 +8312,97 @@ code {
 .appearance-preview {
   align-items: flex-start;
 }
+
+/* ============================================================
+   Gold star ratings on feedback
+   ============================================================ */
+
+.fb-stars {
+  color: #f0b429;
+  text-shadow: 0 1px 1px rgba(180, 120, 0, 0.16);
+}
+
+.fb-stars span {
+  color: rgba(29, 29, 31, 0.14);
+  text-shadow: none;
+}
+
+.fb-admin-stars {
+  color: #f0b429;
+  letter-spacing: 2px;
+}
+
+/* feedback form + any interactive rating */
+.fb-form-stars,
+.rating-row {
+  display: flex;
+  gap: 4px;
+}
+
+.rating-row button,
+.fb-form-stars button {
+  background: none;
+  border: 0;
+  padding: 0 1px;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  color: rgba(29, 29, 31, 0.16);
+  transition: color 0.2s var(--ease-apple), transform 0.2s var(--ease-apple);
+}
+
+.rating-row button.is-on,
+.fb-form-stars button.is-on {
+  color: #f0b429;
+  text-shadow: 0 1px 1px rgba(180, 120, 0, 0.16);
+}
+
+.rating-row button:hover,
+.fb-form-stars button:hover {
+  transform: translateY(-1px);
+}
+
+/* ---------- live chat: sit under the site header, human shortcut ---------- */
+
+.lc-panel {
+  /* never let the panel climb over the navbar, whatever the screen height */
+  top: auto !important;
+  bottom: 90px;
+  height: min(600px, calc(100vh - var(--nav-h) - 150px));
+  max-height: calc(100vh - var(--nav-h) - 110px);
+}
+
+@media (max-width: 640px) {
+  .lc-panel {
+    height: min(70vh, calc(100vh - var(--nav-h) - 120px));
+    bottom: 84px;
+  }
+}
+
+.lc-human {
+  height: 28px;
+  padding: 0 12px;
+  margin-right: 6px;
+  border-radius: 980px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink-2);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.24s var(--ease-apple);
+}
+
+.lc-human:hover {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+
+.rating-hint {
+  margin-left: 10px;
+  font-style: normal;
+  font-size: 12px;
+  color: var(--ink-4);
+  align-self: center;
+}

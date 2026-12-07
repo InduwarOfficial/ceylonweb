@@ -485,16 +485,24 @@ export default function HomePage() {
                   <form onSubmit={submitFeedback}>
                     <div className="form-group">
                       <label>Rating</label>
-                      <select
-                        value={fbForm.rating}
-                        onChange={(e) => setFbForm({ ...fbForm, rating: Number(e.target.value) })}
-                      >
-                        <option value={5}>5 — Excellent</option>
-                        <option value={4}>4 — Very good</option>
-                        <option value={3}>3 — Good</option>
-                        <option value={2}>2 — Fair</option>
-                        <option value={1}>1 — Poor</option>
-                      </select>
+                      <div className="rating-row" role="radiogroup" aria-label="Rating">
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <button
+                            key={n}
+                            type="button"
+                            role="radio"
+                            aria-checked={fbForm.rating === n}
+                            aria-label={`${n} star${n > 1 ? 's' : ''}`}
+                            className={n <= fbForm.rating ? 'is-on' : ''}
+                            onClick={() => setFbForm({ ...fbForm, rating: n })}
+                          >
+                            ★
+                          </button>
+                        ))}
+                        <em className="rating-hint">
+                          {['', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent'][fbForm.rating]}
+                        </em>
+                      </div>
                     </div>
                     <div className="form-group">
                       <label>Message</label>
