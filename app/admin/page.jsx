@@ -774,7 +774,6 @@ export default function AdminPage() {
           <Link href="/" className="logo">
             <Logo size="admin" />
           </Link>
-          <span className="admin-topbar-divider" aria-hidden="true" />
           <div className="admin-topbar-title">
             <b>Admin console</b>
             <em>{currentTab.label}</em>
