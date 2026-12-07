@@ -113,6 +113,7 @@ export async function POST(request) {
         reply: clean,
         requestLiveChat: wantsHuman,
         source: 'gemini',
+        model: settings.gemini_model || AI_DEFAULT_MODEL,
       });
     } catch (err) {
       console.error('[chat] gemini error:', err.message);

@@ -27,7 +27,7 @@ const EMPTY_SETTINGS = {
   smtp_secure: false,
   has_pass: false,
   has_gemini: false,
-  gemini_model: 'gemini-3.8-flash',
+  gemini_model: 'gemini-3.6-flash',
   bot_name: 'CeylonTraders Assistant',
   bot_avatar: '',
   bot_greeting: '',
@@ -73,6 +73,8 @@ export default function AdminPage() {
   const [aiBusy, setAiBusy] = useState(false);
   const [testQ, setTestQ] = useState('How do I register on CeylonTraders?');
   const [testA, setTestA] = useState('');
+  const [modelChecks, setModelChecks] = useState(null);
+  const [checkingModels, setCheckingModels] = useState(false);
 
   // Analysis
   const [analysis, setAnalysis] = useState([]);
@@ -209,6 +211,44 @@ export default function AdminPage() {
       setTestA(data.reply);
     } catch (err) {
       setTestA(`Error: ${err.message}`);
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
+  async function checkModels() {
+    setCheckingModels(true);
+    setModelChecks(null);
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'check-models' }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not check the models.');
+      setModelChecks(data);
+    } catch (err) {
+      flash(null, err.message);
+    } finally {
+      setCheckingModels(false);
+    }
+  }
+
+  async function useModel(model) {
+    setAiBusy(true);
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...settings, gemini_model: model }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not save.');
+      setSettings(data.settings);
+      flash(`Bot model set to ${model}.`);
+    } catch (err) {
+      flash(null, err.message);
     } finally {
       setAiBusy(false);
     }
@@ -1577,15 +1617,21 @@ export default function AdminPage() {
                         <input
                           value={settings.gemini_model}
                           onChange={(e) => setSettings({ ...settings, gemini_model: e.target.value })}
-                          placeholder="gemini-3.8-flash"
+                          placeholder="gemini-3.6-flash"
                           list="gemini-models"
                         />
                         <datalist id="gemini-models">
+                          <option value="gemini-3.6-flash" />
+                          <option value="gemini-3.5-flash" />
+                          <option value="gemini-3.1-flash-lite" />
                           <option value="gemini-3.8-flash" />
-                          <option value="gemini-3.8-pro" />
-                          <option value="gemini-2.5-flash" />
-                          <option value="gemini-2.0-flash" />
+                          <option value="gemini-3.7-flash" />
+                          <option value="gemini-flash-latest" />
                         </datalist>
+                        <p className="field-hint">
+                          If one model is busy, the bot automatically falls back to the next working
+                          one — no visitor ever sees an error.
+                        </p>
                       </div>
                       <div className="form-group">
                         <label>Bot name</label>
@@ -1707,6 +1753,51 @@ export default function AdminPage() {
                       )}
                     </div>
                   </form>
+
+                  <div className="form-section" style={{ marginTop: 30 }}>
+                    <span>Model health</span>
+                  </div>
+
+                  <div style={{ maxWidth: 680 }}>
+                    <p className="field-hint" style={{ marginBottom: 12 }}>
+                      Google sometimes puts a model under heavy load (“high demand”). Check the
+                      models with your saved key and switch to a healthy one in a single click.
+                    </p>
+                    <button
+                      type="button"
+                      className="btn btn-glass btn-sm"
+                      onClick={checkModels}
+                      disabled={checkingModels || !settings.has_gemini}
+                    >
+                      {checkingModels ? <span className="spinner" /> : 'Check models'}
+                    </button>
+
+                    {modelChecks && (
+                      <div className="model-list">
+                        {modelChecks.results.map((r) => (
+                          <div key={r.model} className={`model-row${r.ok ? ' is-ok' : ' is-bad'}`}>
+                            <span className="model-dot" />
+                            <b>{r.model}</b>
+                            {modelChecks.current === r.model && (
+                              <em className="model-current">in use</em>
+                            )}
+                            <span className="model-ms">{r.ok ? `${r.ms} ms` : ''}</span>
+                            {!r.ok && <span className="model-err">{r.error}</span>}
+                            {r.ok && modelChecks.current !== r.model && (
+                              <button
+                                type="button"
+                                className="model-use"
+                                onClick={() => useModel(r.model)}
+                                disabled={aiBusy}
+                              >
+                                Use
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
 
                   <div className="form-section" style={{ marginTop: 34 }}>
                     <span>Test the bot</span>

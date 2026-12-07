@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '../../../../lib/supabase';
 import { getAdminSession } from '../../../../lib/auth';
 import { sendTestEmail, sendLiveChatNotification } from '../../../../lib/mailer';
-import { askGemini, buildSystemPrompt, AI_DEFAULT_MODEL } from '../../../../lib/ai';
+import { askGemini, buildSystemPrompt, probeModel, AI_DEFAULT_MODEL, AI_MODEL_CHOICES } from '../../../../lib/ai';
 
 function unauthorized() {
   return NextResponse.json({ error: 'Admin login required.' }, { status: 401 });
@@ -88,6 +88,33 @@ export async function POST(request) {
     } catch (err) {
       return NextResponse.json({ error: err.message }, { status: 500 });
     }
+  }
+
+  if (body.action === 'check-models') {
+    const { data } = await supabase
+      .from('site_settings')
+      .select('gemini_api_key, gemini_model')
+      .eq('id', 1)
+      .single();
+
+    if (!data?.gemini_api_key) {
+      return NextResponse.json(
+        { error: 'Save a Gemini API key first.' },
+        { status: 400 }
+      );
+    }
+
+    const list = [data.gemini_model, ...AI_MODEL_CHOICES].filter(
+      (m, i, a) => m && a.indexOf(m) === i
+    );
+
+    const results = [];
+    for (const model of list) {
+      // eslint-disable-next-line no-await-in-loop
+      results.push(await probeModel({ apiKey: data.gemini_api_key, model }));
+    }
+
+    return NextResponse.json({ results, current: data.gemini_model || AI_DEFAULT_MODEL });
   }
 
   if (body.action === 'test-livechat-email') {
