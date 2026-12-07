@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { SOCIALS } from './SocialIcons';
 
-const PLATFORMS = ['Exness', 'Neex', 'Mexc', 'Weex', 'Binance'];
+const PLATFORMS = ['Exness', 'Neex', 'Binance', 'Mexc', 'Weex'];
 
 function idLabel(platform) {
   if (platform === 'Neex') return 'Enter Your Neex Id';
