@@ -3,6 +3,7 @@ import Logo from '../../components/Logo';
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { backgroundLogo } from '../../lib/image';
 
 const PLATFORMS = ['Exness', 'Neex', 'Binance', 'Mexc', 'Weex'];
 
@@ -124,6 +125,9 @@ export default function AdminPage() {
   const [sessionExpired, setSessionExpired] = useState(false);
   // hero watermark strength, kept as its own state so the slider feels instant
   const [heroOpacity, setHeroOpacity] = useState(8);
+  // custom background logo (empty = the built-in CeylonTraders art)
+  const [heroLogoUrl, setHeroLogoUrl] = useState('');
+  const [logoBusy, setLogoBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
 
@@ -189,6 +193,7 @@ export default function AdminPage() {
         setSettings(s.settings);
         if (s.settings.hero_logo_opacity !== undefined)
           setHeroOpacity(s.settings.hero_logo_opacity);
+        setHeroLogoUrl(s.settings.hero_logo_url || '');
       }
       setFeedbacks(f.feedbacks || []);
       setMessages(c.messages || []);
@@ -519,7 +524,7 @@ export default function AdminPage() {
       const res = await adminFetch('/api/admin/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...settings, hero_logo_opacity: heroOpacity, smtp_pass: smtpPass }),
+        body: JSON.stringify({ ...settings, hero_logo_opacity: heroOpacity, hero_logo_url: heroLogoUrl, smtp_pass: smtpPass }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Could not save.');
@@ -585,7 +590,17 @@ export default function AdminPage() {
 
   async function chatAction(action) {
     if (!activeChat) return;
-    if (action === 'close' && !confirm('Close this chat? The visitor will no longer be able to write in it.'))
+    if (
+      action === 'close' &&
+      !confirm('Close this chat? The visitor will no longer be able to write in it.')
+    )
+      return;
+    if (
+      action === 'delete' &&
+      !confirm(
+        'Delete this chat and all of its messages? This cannot be undone — the visitor will lose the conversation.'
+      )
+    )
       return;
     setChatBusy(true);
     try {
@@ -597,8 +612,14 @@ export default function AdminPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Could not complete that action.');
       flash(data.message || 'Done.');
-      openChat(activeChat.id);
-      loadChats();
+      if (action === 'delete') {
+        setActiveChat(null);
+        setChatMessages([]);
+        loadChats();
+      } else {
+        openChat(activeChat.id);
+        loadChats();
+      }
     } catch (err) {
       flash(null, err.message);
     } finally {
@@ -733,13 +754,51 @@ export default function AdminPage() {
     } else flash(null, data.error);
   }
 
+  /* ---------------- Appearance ---------------- */
+  async function onPickLogo(e) {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    setLogoBusy(true);
+    try {
+      const dataUrl = await backgroundLogo(file);
+      if (dataUrl.length > 400000) {
+        flash(null, 'That logo is too large — try a simpler PNG or JPG under 300 KB.');
+      } else {
+        setHeroLogoUrl(dataUrl);
+        flash('Logo ready — press “Save appearance” to publish it.');
+      }
+    } catch (err) {
+      flash(null, err.message || 'Could not read that picture.');
+    } finally {
+      setLogoBusy(false);
+    }
+  }
+
+  /* ---------------- Contact messages ---------------- */
+  async function deleteMessage(id) {
+    const label = id === 'all' ? 'every contact message' : 'this message';
+    if (typeof window !== 'undefined' && !window.confirm(`Delete ${label}? This cannot be undone.`))
+      return;
+    const res = await adminFetch('/api/contact', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) {
+      setMessages((prev) => (id === 'all' ? [] : prev.filter((m) => m.id !== id)));
+      flash(data.deleted === 'all' ? 'All messages deleted.' : 'Message deleted.');
+    } else flash(null, data.error || 'Could not delete that message.');
+  }
+
   /* ---------------- Email settings ---------------- */
   async function saveSettings(e) {
     e.preventDefault();
     const res = await adminFetch('/api/admin/settings', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...settings, hero_logo_opacity: heroOpacity, smtp_pass: smtpPass }),
+      body: JSON.stringify({ ...settings, hero_logo_opacity: heroOpacity, hero_logo_url: heroLogoUrl, smtp_pass: smtpPass }),
     });
     const data = await res.json();
     if (res.ok) {
@@ -1688,8 +1747,21 @@ export default function AdminPage() {
               {/* ================= MESSAGES ================= */}
               {tab === 'messages' && (
                 <div className="admin-panel">
-                  <h2>Messages</h2>
-                  <p className="panel-sub">Messages sent through the contact page.</p>
+                  <div className="admin-panel-head">
+                    <div>
+                      <h2>Messages</h2>
+                      <p className="panel-sub">Messages sent through the contact page.</p>
+                    </div>
+                    {messages.length > 0 && (
+                      <button
+                        type="button"
+                        className="btn btn-glass btn-sm"
+                        onClick={() => deleteMessage('all')}
+                      >
+                        Clear all
+                      </button>
+                    )}
+                  </div>
 
                   {messages.length === 0 ? (
                     <div className="empty-state">
@@ -1706,6 +1778,7 @@ export default function AdminPage() {
                             <th>Subject</th>
                             <th>Message</th>
                             <th>Date</th>
+                            <th />
                           </tr>
                         </thead>
                         <tbody>
@@ -1716,9 +1789,18 @@ export default function AdminPage() {
                               </td>
                               <td>{m.email}</td>
                               <td>{m.subject || '—'}</td>
-                              <td style={{ minWidth: 260 }}>{m.message}</td>
+                              <td style={{ maxWidth: 300 }}>{m.message}</td>
                               <td style={{ whiteSpace: 'nowrap', color: 'var(--ink-4)' }}>
                                 {new Date(m.created_at).toLocaleDateString()}
+                              </td>
+                              <td style={{ textAlign: 'right' }}>
+                                <button
+                                  type="button"
+                                  className="btn btn-danger btn-sm"
+                                  onClick={() => deleteMessage(m.id)}
+                                >
+                                  Delete
+                                </button>
                               </td>
                             </tr>
                           ))}
@@ -1970,6 +2052,14 @@ export default function AdminPage() {
                                   Reopen
                                 </button>
                               )}
+                              <button
+                                className="btn btn-danger btn-sm"
+                                onClick={() => chatAction('delete')}
+                                disabled={chatBusy}
+                                title="Delete this chat and its messages"
+                              >
+                                Delete
+                              </button>
                             </div>
                           </div>
 
@@ -2336,19 +2426,48 @@ export default function AdminPage() {
                     <div className="appearance-preview">
                       <div
                         className="appearance-thumb"
-                        style={{ backgroundImage: "url('/brand/logo-watermark.webp')" }}
+                        style={{
+                          backgroundImage: `url(${heroLogoUrl || '/brand/logo-watermark.webp'})`,
+                        }}
                         aria-hidden="true"
                       >
                         <span
                           className="appearance-thumb-logo"
-                          style={{ opacity: Math.min(100, Math.max(0, Number(heroOpacity))) / 100 }}
+                          style={{
+                            opacity: Math.min(100, Math.max(0, Number(heroOpacity))) / 100,
+                            backgroundImage: `url(${heroLogoUrl || '/brand/logo-watermark.webp'})`,
+                          }}
                         />
                       </div>
                       <div className="appearance-copy">
-                        <b>CeylonTraders logo</b>
+                        <b>{heroLogoUrl ? 'Your uploaded logo' : 'CeylonTraders logo'}</b>
                         <em>
-                          Sits behind “Trade smarter. Grow together.” Lower the strength if the logo
-                          feels too strong, raise it to make it clearer.
+                          Sits behind “Trade Smarter. Grow Together.” Lower the strength if it feels
+                          too strong, raise it to make it clearer.
+                        </em>
+                        <div className="appearance-actions">
+                          <label className="btn btn-glass btn-sm">
+                            {logoBusy ? 'Reading…' : heroLogoUrl ? 'Change logo' : 'Upload your logo'}
+                            <input
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp"
+                              hidden
+                              onChange={onPickLogo}
+                            />
+                          </label>
+                          {heroLogoUrl && (
+                            <button
+                              type="button"
+                              className="btn btn-glass btn-sm"
+                              onClick={() => setHeroLogoUrl('')}
+                            >
+                              Use default
+                            </button>
+                          )}
+                        </div>
+                        <em className="appearance-note">
+                          PNG with a transparent background looks best. The picture is resized to
+                          640 px and saved with the settings.
                         </em>
                       </div>
                     </div>

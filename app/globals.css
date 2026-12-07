@@ -8214,3 +8214,101 @@ code {
   border-color: var(--ink);
   box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.06);
 }
+
+/* ---------- live chat: credit + quick replies that never overflow ---------- */
+
+.lc-quick {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+  mask-image: linear-gradient(90deg, #000 88%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent 100%);
+}
+
+.lc-quick::-webkit-scrollbar {
+  display: none;
+}
+
+.lc-quick > * {
+  flex: 0 0 auto;
+}
+
+.lc-credit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px 10px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 10.5px;
+  color: var(--ink-4);
+  background: #fff;
+}
+
+.lc-credit b {
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.lc-credit a {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  margin-left: 2px;
+  transition: transform 0.24s var(--ease-apple), background 0.24s var(--ease-apple);
+}
+
+.lc-credit a:hover {
+  transform: translateY(-1px);
+  background: #000;
+}
+
+.lc-credit a svg {
+  width: 11px;
+  height: 11px;
+  fill: currentColor;
+}
+
+.lc-credit a[title$="Facebook"] svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* appearance panel: logo actions */
+.appearance-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.appearance-actions label.btn {
+  cursor: pointer;
+}
+
+.appearance-actions .btn {
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.appearance-note {
+  display: block;
+  margin-top: 8px;
+}
+
+/* keep the delete action inside the panel */
+.admin-panel table th:last-child,
+.admin-panel table td:last-child {
+  white-space: nowrap;
+  width: 1%;
+}
+
+.appearance-preview {
+  align-items: flex-start;
+}

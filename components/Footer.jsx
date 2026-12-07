@@ -4,17 +4,11 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { SocialRow, FacebookIcon, WhatsAppIcon } from './SocialIcons';
 import { PLATFORM_NAMES, platformUrl } from '../lib/platformLinks';
+import { DESIGNER } from '../lib/designer';
 
-/* ------------------------------------------------------------------
-   Designer credit — change these two links to point at Induwara's
-   own profiles. Everything else on the site is untouched.
------------------------------------------------------------------- */
-export const DESIGNER = {
-  name: 'Induwara Thathsara',
-  facebook: 'https://www.facebook.com/profile.php?id=61595473522949',
-  whatsapp:
-    'https://wa.me/94764247716?text=Hey%20I%20am%20From%20Ceylon%20Traders%20Website',
-};
+/* Designer credit — the links live in one place so the live-chat panel
+   can use exactly the same profile. */
+export { DESIGNER };
 
 const PLATFORM_LINKS = PLATFORM_NAMES.map((name) => ({ name, url: platformUrl(name) }));
 

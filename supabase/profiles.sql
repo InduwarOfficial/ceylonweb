@@ -27,9 +27,12 @@ alter table public.analysis_posts
 alter table public.analysis_comments
   add column if not exists member_avatar text;
 
--- 4) Hero background logo strength (Admin -> Appearance)
+-- 4) Hero background logo (Admin -> Appearance)
 alter table public.site_settings
   add column if not exists hero_logo_opacity int default 8;
+
+alter table public.site_settings
+  add column if not exists hero_logo_url text;
 
 -- 5) Separate notification address for the contact form
 --    (falls back to site_settings.admin_email when empty)
@@ -53,7 +56,8 @@ where table_schema = 'public'
     (table_name = 'analysis_posts'    and column_name = 'member_avatar')   or
     (table_name = 'analysis_comments' and column_name = 'member_avatar')   or
     (table_name = 'site_settings'     and column_name = 'contact_email') or
-    (table_name = 'site_settings'     and column_name = 'hero_logo_opacity')
+    (table_name = 'site_settings'     and column_name = 'hero_logo_opacity') or
+    (table_name = 'site_settings'     and column_name = 'hero_logo_url')
   )
 order by table_name, column_name;
 

@@ -1,5 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { DESIGNER } from '../lib/designer';
+import { FacebookIcon, WhatsAppIcon } from './SocialIcons';
 
 const STORAGE_KEY = 'ct_livechat_session';
 
@@ -503,6 +505,30 @@ export default function LiveChat() {
             </button>
           </form>
           )}
+
+          {/* ---------- who built and trains the assistant ---------- */}
+          <div className="lc-credit">
+            <span>Trained by</span>
+            <b>{DESIGNER.name}</b>
+            <a
+              href={DESIGNER.facebook}
+              target="_blank"
+              rel="noreferrer noopener"
+              title={`${DESIGNER.name} on Facebook`}
+              aria-label={`${DESIGNER.name} on Facebook`}
+            >
+              <FacebookIcon />
+            </a>
+            <a
+              href={DESIGNER.whatsapp}
+              target="_blank"
+              rel="noreferrer noopener"
+              title={`${DESIGNER.name} on WhatsApp`}
+              aria-label={`${DESIGNER.name} on WhatsApp`}
+            >
+              <WhatsAppIcon />
+            </a>
+          </div>
         </div>
       )}
 

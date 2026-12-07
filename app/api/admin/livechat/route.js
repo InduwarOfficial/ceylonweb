@@ -120,6 +120,20 @@ export async function POST(request) {
       return NextResponse.json({ success: true, message: 'Chat closed.' });
     }
 
+    if (action === 'delete') {
+      // wipe the conversation, then the session itself
+      const { error: msgErr } = await supabase
+        .from('chat_messages')
+        .delete()
+        .eq('session_id', id);
+      if (msgErr) throw msgErr;
+
+      const { error: sesErr } = await supabase.from('chat_sessions').delete().eq('id', id);
+      if (sesErr) throw sesErr;
+
+      return NextResponse.json({ success: true, message: 'Chat deleted.' });
+    }
+
     if (action === 'reopen') {
       const { error } = await supabase
         .from('chat_sessions')

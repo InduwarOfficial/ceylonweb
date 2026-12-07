@@ -62,3 +62,30 @@ export async function GET(request) {
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ messages: data });
 }
+
+// DELETE — admin only. One message at a time, or { id: 'all' } to clear the inbox.
+export async function DELETE(request) {
+  if (!getAdminSession(request)) {
+    return NextResponse.json({ error: 'Admin login required.' }, { status: 401 });
+  }
+  const supabase = getSupabaseAdmin();
+  let id = null;
+  try {
+    const body = await request.json();
+    id = body?.id ?? null;
+  } catch {
+    /* no body */
+  }
+  if (!id) id = new URL(request.url).searchParams.get('id');
+
+  if (!id) return NextResponse.json({ error: 'Which message?' }, { status: 400 });
+
+  const query =
+    id === 'all'
+      ? supabase.from('contact_messages').delete().neq('id', '00000000-0000-0000-0000-000000000000')
+      : supabase.from('contact_messages').delete().eq('id', id);
+
+  const { error } = await query;
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json({ success: true, deleted: id === 'all' ? 'all' : id });
+}

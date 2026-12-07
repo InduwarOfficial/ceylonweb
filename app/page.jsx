@@ -167,13 +167,16 @@ export default function HomePage() {
 
   // hero watermark strength — set from Admin → Appearance
   const [heroLogo, setHeroLogo] = useState(8);
+  const [heroLogoUrl, setHeroLogoUrl] = useState('');
   useEffect(() => {
     fetch('/api/settings')
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (d?.settings && Number.isFinite(Number(d.settings.hero_logo_opacity))) {
+        if (!d?.settings) return;
+        if (Number.isFinite(Number(d.settings.hero_logo_opacity))) {
           setHeroLogo(Number(d.settings.hero_logo_opacity));
         }
+        if (d.settings.hero_logo_url) setHeroLogoUrl(d.settings.hero_logo_url);
       })
       .catch(() => {});
   }, []);
@@ -192,15 +195,18 @@ export default function HomePage() {
         <div
           className="hero-logo-bg"
           aria-hidden="true"
-          style={{ opacity: Math.min(100, Math.max(0, heroLogo)) / 100 }}
+          style={{
+            opacity: Math.min(100, Math.max(0, heroLogo)) / 100,
+            ...(heroLogoUrl ? { backgroundImage: `url(${heroLogoUrl})` } : {}),
+          }}
         />
 
         <div className="container">
           <span className="hero-badge">Sri Lanka&apos;s trusted trading community</span>
 
           <h1>
-            Trade smarter.
-            <span className="accent">Grow together.</span>
+            Trade Smarter.
+            <span className="accent">Grow Together.</span>
           </h1>
 
           <p>

@@ -49,6 +49,7 @@ function shape(data) {
     analysis_image_days: data.analysis_image_days ?? 7,
     // hero background logo — 0 = hidden, 100 = full strength
     hero_logo_opacity: data.hero_logo_opacity ?? 8,
+    hero_logo_url: data.hero_logo_url || '',
   };
 }
 
@@ -225,6 +226,19 @@ export async function POST(request) {
     );
   }
 
+  // custom background logo — a small image kept inline (empty string = default art)
+  if (body.hero_logo_url !== undefined) {
+    const url = String(body.hero_logo_url || '');
+    if (!url) updateData.hero_logo_url = '';
+    else if (/^data:image\/(png|jpeg|webp);base64,/.test(url) && url.length <= 400000)
+      updateData.hero_logo_url = url;
+    else
+      return NextResponse.json(
+        { error: 'That logo could not be used — try a smaller PNG or JPG.' },
+        { status: 400 }
+      );
+  }
+
   let { data, error } = await supabase
     .from('site_settings')
     .update(updateData)
@@ -234,6 +248,18 @@ export async function POST(request) {
 
   // A database that has not run the newest SQL has no analysis_review column —
   // drop it and save the rest instead of failing the whole form.
+  if (error && /hero_logo_url/i.test(error.message || '')) {
+    delete updateData.hero_logo_url;
+    const retry = await supabase
+      .from('site_settings')
+      .update(updateData)
+      .eq('id', 1)
+      .select('*')
+      .single();
+    data = retry.data;
+    error = retry.error;
+  }
+
   if (error && /hero_logo_opacity/i.test(error.message || '')) {
     delete updateData.hero_logo_opacity;
     const retry = await supabase
