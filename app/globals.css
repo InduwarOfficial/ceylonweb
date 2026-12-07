@@ -8406,3 +8406,70 @@ code {
   color: var(--ink-4);
   align-self: center;
 }
+
+/* ---------- live chat credit: tap the name to reveal the social icons ---------- */
+
+.lc-credit {
+  gap: 5px;
+}
+
+.lc-credit-name {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink-2);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: rgba(29, 29, 31, 0.25);
+  text-underline-offset: 2px;
+  transition: color 0.22s var(--ease-apple), text-decoration-color 0.22s var(--ease-apple);
+}
+
+.lc-credit-name:hover {
+  color: var(--ink);
+  text-decoration-color: var(--ink);
+}
+
+.lc-credit-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateX(-4px);
+  pointer-events: none;
+  transition: max-width 0.32s var(--ease-apple), opacity 0.26s var(--ease-apple),
+    transform 0.32s var(--ease-apple);
+}
+
+.lc-credit.is-open .lc-credit-icons {
+  max-width: 60px;
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.lc-credit-icons a {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  transition: transform 0.22s var(--ease-apple), background 0.22s var(--ease-apple);
+}
+
+.lc-credit-icons a:hover {
+  transform: translateY(-1px);
+  background: #000;
+}
+
+.lc-credit-icons svg {
+  width: 11px;
+  height: 11px;
+  fill: currentColor;
+}

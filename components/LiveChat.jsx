@@ -34,6 +34,8 @@ function timeLabel(iso) {
 
 export default function LiveChat() {
   const [open, setOpen] = useState(false);
+  // the designer's social icons stay hidden until the name is tapped
+  const [creditOpen, setCreditOpen] = useState(false);
   const [view, setView] = useState('bot'); // bot | handoff | live
   const [bot, setBot] = useState({
     name: 'CeylonTraders Assistant',
@@ -317,7 +319,7 @@ export default function LiveChat() {
                   )
                 ) : (
                   <>
-                    <i className="lc-dot" /> AI assistant · English &amp; සිංහල
+                    <i className="lc-dot" /> AI assistant
                   </>
                 )}
               </span>
@@ -477,7 +479,7 @@ export default function LiveChat() {
                   ? 'This chat is closed'
                   : isLive
                   ? 'Write to our team...'
-                  : 'Ask anything — English or සිංහල'
+                  : 'Ask anything'
               }
               disabled={closed}
               aria-label="Message"
@@ -498,27 +500,37 @@ export default function LiveChat() {
           )}
 
           {/* ---------- who built and trains the assistant ---------- */}
-          <div className="lc-credit">
+          <div className={`lc-credit${creditOpen ? ' is-open' : ''}`}>
             <span>Trained by</span>
-            <b>{DESIGNER.name}</b>
-            <a
-              href={DESIGNER.facebook}
-              target="_blank"
-              rel="noreferrer noopener"
-              title={`${DESIGNER.name} on Facebook`}
-              aria-label={`${DESIGNER.name} on Facebook`}
+            <button
+              type="button"
+              className="lc-credit-name"
+              onClick={() => setCreditOpen((v) => !v)}
+              aria-expanded={creditOpen}
+              aria-label={`Show ${DESIGNER.name}'s social profiles`}
             >
-              <FacebookIcon />
-            </a>
-            <a
-              href={DESIGNER.whatsapp}
-              target="_blank"
-              rel="noreferrer noopener"
-              title={`${DESIGNER.name} on WhatsApp`}
-              aria-label={`${DESIGNER.name} on WhatsApp`}
-            >
-              <WhatsAppIcon />
-            </a>
+              {DESIGNER.name}
+            </button>
+            <span className="lc-credit-icons">
+              <a
+                href={DESIGNER.facebook}
+                target="_blank"
+                rel="noreferrer noopener"
+                title={`${DESIGNER.name} on Facebook`}
+                aria-label={`${DESIGNER.name} on Facebook`}
+              >
+                <FacebookIcon />
+              </a>
+              <a
+                href={DESIGNER.whatsapp}
+                target="_blank"
+                rel="noreferrer noopener"
+                title={`${DESIGNER.name} on WhatsApp`}
+                aria-label={`${DESIGNER.name} on WhatsApp`}
+              >
+                <WhatsAppIcon />
+              </a>
+            </span>
           </div>
         </div>
       )}
