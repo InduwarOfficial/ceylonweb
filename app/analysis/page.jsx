@@ -93,6 +93,14 @@ export default function AnalysisPage() {
   const [commentDraft, setCommentDraft] = useState({});
   const [commentBusy, setCommentBusy] = useState('');
 
+  // tabs: everyone's analysis | only mine
+  const [tab, setTab] = useState('all');
+  // replies + likes
+  const [replyTo, setReplyTo] = useState(null);
+  const [replyDraft, setReplyDraft] = useState({});
+  const [replyBusy, setReplyBusy] = useState('');
+  const [feedErr, setFeedErr] = useState('');
+
   const isExisting = !!member && member.member_type === 'existing';
 
   const load = useCallback(async () => {
@@ -185,6 +193,272 @@ export default function AnalysisPage() {
     }
   }
 
+  async function submitReply(postId, parentId) {
+    const body = (replyDraft[parentId] || '').trim();
+    if (!body) return;
+    setReplyBusy(parentId);
+    setFeedErr('');
+    try {
+      const res = await fetch('/api/analysis', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'comment', post_id: postId, parent_id: parentId, body }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setFeedErr(data.error || 'Could not send that reply.');
+        return;
+      }
+      setReplyDraft({ ...replyDraft, [parentId]: '' });
+      setReplyTo(null);
+      await load();
+    } catch {
+      setFeedErr('Network error. Please try again.');
+    } finally {
+      setReplyBusy('');
+    }
+  }
+
+  // Optimistic like: the heart fills instantly, then the server confirms.
+  async function likeComment(postId, commentId) {
+    if (!isExisting) return openAuth('signin');
+    setFeedErr('');
+
+    const flip = (list, force) =>
+      list.map((p) =>
+        p.id !== postId
+          ? p
+          : {
+              ...p,
+              comments: (p.comments || []).map((c) => {
+                if (c.id !== commentId) return c;
+                if (force) return { ...c, liked: force.liked, like_count: force.count };
+                return {
+                  ...c,
+                  liked: !c.liked,
+                  like_count: Math.max(0, (c.like_count || 0) + (c.liked ? -1 : 1)),
+                };
+              }),
+            }
+      );
+
+    setPosts((list) => flip(list));
+    setMine((list) => flip(list));
+
+    try {
+      const res = await fetch('/api/analysis', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'like', comment_id: commentId }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not save that like.');
+      const force = { liked: !!data.liked, count: data.like_count || 0 };
+      setPosts((list) => flip(list, force));
+      setMine((list) => flip(list, force));
+    } catch (err) {
+      // put the heart back where it was
+      setPosts((list) => flip(list));
+      setMine((list) => flip(list));
+      setFeedErr(err.message);
+    }
+  }
+
+
+  /* ---------------- rendering helpers ---------------- */
+
+  function commentRow(p, c, isReply) {
+    const open = replyTo === c.id;
+    return (
+      <div className={`an-comment${isReply ? ' is-reply' : ''}`}>
+        <span className="an-comment-avatar">{initials(c.member_name)}</span>
+        <div className="an-comment-main">
+          <b>
+            {c.member_name}
+            {c.mine && <em className="an-you">you</em>}
+          </b>
+          <p>{c.body}</p>
+
+          <div className="an-comment-actions">
+            <time>{when(c.created_at)}</time>
+            {isExisting && (
+              <>
+                <button
+                  type="button"
+                  className={`an-like${c.liked ? ' is-on' : ''}`}
+                  onClick={() => likeComment(p.id, c.id)}
+                  aria-pressed={!!c.liked}
+                  aria-label={c.liked ? 'Remove like' : 'Like this comment'}
+                >
+                  <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">
+                    <path
+                      d="M12 20.2s-7.2-4.4-7.2-9.4A4.1 4.1 0 0 1 12 7a4.1 4.1 0 0 1 7.2 3.8c0 5-7.2 9.4-7.2 9.4z"
+                      fill={c.liked ? 'currentColor' : 'none'}
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  <span>{c.like_count || 0}</span>
+                </button>
+                <button
+                  type="button"
+                  className={`an-reply${open ? ' is-open' : ''}`}
+                  onClick={() => setReplyTo(open ? null : c.id)}
+                >
+                  {open ? 'Cancel' : 'Reply'}
+                </button>
+              </>
+            )}
+          </div>
+
+        </div>
+      </div>
+    );
+  }
+
+  function replyForm(p, c) {
+    if (replyTo !== c.id) return null;
+    return (
+      <form
+        className="an-reply-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          submitReply(p.id, c.id);
+        }}
+      >
+        <input
+          autoFocus
+          value={replyDraft[c.id] || ''}
+          onChange={(e) => setReplyDraft({ ...replyDraft, [c.id]: e.target.value })}
+          placeholder="Write a reply..."
+        />
+        <button disabled={replyBusy === c.id} aria-label="Send reply">
+          {replyBusy === c.id ? <span className="spinner" /> : '\u27a4'}
+        </button>
+      </form>
+    );
+  }
+
+  function commentsBlock(p) {
+    const all = p.comments || [];
+    const roots = all.filter((c) => !c.parent_id);
+    const replyTotal = all.length - roots.length;
+
+    return (
+      <div className="an-comments">
+        {all.length > 0 && (
+          <div className="an-comments-head">
+            <b>
+              {all.length} comment{all.length === 1 ? '' : 's'}
+            </b>
+            {replyTotal > 0 && (
+              <span>
+                {replyTotal} repl{replyTotal === 1 ? 'y' : 'ies'}
+              </span>
+            )}
+          </div>
+        )}
+
+        {roots.map((c) => {
+          const replies = all.filter((r) => r.parent_id === c.id);
+          return (
+            <div key={c.id} className="an-thread">
+              {commentRow(p, c, false)}
+              {replies.length > 0 && (
+                <div className="an-replies">
+                  {replies.map((r) => (
+                    <div key={r.id}>{commentRow(p, r, true)}</div>
+                  ))}
+                </div>
+              )}
+              {/* the reply box sits at the end of the thread */}
+              {replyForm(p, c)}
+              {replies.filter((r) => r.id === replyTo).map((r) => replyForm(p, r))}
+            </div>
+          );
+        })}
+
+        {isExisting ? (
+          <form
+            className="an-comment-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              comment(p.id);
+            }}
+          >
+            <input
+              value={commentDraft[p.id] || ''}
+              onChange={(e) => setCommentDraft({ ...commentDraft, [p.id]: e.target.value })}
+              placeholder="Add to the discussion..."
+            />
+            <button disabled={commentBusy === p.id} aria-label="Send">
+              {commentBusy === p.id ? <span className="spinner" /> : '\u27a4'}
+            </button>
+          </form>
+        ) : (
+          <button className="an-comment-lock" onClick={() => openAuth('signin')}>
+            Sign in as an existing member to join the discussion
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  function renderPost(p, i, own) {
+    return (
+      <Reveal key={p.id} delay={i * 50}>
+        <article className="an-card">
+          {p.image && (
+            <div className="an-image">
+              <img src={p.image} alt="Chart screenshot" loading="lazy" />
+              <span className="an-image-note">Temporary image</span>
+            </div>
+          )}
+
+          <div className="an-chips">
+            {own && (
+              <span className={`an-status is-${p.status}`}>
+                {p.status === 'approved'
+                  ? 'Published'
+                  : p.status === 'rejected'
+                  ? 'Rejected'
+                  : 'Waiting for approval'}
+              </span>
+            )}
+            {p.direction && <span className={`an-chip is-${p.direction}`}>{p.direction}</span>}
+            {p.pair && <span className="an-chip">{p.pair}</span>}
+            {p.timeframe && <span className="an-chip">{p.timeframe}</span>}
+            {p.platform && <span className="an-chip is-platform">{p.platform}</span>}
+          </div>
+
+          <h3>{p.title}</h3>
+          <p className="an-text">{p.body}</p>
+
+          <div className="an-author">
+            <span className="an-avatar">{initials(p.member_name)}</span>
+            <span>
+              <b>{p.member_name}</b>
+              <em>
+                <i /> Verified member · {when(p.approved_at || p.created_at)}
+              </em>
+            </span>
+          </div>
+
+          {own && p.admin_note && (
+            <div className="an-note">
+              <b>Note from the admin</b>
+              <p>{p.admin_note}</p>
+            </div>
+          )}
+
+          {commentsBlock(p)}
+        </article>
+      </Reveal>
+    );
+  }
+
   return (
     <>
       <Navbar onRegister={() => openAuth('register')} onSignIn={() => openAuth('signin')} />
@@ -199,7 +473,8 @@ export default function AnalysisPage() {
           </h1>
           <p className="an-hero-sub">
             Post your setup, explain the reasoning, and discuss it with the other verified members.
-            Your analysis goes live for every existing member the moment you publish it.
+            Your analysis goes live for every existing member the moment you publish it — like a
+            comment, reply to it, or open <b>My analysis</b> to follow your own posts.
           </p>
 
           <div className="an-hero-cta">
@@ -340,117 +615,76 @@ export default function AnalysisPage() {
           </section>
         )}
 
-        {/* ---------- my pending submissions ---------- */}
-        {isExisting && mine.length > 0 && (
-          <section className="an-mine">
-            <h3>Your submissions</h3>
-            <div className="an-mine-list">
-              {mine.map((p) => (
-                <div key={p.id} className={`an-mine-item is-${p.status}`}>
-                  <b>{p.title}</b>
-                  <span>
-                    {p.status === 'pending'
-                      ? 'Waiting for admin approval'
-                      : p.status === 'approved'
-                      ? 'Published'
-                      : 'Rejected'}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* ---------- feed ---------- */}
+        {/* ---------- tabs ---------- */}
         <section className="an-feed-head">
-          <SectionBar label="Community" meta={`${posts.length} published`} />
-          <h2>The discussion.</h2>
+          <SectionBar
+            label="Community"
+            meta={tab === 'mine' ? `${mine.length} of yours` : `${posts.length} published`}
+          />
+          <h2>{tab === 'mine' ? 'Your analysis.' : 'The discussion.'}</h2>
+
+          <div className="an-tabs" role="tablist" aria-label="Analysis filter">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'all'}
+              className={tab === 'all' ? 'is-on' : ''}
+              onClick={() => setTab('all')}
+            >
+              All analysis
+            </button>
+            {isExisting ? (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === 'mine'}
+                className={tab === 'mine' ? 'is-on' : ''}
+                onClick={() => setTab('mine')}
+              >
+                My analysis{mine.length ? ` · ${mine.length}` : ''}
+              </button>
+            ) : (
+              <button type="button" className="an-tabs-lock" onClick={() => openAuth('signin')}>
+                My analysis · sign in
+              </button>
+            )}
+          </div>
+
+          {feedErr && <div className="an-feed-err">{feedErr}</div>}
         </section>
 
         {loading ? (
           <div className="an-empty">
             <span className="spinner" />
           </div>
+        ) : tab === 'mine' ? (
+          isExisting ? (
+            mine.length === 0 ? (
+              <div className="an-empty">
+                <b>You have not shared an analysis yet.</b>
+                <p>Publish your first setup — every existing member sees it straight away.</p>
+              </div>
+            ) : (
+              <div className="an-grid">{mine.map((p, i) => renderPost(p, i, true))}</div>
+            )
+          ) : (
+            <div className="an-empty">
+              <b>My analysis is for existing members.</b>
+              <p>
+                Sign in with an existing-member account, or ask an admin to approve your platform ID.
+              </p>
+              <button className="btn btn-primary btn-sm" onClick={() => openAuth('signin')}>
+                Sign in
+              </button>
+            </div>
+          )
         ) : posts.length === 0 ? (
           <div className="an-empty">
             <b>No analysis published yet.</b>
             <p>Be the first — sign in as an existing member and share your setup.</p>
           </div>
         ) : (
-          <div className="an-grid">
-            {posts.map((p, i) => (
-              <Reveal key={p.id} delay={i * 50}>
-                <article className="an-card">
-                  {p.image && (
-                    <div className="an-image">
-                      <img src={p.image} alt="Chart screenshot" loading="lazy" />
-                      <span className="an-image-note">Temporary image</span>
-                    </div>
-                  )}
-
-                  <div className="an-chips">
-                    {p.direction && (
-                      <span className={`an-chip is-${p.direction}`}>{p.direction}</span>
-                    )}
-                    {p.pair && <span className="an-chip">{p.pair}</span>}
-                    {p.timeframe && <span className="an-chip">{p.timeframe}</span>}
-                    {p.platform && <span className="an-chip is-platform">{p.platform}</span>}
-                  </div>
-
-                  <h3>{p.title}</h3>
-                  <p className="an-text">{p.body}</p>
-
-                  <div className="an-author">
-                    <span className="an-avatar">{initials(p.member_name)}</span>
-                    <span>
-                      <b>{p.member_name}</b>
-                      <em>
-                        <i /> Verified member · {when(p.approved_at || p.created_at)}
-                      </em>
-                    </span>
-                  </div>
-
-                  <div className="an-comments">
-                    {(p.comments || []).map((c) => (
-                      <div key={c.id} className="an-comment">
-                        <span className="an-comment-avatar">{initials(c.member_name)}</span>
-                        <div>
-                          <b>{c.member_name}</b>
-                          <p>{c.body}</p>
-                          <em>{when(c.created_at)}</em>
-                        </div>
-                      </div>
-                    ))}
-
-                    {isExisting ? (
-                      <form
-                        className="an-comment-form"
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          comment(p.id);
-                        }}
-                      >
-                        <input
-                          value={commentDraft[p.id] || ''}
-                          onChange={(e) =>
-                            setCommentDraft({ ...commentDraft, [p.id]: e.target.value })
-                          }
-                          placeholder="Add to the discussion..."
-                        />
-                        <button disabled={commentBusy === p.id} aria-label="Send">
-                          {commentBusy === p.id ? <span className="spinner" /> : '➤'}
-                        </button>
-                      </form>
-                    ) : (
-                      <button className="an-comment-lock" onClick={() => openAuth('signin')}>
-                        Sign in as an existing member to join the discussion
-                      </button>
-                    )}
-                  </div>
-                </article>
-              </Reveal>
-            ))}
-          </div>
+          <div className="an-grid">{posts.map((p, i) => renderPost(p, i, false))}</div>
         )}
       </div>
 

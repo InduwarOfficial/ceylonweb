@@ -39,6 +39,72 @@ async function expireImages(supabase) {
   }
 }
 
+// Comments are read with parent_id, but a database that has not run
+// supabase/analysis-comments-v2.sql yet has no such column — fall back.
+async function readComments(supabase, postIds) {
+  if (!postIds.length) return [];
+  const withReply = await supabase
+    .from('analysis_comments')
+    .select('id, post_id, member_id, member_name, body, created_at, parent_id')
+    .in('post_id', postIds)
+    .order('created_at', { ascending: true })
+    .limit(600);
+
+  if (!withReply.error) return withReply.data || [];
+
+  const plain = await supabase
+    .from('analysis_comments')
+    .select('id, post_id, member_id, member_name, body, created_at')
+    .in('post_id', postIds)
+    .order('created_at', { ascending: true })
+    .limit(600);
+
+  return (plain.data || []).map((c) => ({ ...c, parent_id: null }));
+}
+
+// Like counts + "did I like this" in one pass. Missing table = no likes yet.
+async function readLikes(supabase, commentIds, memberId) {
+  const counts = new Map();
+  const mine = new Set();
+  if (!commentIds.length) return { counts, mine };
+
+  const { data, error } = await supabase
+    .from('analysis_comment_likes')
+    .select('comment_id, member_id')
+    .in('comment_id', commentIds)
+    .limit(3000);
+
+  if (error) return { counts, mine };
+
+  for (const row of data || []) {
+    counts.set(row.comment_id, (counts.get(row.comment_id) || 0) + 1);
+    if (memberId && row.member_id === memberId) mine.add(row.comment_id);
+  }
+  return { counts, mine };
+}
+
+async function decorateComments(supabase, posts, memberId) {
+  const ids = posts.map((p) => p.id);
+  const comments = await readComments(supabase, ids);
+  const { counts, mine } = await readLikes(
+    supabase,
+    comments.map((c) => c.id),
+    memberId
+  );
+
+  const shaped = comments.map((c) => ({
+    ...c,
+    like_count: counts.get(c.id) || 0,
+    liked: mine.has(c.id),
+    mine: !!memberId && c.member_id === memberId,
+  }));
+
+  return posts.map((p) => ({
+    ...p,
+    comments: shaped.filter((c) => c.post_id === p.id),
+  }));
+}
+
 // GET — approved feed (public), or the signed-in member's own posts
 export async function GET(request) {
   try {
@@ -48,13 +114,20 @@ export async function GET(request) {
     if (searchParams.get('mine') === '1') {
       const session = getMemberSession(request);
       if (!session) return NextResponse.json({ posts: [] });
+
+      await expireImages(supabase);
+
       const { data } = await supabase
         .from('analysis_posts')
-        .select('id, title, status, created_at, admin_note, pair, direction')
+        .select(
+          'id, member_id, member_name, title, platform, pair, timeframe, direction, body, image, status, admin_note, created_at, approved_at'
+        )
         .eq('member_id', session.memberId)
         .order('created_at', { ascending: false })
-        .limit(20);
-      return NextResponse.json({ posts: data || [] });
+        .limit(30);
+
+      const mine = await decorateComments(supabase, data || [], session.memberId);
+      return NextResponse.json({ posts: mine });
     }
 
     await expireImages(supabase);
@@ -69,22 +142,8 @@ export async function GET(request) {
       .limit(40);
     if (error) throw error;
 
-    const ids = (posts || []).map((p) => p.id);
-    let comments = [];
-    if (ids.length) {
-      const { data } = await supabase
-        .from('analysis_comments')
-        .select('id, post_id, member_name, body, created_at')
-        .in('post_id', ids)
-        .order('created_at', { ascending: true })
-        .limit(400);
-      comments = data || [];
-    }
-
-    const feed = (posts || []).map((p) => ({
-      ...p,
-      comments: comments.filter((c) => c.post_id === p.id),
-    }));
+    const session = getMemberSession(request);
+    const feed = await decorateComments(supabase, posts || [], session?.memberId || null);
 
     return NextResponse.json({ posts: feed });
   } catch (err) {
@@ -180,15 +239,68 @@ export async function POST(request) {
   }
 }
 
-// PATCH — add a comment to an approved analysis
+// PATCH — two small actions on an approved analysis:
+//   { action: 'comment', post_id, body, parent_id? }  → add a comment or a reply
+//   { action: 'like', comment_id }                    → like / unlike a comment
 export async function PATCH(request) {
   try {
     const supabase = getSupabaseAdmin();
     const check = await requireExistingMember(request, supabase);
     if (check.error) return NextResponse.json(check, { status: check.status });
 
-    const { post_id, body } = await request.json();
-    const text = String(body || '').trim();
+    const payload = await request.json();
+    const action = String(payload.action || 'comment');
+
+    /* ---------------- like / unlike a comment ---------------- */
+    if (action === 'like') {
+      const commentId = String(payload.comment_id || '');
+      if (!commentId) return NextResponse.json({ error: 'Missing comment.' }, { status: 400 });
+
+      const { data: comment } = await supabase
+        .from('analysis_comments')
+        .select('id')
+        .eq('id', commentId)
+        .maybeSingle();
+      if (!comment) return NextResponse.json({ error: 'That comment is gone.' }, { status: 404 });
+
+      const { data: existing, error: readErr } = await supabase
+        .from('analysis_comment_likes')
+        .select('comment_id')
+        .eq('comment_id', commentId)
+        .eq('member_id', check.member.id)
+        .maybeSingle();
+
+      if (readErr) {
+        return NextResponse.json(
+          { error: 'Likes are not set up yet — run supabase/analysis-comments-v2.sql.' },
+          { status: 503 }
+        );
+      }
+
+      if (existing) {
+        await supabase
+          .from('analysis_comment_likes')
+          .delete()
+          .eq('comment_id', commentId)
+          .eq('member_id', check.member.id);
+      } else {
+        const { error: insertErr } = await supabase
+          .from('analysis_comment_likes')
+          .insert({ comment_id: commentId, member_id: check.member.id });
+        if (insertErr) throw insertErr;
+      }
+
+      const { count } = await supabase
+        .from('analysis_comment_likes')
+        .select('comment_id', { count: 'exact', head: true })
+        .eq('comment_id', commentId);
+
+      return NextResponse.json({ success: true, liked: !existing, like_count: count || 0 });
+    }
+
+    /* ---------------- add a comment or a reply ---------------- */
+    const { post_id, parent_id } = payload;
+    const text = String(payload.body || '').trim();
     if (!post_id) return NextResponse.json({ error: 'Missing analysis.' }, { status: 400 });
     if (!text) return NextResponse.json({ error: 'Write something first.' }, { status: 400 });
     if (text.length > 1000)
@@ -196,28 +308,45 @@ export async function PATCH(request) {
 
     const { data: post } = await supabase
       .from('analysis_posts')
-      .select('id, status')
+      .select('id, status, member_id')
       .eq('id', post_id)
       .maybeSingle();
 
-    if (!post || post.status !== 'approved') {
-      return NextResponse.json(
-        { error: 'This analysis is not published yet.' },
-        { status: 403 }
-      );
+    const own = post && post.member_id === check.member.id;
+    if (!post || (post.status !== 'approved' && !own)) {
+      return NextResponse.json({ error: 'This analysis is not published yet.' }, { status: 403 });
     }
 
-    const { error } = await supabase.from('analysis_comments').insert({
+    // Only one level of replies: a reply to a reply joins the same thread.
+    let parentId = null;
+    if (parent_id) {
+      const { data: parent } = await supabase
+        .from('analysis_comments')
+        .select('id, post_id, parent_id')
+        .eq('id', parent_id)
+        .maybeSingle();
+      if (parent && parent.post_id === post_id) parentId = parent.parent_id || parent.id;
+    }
+
+    const row = {
       post_id,
       member_id: check.member.id,
       member_name: check.member.name,
       body: text,
-    });
+    };
+
+    let { error } = await supabase.from('analysis_comments').insert({ ...row, parent_id: parentId });
+    if (error && /parent_id/i.test(error.message || '')) {
+      // replies need supabase/analysis-comments-v2.sql — save it as a normal
+      // comment instead of losing what the member wrote
+      const retry = await supabase.from('analysis_comments').insert(row);
+      error = retry.error;
+    }
     if (error) throw error;
 
     return NextResponse.json({ success: true });
   } catch (err) {
     console.error('[analysis] PATCH error:', err);
-    return NextResponse.json({ error: 'Could not add your comment.' }, { status: 500 });
+    return NextResponse.json({ error: 'Could not save that.' }, { status: 500 });
   }
 }

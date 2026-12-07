@@ -145,6 +145,14 @@ Sessions are protected by a per-chat token stored in the browser, so one visitor
 
 ## Analyze Discussion
 
+- **Posting** — existing members only. A post goes live for the other members the moment it is published (Admin → Analysis has a “Review new analyses before members see them” switch if you want to hold posts back).
+- **My analysis / All analysis** — a tab switch at the top of `/analysis`. *My analysis* shows your own posts with a status chip (Published / Waiting for approval / Rejected) and any note from the admin. Signed-out visitors are asked to sign in.
+- **Comments** — one level of threaded replies, plus a like (heart) on every comment with a live count. One like per member: tapping again removes it.
+- **Images** — chart screenshots are deleted after `analysis_image_days` (default 7).
+
+SQL to run once: `supabase/analysis.sql`, `supabase/analysis-auto-share.sql` and `supabase/analysis-comments-v2.sql` (replies + comment likes).
+
+
 A members' chart-analysis board at **`/analysis`**.
 
 - **Who can post:** signed-in **existing members** only (new members and visitors can read but not post or comment).
