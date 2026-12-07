@@ -50,12 +50,14 @@ function shape(data) {
     // hero background logo — 0 = hidden, 100 = full strength
     hero_logo_opacity: data.hero_logo_opacity ?? 8,
     hero_logo_url: data.hero_logo_url || '',
+    // replaceable pictures (Admin → Images)
+    ui_images: data.ui_images && typeof data.ui_images === 'object' ? data.ui_images : {},
   };
 }
 
 // GET — email / SMTP settings (the password is never returned)
 export async function GET(request) {
-  if (adminDenied(request, ['appearance', 'email', 'ai'])) return adminDenied(request, ['appearance', 'email', 'ai']);
+  if (adminDenied(request, ['appearance', 'images', 'email', 'ai'])) return adminDenied(request, ['appearance', 'images', 'email', 'ai']);
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase.from('site_settings').select('*').eq('id', 1).single();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
@@ -64,7 +66,7 @@ export async function GET(request) {
 
 // POST — save settings or send a test email
 export async function POST(request) {
-  if (adminDenied(request, ['appearance', 'email', 'ai'])) return adminDenied(request, ['appearance', 'email', 'ai']);
+  if (adminDenied(request, ['appearance', 'images', 'email', 'ai'])) return adminDenied(request, ['appearance', 'images', 'email', 'ai']);
   const body = await request.json();
   const supabase = getSupabaseAdmin();
 
@@ -237,6 +239,52 @@ export async function POST(request) {
         { error: 'That logo could not be used — try a smaller PNG or JPG.' },
         { status: 400 }
       );
+  }
+
+  // one picture at a time, so the settings blob never grows unbounded
+  if (body.action === 'image') {
+    const slot = String(body.slot || '');
+    if (!/^[a-z0-9_]{2,40}$/.test(slot))
+      return NextResponse.json({ error: 'Unknown image.' }, { status: 400 });
+    const value = String(body.dataUrl || '');
+    if (value && !/^data:image\/(png|jpeg|webp);base64,/.test(value))
+      return NextResponse.json({ error: 'That file is not an image.' }, { status: 400 });
+    if (value.length > 400000)
+      return NextResponse.json(
+        { error: 'That picture is too large — try a smaller one.' },
+        { status: 400 }
+      );
+
+    const current = await supabase
+      .from('site_settings')
+      .select('ui_images')
+      .eq('id', 1)
+      .single();
+    const map = (current.data && current.data.ui_images) || {};
+    const next = { ...map };
+    if (value) next[slot] = value;
+    else delete next[slot];
+
+    const saved = await supabase
+      .from('site_settings')
+      .update({ ui_images: next })
+      .eq('id', 1)
+      .select('*')
+      .single();
+
+    if (saved.error) {
+      if (/ui_images/i.test(saved.error.message || ''))
+        return NextResponse.json(
+          { error: 'Run supabase/site-images.sql first to enable this.' },
+          { status: 500 }
+        );
+      return NextResponse.json({ error: saved.error.message }, { status: 500 });
+    }
+    return NextResponse.json({
+      success: true,
+      ui_images: next,
+      message: value ? 'Picture updated.' : 'Default picture restored.',
+    });
   }
 
   let { data, error } = await supabase

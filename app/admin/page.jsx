@@ -3,8 +3,9 @@ import Logo from '../../components/Logo';
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { backgroundLogo } from '../../lib/image';
+import { backgroundLogo, fitImage } from '../../lib/image';
 import { ADMIN_SECTIONS } from '../../lib/adminSections';
+import { SITE_IMAGES } from '../../lib/siteImages';
 
 const PLATFORMS = ['Exness', 'Neex', 'Binance', 'Mexc', 'Weex'];
 
@@ -21,6 +22,8 @@ const ICONS = {
   livechats: 'M8 10h8M8 14h5M4 4h16v13H8l-4 4V4Z',
   ai: 'M12 3v3m0 12v3M3 12h3m12 0h3M6 6l2 2m8 8 2 2m0-12-2 2M8 16l-2 2M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
   appearance: 'M12 3a9 9 0 1 0 0 18V3Zm0 0a9 9 0 0 1 0 18',
+  guides: 'M10 8.5v7l6-3.5-6-3.5ZM4 5h16v14H4z',
+  images: 'M4 5h16v14H4zM4 15l4.5-4.5 3 3L15 9l5 5M8 9.2a1.1 1.1 0 1 0 0-2.2 1.1 1.1 0 0 0 0 2.2Z',
   admins: 'M12 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-7 8v-1a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v1M17 8.5l1.5 1.5L21 7.5',
 };
 
@@ -51,6 +54,7 @@ const TAB_GROUPS = [
     label: 'Content',
     tabs: [
       { id: 'analysis', label: 'Analysis' },
+      { id: 'guides', label: 'Guides' },
       { id: 'ai', label: 'AI & Bot' },
     ],
   },
@@ -59,6 +63,7 @@ const TAB_GROUPS = [
     tabs: [
       { id: 'email', label: 'Email' },
       { id: 'appearance', label: 'Appearance' },
+      { id: 'images', label: 'Images' },
     ],
   },
   {
@@ -136,6 +141,18 @@ export default function AdminPage() {
   const [adminForm, setAdminForm] = useState({ name: '', email: '', password: '', sections: [] });
   const [adminBusy, setAdminBusy] = useState(false);
   const [adminsNote, setAdminsNote] = useState('');
+
+  // replaceable site pictures
+  const [uiImages, setUiImages] = useState({});
+  const [imgBusy, setImgBusy] = useState('');
+
+  // account creation guidance videos
+  const [guides, setGuides] = useState([]);
+  const [guidesNote, setGuidesNote] = useState('');
+  const [guideBusy, setGuideBusy] = useState(false);
+  const emptyGuide = { platform: 'Exness', title: '', youtube_url: '', thumbnail: '' };
+  const [guideForm, setGuideForm] = useState(emptyGuide);
+  const [guideEdit, setGuideEdit] = useState(null); // { id, ...fields }
   // hero watermark strength, kept as its own state so the slider feels instant
   const [heroOpacity, setHeroOpacity] = useState(8);
   // custom background logo (empty = the built-in CeylonTraders art)
@@ -216,7 +233,7 @@ export default function AdminPage() {
       jobs.push(can('ids') || can('approve') ? adminFetch('/api/admin/ids') : Promise.resolve(null));
       jobs.push(can('approve') ? adminFetch('/api/admin/approve') : Promise.resolve(null));
       jobs.push(
-        can('appearance') || can('email') || can('ai')
+        can('appearance') || can('images') || can('email') || can('ai')
           ? adminFetch('/api/admin/settings')
           : Promise.resolve(null)
       );
@@ -245,6 +262,11 @@ export default function AdminPage() {
         if (s.settings.hero_logo_opacity !== undefined)
           setHeroOpacity(s.settings.hero_logo_opacity);
         setHeroLogoUrl(s.settings.hero_logo_url || '');
+        setUiImages(
+          s.settings.ui_images && typeof s.settings.ui_images === 'object'
+            ? s.settings.ui_images
+            : {}
+        );
       }
       setFeedbacks(f.feedbacks || []);
       setMessages(c.messages || []);
@@ -875,6 +897,231 @@ export default function AdminPage() {
   const existingCount = members.filter((m) => m.member_type === 'existing').length;
   const pendingCount = pending.length;
 
+  // ---- replaceable site pictures ----
+  async function replaceImage(slot, file) {
+    if (!file) return;
+    setImgBusy(slot);
+    try {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      const small = await fitImage(dataUrl, 512, 0.9);
+      const res = await adminFetch('/api/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'image', slot, dataUrl: small }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        flash('', data.error || 'Could not save that picture.');
+        return;
+      }
+      setUiImages(data.ui_images || {});
+      flash(data.message || 'Picture updated.');
+    } catch {
+      flash('', 'Could not save that picture.');
+    } finally {
+      setImgBusy('');
+    }
+  }
+
+  async function resetImage(slot) {
+    setImgBusy(slot);
+    try {
+      const res = await adminFetch('/api/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'image', slot, dataUrl: '' }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        flash('', data.error || 'Could not restore the default.');
+        return;
+      }
+      setUiImages(data.ui_images || {});
+      flash(data.message || 'Default picture restored.');
+    } catch {
+      flash('', 'Could not restore the default.');
+    } finally {
+      setImgBusy('');
+    }
+  }
+
+  // ---- account creation guidance videos ----
+  async function loadGuides() {
+    setGuidesNote('');
+    try {
+      const res = await adminFetch('/api/admin/guides');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setGuidesNote(data.error || 'Could not load the guides.');
+        return;
+      }
+      setGuides(data.guides || []);
+      if (data.setupRequired)
+        setGuidesNote(data.message || 'Run supabase/guides.sql to enable this section.');
+    } catch {
+      setGuidesNote('Could not load the guides.');
+    }
+  }
+
+  async function pickGuideThumb(file, target) {
+    if (!file) return;
+    setGuideBusy(true);
+    try {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      const small = await fitImage(dataUrl, 960, 0.82);
+      if (target === 'new') setGuideForm((f) => ({ ...f, thumbnail: small }));
+      else setGuideEdit((g) => ({ ...g, thumbnail: small }));
+    } catch {
+      setGuidesNote('Could not read that image.');
+    } finally {
+      setGuideBusy(false);
+    }
+  }
+
+  async function addGuide(e) {
+    e.preventDefault();
+    setGuidesNote('');
+    if (!guideForm.youtube_url.trim()) {
+      setGuidesNote('Paste the YouTube link.');
+      return;
+    }
+    setGuideBusy(true);
+    try {
+      const res = await adminFetch('/api/admin/guides', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(guideForm),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setGuidesNote(data.error || 'Could not add that video.');
+        return;
+      }
+      setGuideForm(emptyGuide);
+      flash(data.message || 'Video added.');
+      loadGuides();
+    } catch {
+      setGuidesNote('Could not add that video.');
+    } finally {
+      setGuideBusy(false);
+    }
+  }
+
+  async function pickRowThumb(file, g) {
+    if (!file) return;
+    setGuideBusy(true);
+    setGuidesNote('');
+    try {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      const small = await fitImage(dataUrl, 960, 0.82);
+      const res = await adminFetch('/api/admin/guides', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: g.id, thumbnail: small }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setGuidesNote(data.error || 'Could not change that thumbnail.');
+        return;
+      }
+      setGuides((list) => list.map((x) => (x.id === g.id ? { ...x, thumbnail: small } : x)));
+      flash('Thumbnail updated.');
+    } catch {
+      setGuidesNote('Could not change that thumbnail.');
+    } finally {
+      setGuideBusy(false);
+    }
+  }
+
+  async function saveGuide() {
+    if (!guideEdit) return;
+    setGuideBusy(true);
+    setGuidesNote('');
+    try {
+      const res = await adminFetch('/api/admin/guides', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: guideEdit.id,
+          platform: guideEdit.platform,
+          title: guideEdit.title,
+          youtube_url: guideEdit.youtube_url,
+          thumbnail: guideEdit.thumbnail,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setGuidesNote(data.error || 'Could not update that video.');
+        return;
+      }
+      setGuideEdit(null);
+      flash(data.message || 'Video updated.');
+      loadGuides();
+    } catch {
+      setGuidesNote('Could not update that video.');
+    } finally {
+      setGuideBusy(false);
+    }
+  }
+
+  async function deleteGuide(g) {
+    if (!window.confirm(`Remove the ${g.platform} guide?`)) return;
+    setGuideBusy(true);
+    try {
+      const res = await adminFetch(`/api/admin/guides?id=${encodeURIComponent(g.id)}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setGuidesNote(data.error || 'Could not remove that video.');
+        return;
+      }
+      setGuides((list) => list.filter((x) => x.id !== g.id));
+      flash(data.message || 'Video removed.');
+    } catch {
+      setGuidesNote('Could not remove that video.');
+    } finally {
+      setGuideBusy(false);
+    }
+  }
+
+  async function resetGuideClicks(g) {
+    if (!window.confirm(`Reset the view count for ${g.platform}?`)) return;
+    setGuideBusy(true);
+    try {
+      const res = await adminFetch('/api/admin/guides', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: g.id, clicks: 0 }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setGuidesNote(data.error || 'Could not reset that count.');
+        return;
+      }
+      setGuides((list) => list.map((x) => (x.id === g.id ? { ...x, clicks: 0 } : x)));
+    } catch {
+      setGuidesNote('Could not reset that count.');
+    } finally {
+      setGuideBusy(false);
+    }
+  }
+
   // ---- admin accounts (owner only) ----
   async function loadAdmins() {
     setAdminsNote('');
@@ -966,6 +1213,7 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (tab === 'admins') loadAdmins();
+    if (tab === 'guides') loadGuides();
   }, [tab]);
 
   const visibleGroups = TAB_GROUPS.map((g) => ({
@@ -2563,6 +2811,60 @@ export default function AdminPage() {
               )}
 
               {/* ================= APPEARANCE ================= */}
+              {/* ================= IMAGES ================= */}
+              {tab === 'images' && (
+                <div className="admin-panel">
+                  <h2>Images</h2>
+                  <p className="panel-sub">
+                    The pictures used across the site. Replace any of them with your own — it
+                    changes everywhere that picture appears, straight away.
+                  </p>
+
+                  <div className="img-grid">
+                    {SITE_IMAGES.map((img) => {
+                      const src = uiImages[img.id] || img.fallback;
+                      const custom = !!uiImages[img.id];
+                      return (
+                        <article className="img-card" key={img.id}>
+                          <span className="img-card-shot">
+                            <img src={src} alt="" />
+                            {custom && <em>Custom</em>}
+                          </span>
+                          <b>{img.label}</b>
+                          <em>{img.where}</em>
+                          <div className="img-card-actions">
+                            <label className="btn btn-glass btn-sm">
+                              {imgBusy === img.id ? 'Saving…' : custom ? 'Change' : 'Replace'}
+                              <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp"
+                                hidden
+                                onChange={(e) => replaceImage(img.id, e.target.files?.[0])}
+                              />
+                            </label>
+                            {custom && (
+                              <button
+                                type="button"
+                                className="btn btn-glass btn-sm"
+                                onClick={() => resetImage(img.id)}
+                                disabled={imgBusy === img.id}
+                              >
+                                Default
+                              </button>
+                            )}
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+
+                  <p className="appearance-note" style={{ marginTop: 18 }}>
+                    Square PNGs with a plain background look best. Pictures are resized to 512 px
+                    before they are saved.
+                  </p>
+                </div>
+              )}
+
               {tab === 'appearance' && (
                 <div className="admin-panel">
                   <h2>Appearance</h2>
@@ -2661,6 +2963,276 @@ export default function AdminPage() {
                       </button>
                     </div>
                   </form>
+                </div>
+              )}
+
+              {/* ================= GUIDES ================= */}
+              {tab === 'guides' && (
+                <div className="admin-panel">
+                  <h2>Account creation videos</h2>
+                  <p className="panel-sub">
+                    These appear in the “Account creation guidance” section on the home page. Add a
+                    thumbnail and a YouTube link — visitors tap the thumbnail, the YouTube button
+                    opens, and the video plays on YouTube.
+                  </p>
+
+                  {guidesNote && <div className="form-error">{guidesNote}</div>}
+
+                  <form onSubmit={addGuide} className="admin-add-form">
+                    <div className="form-section">
+                      <span>Add a video</span>
+                    </div>
+
+                    <div className="guide-form-grid">
+                      <label className="guide-thumb-picker">
+                        {guideForm.thumbnail ? (
+                          <img src={guideForm.thumbnail} alt="" />
+                        ) : (
+                          <span>
+                            <b>Thumbnail</b>
+                            <em>16:9 image · click to choose</em>
+                          </span>
+                        )}
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          hidden
+                          onChange={(e) => pickGuideThumb(e.target.files?.[0], 'new')}
+                        />
+                      </label>
+
+                      <div>
+                        <div className="form-row">
+                          <div className="form-group">
+                            <label>Platform</label>
+                            <select
+                              value={guideForm.platform}
+                              onChange={(e) =>
+                                setGuideForm({ ...guideForm, platform: e.target.value })
+                              }
+                            >
+                              {PLATFORMS.map((p) => (
+                                <option key={p} value={p}>
+                                  {p}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div className="form-group">
+                            <label>Title</label>
+                            <input
+                              value={guideForm.title}
+                              onChange={(e) => setGuideForm({ ...guideForm, title: e.target.value })}
+                              placeholder="e.g. How to open an Exness account"
+                            />
+                          </div>
+                        </div>
+                        <div className="form-group">
+                          <label>YouTube link</label>
+                          <input
+                            value={guideForm.youtube_url}
+                            onChange={(e) =>
+                              setGuideForm({ ...guideForm, youtube_url: e.target.value })
+                            }
+                            placeholder="https://youtube.com/watch?v=…"
+                          />
+                          <em className="appearance-note">
+                            No thumbnail? The YouTube poster is used automatically.
+                          </em>
+                        </div>
+                        <div className="appearance-actions">
+                          <button className="btn btn-primary btn-sm" disabled={guideBusy}>
+                            {guideBusy ? <span className="spinner" /> : 'Add video'}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </form>
+
+                  {guides.length > 0 && (
+                    <>
+                      <div className="form-section" style={{ marginTop: 34 }}>
+                        <span>Usage</span>
+                      </div>
+
+                      <div className="guide-stats">
+                        <div className="guide-stat">
+                          <em>Total opens</em>
+                          <b>{guides.reduce((n, g) => n + Number(g.clicks || 0), 0)}</b>
+                        </div>
+                        <div className="guide-stat">
+                          <em>Most watched</em>
+                          <b>
+                            {[...guides].sort((a, b) => (b.clicks || 0) - (a.clicks || 0))[0]
+                              ?.platform || '—'}
+                          </b>
+                        </div>
+                        <div className="guide-stat">
+                          <em>Videos live</em>
+                          <b>{guides.length}</b>
+                        </div>
+                      </div>
+
+                      <div className="guide-bars">
+                        {(() => {
+                          const top = Math.max(1, ...guides.map((g) => Number(g.clicks || 0)));
+                          return [...guides]
+                            .sort((a, b) => (b.clicks || 0) - (a.clicks || 0))
+                            .map((g) => (
+                              <div className="guide-bar-row" key={g.id}>
+                                <span className="guide-bar-name">{g.platform}</span>
+                                <span className="guide-bar-track">
+                                  <i
+                                    style={{
+                                      width: `${Math.round(
+                                        (Number(g.clicks || 0) / top) * 100
+                                      )}%`,
+                                    }}
+                                  />
+                                </span>
+                                <span className="guide-bar-value">
+                                  {Number(g.clicks || 0)} open
+                                  {Number(g.clicks || 0) === 1 ? '' : 's'}
+                                </span>
+                              </div>
+                            ));
+                        })()}
+                      </div>
+                    </>
+                  )}
+
+                  <div className="form-section" style={{ marginTop: 34 }}>
+                    <span>Videos</span>
+                  </div>
+
+                  <div className="guide-list">
+                    {guides.length === 0 && (
+                      <p className="appearance-note">
+                        No videos yet — add the first one above and it appears on the home page
+                        immediately.
+                      </p>
+                    )}
+
+                    {guides.map((g) => (
+                      <div className="guide-row" key={g.id}>
+                        <span className="guide-row-thumb">
+                          {g.thumbnail ? <img src={g.thumbnail} alt="" /> : <i>{g.platform[0]}</i>}
+                        </span>
+
+                        <div className="guide-row-body">
+                          {guideEdit?.id === g.id ? (
+                            <div className="guide-row-edit">
+                              <div className="form-row">
+                                <div className="form-group">
+                                  <label>Platform</label>
+                                  <select
+                                    value={guideEdit.platform}
+                                    onChange={(e) =>
+                                      setGuideEdit({ ...guideEdit, platform: e.target.value })
+                                    }
+                                  >
+                                    {PLATFORMS.map((p) => (
+                                      <option key={p} value={p}>
+                                        {p}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                                <div className="form-group">
+                                  <label>Title</label>
+                                  <input
+                                    value={guideEdit.title || ''}
+                                    onChange={(e) =>
+                                      setGuideEdit({ ...guideEdit, title: e.target.value })
+                                    }
+                                  />
+                                </div>
+                              </div>
+                              <div className="form-group">
+                                <label>YouTube link</label>
+                                <input
+                                  value={guideEdit.youtube_url || ''}
+                                  onChange={(e) =>
+                                    setGuideEdit({ ...guideEdit, youtube_url: e.target.value })
+                                  }
+                                />
+                              </div>
+                              <div className="appearance-actions">
+                                <button
+                                  type="button"
+                                  className="btn btn-primary btn-sm"
+                                  onClick={saveGuide}
+                                  disabled={guideBusy}
+                                >
+                                  {guideBusy ? <span className="spinner" /> : 'Save'}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-glass btn-sm"
+                                  onClick={() => setGuideEdit(null)}
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <>
+                              <b>{g.title || `${g.platform} account setup`}</b>
+                              <em>
+                                {g.platform} · {Number(g.clicks || 0)} open
+                                {Number(g.clicks || 0) === 1 ? '' : 's'}
+                              </em>
+                              <a
+                                className="guide-row-link"
+                                href={g.youtube_url}
+                                target="_blank"
+                                rel="noreferrer noopener"
+                              >
+                                {g.youtube_url.replace(/^https?:\/\/(www\.)?/, '').slice(0, 46)}…
+                              </a>
+                            </>
+                          )}
+                        </div>
+
+                        {guideEdit?.id !== g.id && (
+                          <div className="guide-row-actions">
+                            <button
+                              type="button"
+                              className="btn btn-glass btn-sm"
+                              onClick={() => setGuideEdit({ ...g })}
+                            >
+                              Edit
+                            </button>
+                            <label className="btn btn-glass btn-sm">
+                              Thumbnail
+                              <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp"
+                                hidden
+                                onChange={(e) => pickRowThumb(e.target.files?.[0], g)}
+                              />
+                            </label>
+                            <button
+                              type="button"
+                              className="btn btn-glass btn-sm"
+                              onClick={() => resetGuideClicks(g)}
+                              disabled={guideBusy}
+                            >
+                              Reset count
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-glass btn-sm"
+                              onClick={() => deleteGuide(g)}
+                              disabled={guideBusy}
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
 

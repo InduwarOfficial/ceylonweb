@@ -7,7 +7,8 @@ import AuthModal from '../components/AuthModal';
 import LiveChat from '../components/LiveChat';
 import Reveal from '../components/Reveal';
 import SectionBar from '../components/SectionBar';
-import { SocialRow } from '../components/SocialIcons';
+import { SocialRow, YouTubeIcon } from '../components/SocialIcons';
+import SiteImage from '../components/SiteImage';
 import { platformUrl } from '../lib/platformLinks';
 
 const PLATFORMS = [
@@ -50,32 +51,32 @@ const PLATFORMS = [
 
 const FEATURES = [
   {
-    icon: '◎',
+    icon: 'feature_signals',
     title: 'Quality signals',
     desc: 'Every setup is analysed by our team before it reaches the group. No noise, no guesswork.',
   },
   {
-    icon: '◆',
+    icon: 'feature_group',
     title: 'Members-only group',
     desc: 'A private space for verified members. Quality is protected, so the conversation stays useful.',
   },
   {
-    icon: '▲',
+    icon: 'feature_proven',
     title: 'Proven members',
     desc: 'Consistent results are shared openly in our feedback section. Real people, real numbers.',
   },
   {
-    icon: '◈',
+    icon: 'feature_support',
     title: 'Expert support',
     desc: 'Direct access to our team on WhatsApp and Telegram, whenever the market moves.',
   },
   {
-    icon: '▣',
+    icon: 'feature_education',
     title: 'Free education',
     desc: 'From your first chart to risk management — the fundamentals are taught inside the group.',
   },
   {
-    icon: '⚡',
+    icon: 'feature_fast',
     title: 'Fast response',
     desc: 'Live chat, WhatsApp and Telegram. You are never left waiting on a question.',
   },
@@ -165,9 +166,34 @@ export default function HomePage() {
     }
   }
 
+  // account-creation videos (Admin → Guides)
+  const [guides, setGuides] = useState([]);
+  const [armedGuide, setArmedGuide] = useState(null); // thumbnail tapped, YouTube icon showing
+
   // hero watermark strength — set from Admin → Appearance
   const [heroLogo, setHeroLogo] = useState(8);
   const [heroLogoUrl, setHeroLogoUrl] = useState('');
+
+  // account-creation guidance videos
+  useEffect(() => {
+    fetch('/api/guides')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.guides) setGuides(d.guides.filter((g) => g.youtube_url));
+      })
+      .catch(() => {});
+  }, []);
+
+  function openGuide(g) {
+    // count the open, then hand the visitor to YouTube
+    fetch('/api/guides/click', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: g.id }),
+    }).catch(() => {});
+    window.open(g.youtube_url, '_blank', 'noopener,noreferrer');
+    setArmedGuide(null);
+  }
   useEffect(() => {
     fetch('/api/settings')
       .then((r) => (r.ok ? r.json() : null))
@@ -337,7 +363,9 @@ export default function HomePage() {
               <Reveal key={f.title} delay={i * 60}>
                 <article className="why-card">
                   <span className="why-glow" aria-hidden="true" />
-                  <span className="why-icon">{f.icon}</span>
+                  <span className="why-icon is-image">
+                    <SiteImage slot={f.icon} alt="" />
+                  </span>
                   <h3>{f.title}</h3>
                   <p>{f.desc}</p>
                   <span className="why-line" aria-hidden="true" />
@@ -402,6 +430,102 @@ export default function HomePage() {
               </article>
             </Reveal>
           </div>
+        </div>
+      </section>
+
+      {/* ===================== ACCOUNT CREATION GUIDANCE ===================== */}
+      <div className="glass-rule" aria-hidden="true" />
+
+      <section className="section guide-section" id="guides">
+        <div className="container">
+          <Reveal>
+            <div className="section-head">
+              <SectionBar
+                label="Account creation guidance"
+                meta={guides.length ? `${guides.length} video${guides.length > 1 ? 's' : ''}` : 'Step by step'}
+              />
+              <h2 className="section-title">Open your account, with us.</h2>
+              <p className="section-sub">
+                A short walkthrough for each of the five platforms we support. Tap a thumbnail,
+                then tap the YouTube button to watch.
+              </p>
+            </div>
+          </Reveal>
+
+          {guides.length === 0 ? (
+            <Reveal>
+              <div className="guide-empty">
+                <span className="guide-empty-icon" aria-hidden="true">
+                  <YouTubeIcon />
+                </span>
+                <b>Guides are being recorded.</b>
+                <p>
+                  Walkthroughs for Exness, Neex, Binance, Mexc and Weex will appear here. In the
+                  meantime, our team will happily set you up on WhatsApp.
+                </p>
+                <div className="guide-platform-row">
+                  {PLATFORMS.map((p) => (
+                    <span className="guide-platform-chip" key={p.name}>
+                      {p.name}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </Reveal>
+          ) : (
+            <div className="guide-grid">
+              {guides.map((g, i) => (
+                <Reveal key={g.id} delay={i * 70}>
+                  <article
+                    className={`guide-card${armedGuide === g.id ? ' is-armed' : ''}`}
+                    onMouseLeave={() => setArmedGuide((cur) => (cur === g.id ? null : cur))}
+                  >
+                    <div className="guide-media">
+                    <button
+                      type="button"
+                      className="guide-thumb"
+                      onClick={() => setArmedGuide((cur) => (cur === g.id ? null : g.id))}
+                      aria-label={`${g.title || g.platform} — open the YouTube button`}
+                      aria-expanded={armedGuide === g.id}
+                    >
+                      {g.thumbnail ? (
+                        <img src={g.thumbnail} alt="" loading="lazy" />
+                      ) : (
+                        <span className="guide-thumb-fallback">{g.platform}</span>
+                      )}
+                      <span className="guide-shade" aria-hidden="true" />
+                      <span className="guide-play" aria-hidden="true" />
+                      <span className="guide-yt" aria-hidden="true">
+                        <YouTubeIcon />
+                      </span>
+                      <span className="guide-hint">
+                        {armedGuide === g.id ? 'Tap to watch' : 'Tap to open'}
+                      </span>
+                    </button>
+
+                    {/* the YouTube app button slides in once the thumbnail is tapped */}
+                    <button
+                      type="button"
+                      className="guide-open"
+                      onClick={() => openGuide(g)}
+                      tabIndex={armedGuide === g.id ? 0 : -1}
+                      aria-hidden={armedGuide !== g.id}
+                    >
+                      <YouTubeIcon />
+                      Watch on YouTube
+                    </button>
+                    </div>
+
+                    <div className="guide-meta">
+                      <span className="guide-platform">{g.platform}</span>
+                      <h3>{g.title || `${g.platform} account setup`}</h3>
+                    </div>
+
+                  </article>
+                </Reveal>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 

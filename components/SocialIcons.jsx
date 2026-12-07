@@ -11,8 +11,10 @@ export const SOCIALS = {
   whatsappDirect: waLink('94722660999'),
   whatsapp2: waLink('94767369158'),
   telegram: 'https://t.me/ceylonTraderssl',
-  facebook: 'https://www.facebook.com/CeylonTraders',
-  tiktok: 'https://www.tiktok.com/@ceylontraders',
+  facebook: 'https://www.facebook.com/share/1E8ZQ3AC7v/?mibextid=wwXIfr',
+  instagram: 'https://www.instagram.com/ceylon_traders44?bqrl=eDY3aXo2dnp1OHN6',
+  tiktok: 'https://www.tiktok.com/@ceylontraders0?_r=1&_t=ZS-9C1ak9Bzf56',
+  youtube: 'https://youtube.com/@ceylontraders-n2l?si=FCBmn8HI-VOzNn4x',
   email: 'mailto:ceylontraders379@gmail.com',
 };
 
@@ -48,6 +50,22 @@ export function TikTokIcon() {
   );
 }
 
+export function YouTubeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M23.5 6.9a3 3 0 0 0-2.1-2.1C19.5 4.3 12 4.3 12 4.3s-7.5 0-9.4.5A3 3 0 0 0 .5 6.9C0 8.8 0 12 0 12s0 3.2.5 5.1a3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1c.5-1.9.5-5.1.5-5.1s0-3.2-.5-5.1ZM9.6 15.6V8.4L15.8 12l-6.2 3.6Z" />
+    </svg>
+  );
+}
+
+export function InstagramIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M12 2.2c3.2 0 3.6 0 4.9.07 1.2.06 1.8.25 2.2.42.6.22 1 .48 1.4.9.4.4.7.85.9 1.4.2.44.36 1.06.42 2.2.06 1.3.07 1.7.07 4.9s0 3.6-.07 4.9c-.06 1.2-.25 1.8-.42 2.2a3.9 3.9 0 0 1-.9 1.4c-.4.4-.85.7-1.4.9-.44.2-1.06.36-2.2.42-1.3.06-1.7.07-4.9.07s-3.6 0-4.9-.07c-1.2-.06-1.8-.25-2.2-.42a3.9 3.9 0 0 1-1.4-.9 3.9 3.9 0 0 1-.9-1.4c-.2-.44-.36-1.06-.42-2.2C2.2 15.6 2.2 15.2 2.2 12s0-3.6.07-4.9c.06-1.2.25-1.8.42-2.2.22-.6.48-1 .9-1.4.4-.4.85-.7 1.4-.9.44-.2 1.06-.36 2.2-.42C8.4 2.2 8.8 2.2 12 2.2Zm0 1.8c-3.1 0-3.5 0-4.7.07-1 .04-1.5.2-1.9.35-.4.15-.7.34-1 .63-.3.3-.5.6-.63 1-.14.4-.3.9-.35 1.9C3.4 9.15 3.4 9.55 3.4 12s0 2.85.07 4.05c.05 1 .2 1.5.35 1.9.15.4.34.7.63 1 .3.3.6.5 1 .63.4.14.9.3 1.9.35 1.2.06 1.6.07 4.7.07s3.5 0 4.7-.07c1-.05 1.5-.2 1.9-.35.4-.15.7-.34 1-.63.3-.3.5-.6.63-1 .14-.4.3-.9.35-1.9.06-1.2.07-1.6.07-4.05s0-2.85-.07-4.05c-.05-1-.2-1.5-.35-1.9a2.2 2.2 0 0 0-.63-1c-.3-.3-.6-.48-1-.63-.4-.14-.9-.3-1.9-.35-1.2-.06-1.6-.07-4.7-.07Zm0 3.1a4.9 4.9 0 1 1 0 9.8 4.9 4.9 0 0 1 0-9.8Zm0 8.08a3.18 3.18 0 1 0 0-6.36 3.18 3.18 0 0 0 0 6.36Zm6.24-8.28a1.14 1.14 0 1 1-2.28 0 1.14 1.14 0 0 1 2.28 0Z" />
+    </svg>
+  );
+}
+
 export function MailIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -70,11 +88,14 @@ export function ShareIcon() {
   );
 }
 
+// One row, used by the footer, the dashboard and the contact page.
 const ITEMS = [
   { key: 'whatsapp', label: 'WhatsApp', href: SOCIALS.whatsappDirect, Icon: WhatsAppIcon, external: true },
-  { key: 'telegram', label: 'Telegram', href: SOCIALS.telegram, Icon: TelegramIcon, external: true },
+  { key: 'youtube', label: 'YouTube', href: SOCIALS.youtube, Icon: YouTubeIcon, external: true },
   { key: 'facebook', label: 'Facebook', href: SOCIALS.facebook, Icon: FacebookIcon, external: true },
+  { key: 'instagram', label: 'Instagram', href: SOCIALS.instagram, Icon: InstagramIcon, external: true },
   { key: 'tiktok', label: 'TikTok', href: SOCIALS.tiktok, Icon: TikTokIcon, external: true },
+  { key: 'telegram', label: 'Telegram', href: SOCIALS.telegram, Icon: TelegramIcon, external: true },
   { key: 'email', label: 'Email', href: SOCIALS.email, Icon: MailIcon, external: false },
 ];
 

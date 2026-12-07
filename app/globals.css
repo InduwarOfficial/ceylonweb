@@ -8751,3 +8751,635 @@ code {
   display: grid;
   place-items: center;
 }
+
+/* ============================================================
+   Account creation guidance — glass tiles, a YouTube button
+   that springs in when a thumbnail is tapped
+   ============================================================ */
+
+.guide-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 22px;
+}
+
+.guide-card {
+  position: relative;
+  border-radius: 22px;
+  border: 1px solid var(--line-soft);
+  background: #fff;
+  overflow: hidden;
+  transition: transform 0.42s var(--ease-apple), box-shadow 0.42s var(--ease-apple),
+    border-color 0.42s var(--ease-apple);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.guide-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    130deg,
+    rgba(255, 214, 10, 0.16),
+    rgba(255, 255, 255, 0) 38%,
+    rgba(0, 0, 0, 0.05)
+  );
+  opacity: 0;
+  transition: opacity 0.42s var(--ease-apple);
+}
+
+.guide-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 26px 60px rgba(0, 0, 0, 0.11);
+  border-color: rgba(0, 0, 0, 0.1);
+}
+
+.guide-card:hover::after,
+.guide-card.is-armed::after {
+  opacity: 1;
+}
+
+.guide-media {
+  position: relative;
+  display: block;
+}
+
+.guide-thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  border: 0;
+  background: linear-gradient(150deg, #f4f4f6, #e9e9ee);
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.guide-thumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s var(--ease-apple), filter 0.4s var(--ease-apple);
+}
+
+.guide-card:hover .guide-thumb img {
+  transform: scale(1.045);
+}
+
+.guide-thumb-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink-3);
+}
+
+.guide-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 42%, rgba(0, 0, 0, 0.42));
+  opacity: 0.9;
+}
+
+/* quiet play dot, so the tile reads as a video without shouting */
+.guide-play {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+  transition: opacity 0.3s var(--ease-apple), transform 0.3s var(--ease-apple);
+}
+
+.guide-play::before {
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: 11px;
+  width: 0;
+  height: 0;
+  border-left: 10px solid var(--ink);
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+}
+
+.guide-hint {
+  position: absolute;
+  right: 15px;
+  bottom: 20px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  color: rgba(255, 255, 255, 0.9);
+  text-transform: uppercase;
+  transition: opacity 0.3s var(--ease-apple);
+}
+
+.guide-card.is-armed .guide-play,
+.guide-card.is-armed .guide-hint {
+  opacity: 0;
+}
+
+/* the big YouTube app badge */
+.guide-yt {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 76px;
+  height: 76px;
+  margin: -38px 0 0 -38px;
+  border-radius: 22px;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.28);
+  transform: scale(0.4) rotate(-12deg);
+  opacity: 0;
+  transition: transform 0.5s cubic-bezier(0.22, 1.4, 0.36, 1), opacity 0.3s var(--ease-apple);
+}
+
+.guide-yt svg {
+  width: 42px;
+  height: 42px;
+  fill: #ff0033;
+}
+
+.guide-card.is-armed .guide-yt {
+  transform: scale(1) rotate(0deg);
+  opacity: 1;
+}
+
+.guide-card.is-armed .guide-thumb img {
+  transform: scale(1.06);
+  filter: saturate(0.85) brightness(0.85);
+}
+
+.guide-meta {
+  padding: 16px 18px 18px;
+}
+
+.guide-platform {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 10px;
+  margin-bottom: 9px;
+  border-radius: 980px;
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.guide-meta h3 {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+/* the actual link — appears when armed, slides up from the tile */
+.guide-open {
+  position: absolute;
+  z-index: 3;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 0;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transform: translateY(120%);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s var(--ease-apple);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+}
+
+.guide-open svg {
+  width: 17px;
+  height: 17px;
+  fill: #ff0033;
+}
+
+.guide-card.is-armed .guide-open {
+  transform: none;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.guide-open:hover {
+  background: #fff;
+}
+
+.guide-empty {
+  max-width: 620px;
+  margin: 0 auto;
+  text-align: center;
+  padding: 46px 34px;
+  border-radius: 24px;
+  border: 1px dashed var(--line);
+  background: linear-gradient(180deg, #fcfcfd, #f7f7f9);
+}
+
+.guide-empty-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  margin-bottom: 18px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.09);
+}
+
+.guide-empty-icon svg {
+  width: 30px;
+  height: 30px;
+  fill: #ff0033;
+}
+
+.guide-empty b {
+  display: block;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin-bottom: 8px;
+}
+
+.guide-empty p {
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--ink-3);
+}
+
+.guide-platform-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+.guide-platform-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 14px;
+  border-radius: 980px;
+  border: 1px solid var(--line);
+  background: #fff;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+@media (max-width: 640px) {
+  .guide-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .guide-empty {
+    padding: 34px 22px;
+  }
+}
+
+/* ---------- admin: guides panel ---------- */
+
+.guide-form-grid {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.guide-thumb-picker {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  border-radius: 16px;
+  border: 1px dashed var(--line);
+  background: linear-gradient(180deg, #fbfbfc, #f4f4f6);
+  overflow: hidden;
+  cursor: pointer;
+  text-align: center;
+  transition: border-color 0.24s var(--ease-apple), background 0.24s var(--ease-apple);
+}
+
+.guide-thumb-picker:hover {
+  border-color: rgba(0, 0, 0, 0.28);
+  background: #fff;
+}
+
+.guide-thumb-picker img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.guide-thumb-picker b {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.guide-thumb-picker em {
+  display: block;
+  margin-top: 4px;
+  font-style: normal;
+  font-size: 11px;
+  color: var(--ink-4);
+}
+
+.guide-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.guide-stat {
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line-soft);
+  background: var(--bg-soft);
+}
+
+.guide-stat em {
+  display: block;
+  font-style: normal;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-4);
+  margin-bottom: 6px;
+}
+
+.guide-stat b {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.guide-bars {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.guide-bar-row {
+  display: grid;
+  grid-template-columns: 92px 1fr 84px;
+  gap: 12px;
+  align-items: center;
+}
+
+.guide-bar-name {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.guide-bar-track {
+  height: 8px;
+  border-radius: 980px;
+  background: rgba(0, 0, 0, 0.06);
+  overflow: hidden;
+}
+
+.guide-bar-track i {
+  display: block;
+  height: 100%;
+  border-radius: 980px;
+  background: linear-gradient(90deg, #f0b429, #ffd60a);
+  transition: width 0.6s var(--ease-apple);
+}
+
+.guide-bar-value {
+  font-size: 11.5px;
+  color: var(--ink-4);
+  text-align: right;
+}
+
+.guide-list {
+  display: grid;
+  gap: 10px;
+}
+
+.guide-row {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 12px;
+  border-radius: 16px;
+  border: 1px solid var(--line-soft);
+  background: #fff;
+}
+
+.guide-row-thumb {
+  flex: 0 0 auto;
+  width: 112px;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--bg-grey);
+  display: grid;
+  place-items: center;
+}
+
+.guide-row-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.guide-row-thumb i {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+.guide-row-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.guide-row-body b {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.guide-row-body em {
+  display: block;
+  margin-top: 2px;
+  font-style: normal;
+  font-size: 11.5px;
+  color: var(--ink-4);
+}
+
+.guide-row-link {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--ink-4);
+  text-decoration: underline;
+}
+
+.guide-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+  max-width: 300px;
+}
+
+.guide-row-edit {
+  width: 100%;
+}
+
+@media (max-width: 860px) {
+  .guide-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .guide-stats {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .guide-row {
+    flex-wrap: wrap;
+  }
+
+  .guide-row-actions {
+    max-width: none;
+    justify-content: flex-start;
+  }
+}
+
+/* ---------- admin: replaceable pictures ---------- */
+
+.img-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 16px;
+}
+
+.img-card {
+  border: 1px solid var(--line-soft);
+  border-radius: 18px;
+  background: #fff;
+  padding: 12px;
+  transition: border-color 0.24s var(--ease-apple), box-shadow 0.24s var(--ease-apple);
+}
+
+.img-card:hover {
+  border-color: rgba(0, 0, 0, 0.16);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.07);
+}
+
+.img-card-shot {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 13px;
+  overflow: hidden;
+  background: var(--bg-grey);
+  margin-bottom: 12px;
+}
+
+.img-card-shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.img-card-shot em {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 980px;
+  background: var(--ink);
+  color: #fff;
+  font-style: normal;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+}
+
+.img-card b {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.img-card > em {
+  display: block;
+  margin-top: 2px;
+  font-style: normal;
+  font-size: 10.5px;
+  color: var(--ink-4);
+}
+
+.img-card-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.img-card-actions .btn {
+  flex: 1;
+  justify-content: center;
+  font-size: 11.5px;
+  height: 32px;
+}
+
+/* the why-us cards now hold a real render instead of a glyph */
+.why-icon.is-image {
+  width: 62px;
+  height: 62px;
+  border-radius: 18px;
+  background: #fff;
+  overflow: hidden;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.1);
+  padding: 0;
+}
+
+.why-icon.is-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
