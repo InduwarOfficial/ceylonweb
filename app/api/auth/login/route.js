@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '../../../../lib/supabase';
 import { verifyPassword, signToken, sessionCookie } from '../../../../lib/auth';
 
+const DEFAULT_ADMIN_EMAIL = 'ceylontraders379@gmail.com';
+
 export async function POST(request) {
   try {
     const { email, password } = await request.json();
@@ -10,6 +12,20 @@ export async function POST(request) {
         { error: 'Please enter both your email and password.' },
         { status: 400 }
       );
+    }
+
+    // The site's own Sign In also accepts the admin account: entering the admin
+    // email + password here signs straight into /admin (one cookie, one click).
+    const adminEmail = (process.env.ADMIN_EMAIL || DEFAULT_ADMIN_EMAIL).toLowerCase().trim();
+    const adminPassword = process.env.ADMIN_PASSWORD || 'admin123';
+    if (
+      String(email).toLowerCase().trim() === adminEmail &&
+      String(password) === adminPassword
+    ) {
+      const adminToken = signToken({ admin: true, email: adminEmail });
+      const adminRes = NextResponse.json({ success: true, admin: true, redirect: '/admin' });
+      adminRes.headers.set('Set-Cookie', sessionCookie('ct_admin', adminToken, 60 * 60 * 8));
+      return adminRes;
     }
 
     const supabase = getSupabaseAdmin();

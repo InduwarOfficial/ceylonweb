@@ -168,6 +168,15 @@ export default function AuthModal({ open, initialMode, onClose }) {
         );
         return;
       }
+      // Admin credentials to the same form open the admin panel directly.
+      if (data.admin) {
+        router.push(data.redirect || '/admin');
+        router.refresh();
+        // Give the panel a beat to boot before the modal disappears.
+        setTimeout(onClose, 200);
+        return;
+      }
+
       onClose();
       router.push('/dashboard');
       router.refresh();
