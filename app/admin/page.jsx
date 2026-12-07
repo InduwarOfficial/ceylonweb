@@ -13,6 +13,8 @@ const TABS = [
   { id: 'email', label: 'Email' },
   { id: 'feedbacks', label: 'Feedback' },
   { id: 'messages', label: 'Messages' },
+  { id: 'livechats', label: 'Live Chats' },
+  { id: 'ai', label: 'AI & Bot' },
 ];
 
 const EMPTY_SETTINGS = {
@@ -23,7 +25,22 @@ const EMPTY_SETTINGS = {
   smtp_from: '',
   smtp_secure: false,
   has_pass: false,
+  has_gemini: false,
+  gemini_model: 'gemini-2.5-flash',
+  bot_name: 'CeylonTraders Assistant',
+  bot_avatar: '',
+  bot_greeting: '',
+  bot_instructions: '',
+  livechat_email: '',
+  livechat_online: true,
 };
+
+const BOT_AVATARS = [
+  { label: 'CT mark', value: '' },
+  { label: 'Robot', value: '/bots/bot-1.svg' },
+  { label: 'Gradient', value: '/bots/bot-2.svg' },
+  { label: 'Bubble', value: '/bots/bot-3.svg' },
+];
 
 export default function AdminPage() {
   const router = useRouter();
@@ -46,6 +63,19 @@ export default function AdminPage() {
 
   // Approve edit state
   const [approveEdit, setApproveEdit] = useState({});
+
+  // AI / bot
+  const [aiKey, setAiKey] = useState('');
+  const [aiBusy, setAiBusy] = useState(false);
+  const [testQ, setTestQ] = useState('How do I register on CeylonTraders?');
+  const [testA, setTestA] = useState('');
+
+  // Live chats
+  const [chats, setChats] = useState([]);
+  const [activeChat, setActiveChat] = useState(null);
+  const [chatMessages, setChatMessages] = useState([]);
+  const [replyText, setReplyText] = useState('');
+  const [chatBusy, setChatBusy] = useState(false);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -109,6 +139,171 @@ export default function AdminPage() {
     await fetch('/api/admin/logout', { method: 'POST' });
     router.push('/admin/login');
   }
+
+  /* ---------------- AI & Bot ---------------- */
+  async function saveAi(e) {
+    e?.preventDefault();
+    setAiBusy(true);
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...settings,
+          gemini_api_key: aiKey,
+          clear_gemini: false,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not save.');
+      setSettings(data.settings);
+      setAiKey('');
+      flash('AI settings saved. The bot is live on the website.');
+    } catch (err) {
+      flash(null, err.message);
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
+  async function clearAiKey() {
+    if (!confirm('Remove the saved Gemini API key? The bot will fall back to built-in answers.'))
+      return;
+    setAiBusy(true);
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...settings, clear_gemini: true }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not remove the key.');
+      setSettings(data.settings);
+      flash('API key removed.');
+    } catch (err) {
+      flash(null, err.message);
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
+  async function testBot() {
+    setTestA('');
+    setAiBusy(true);
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'test-bot', message: testQ }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'The bot did not answer.');
+      setTestA(data.reply);
+    } catch (err) {
+      setTestA(`Error: ${err.message}`);
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
+  async function testLiveEmail() {
+    setAiBusy(true);
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'test-livechat-email' }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Email was not sent.');
+      flash(data.message || 'Test email sent.');
+    } catch (err) {
+      flash(null, err.message);
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
+  /* ---------------- Live chats ---------------- */
+  const loadChats = useCallback(async () => {
+    try {
+      const res = await fetch('/api/admin/livechat');
+      if (!res.ok) return;
+      const data = await res.json();
+      setChats(data.sessions || []);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const openChat = useCallback(async (id) => {
+    try {
+      const res = await fetch(`/api/admin/livechat?id=${id}`);
+      const data = await res.json();
+      if (!res.ok) return;
+      setActiveChat(data.session);
+      setChatMessages(data.messages || []);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  async function replyChat(e) {
+    e?.preventDefault();
+    const text = replyText.trim();
+    if (!text || !activeChat) return;
+    setChatBusy(true);
+    try {
+      const res = await fetch('/api/admin/livechat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'reply', id: activeChat.id, text }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not send.');
+      setReplyText('');
+      openChat(activeChat.id);
+      loadChats();
+    } catch (err) {
+      flash(null, err.message);
+    } finally {
+      setChatBusy(false);
+    }
+  }
+
+  async function chatAction(action) {
+    if (!activeChat) return;
+    if (action === 'close' && !confirm('Close this chat? The visitor will no longer be able to write in it.'))
+      return;
+    setChatBusy(true);
+    try {
+      const res = await fetch('/api/admin/livechat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, id: activeChat.id }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not complete that action.');
+      flash(data.message || 'Done.');
+      openChat(activeChat.id);
+      loadChats();
+    } catch (err) {
+      flash(null, err.message);
+    } finally {
+      setChatBusy(false);
+    }
+  }
+
+  /* poll the chat list while that tab is open */
+  useEffect(() => {
+    if (tab !== 'livechats' || loading) return;
+    loadChats();
+    const timer = setInterval(() => {
+      loadChats();
+      if (activeChat) openChat(activeChat.id);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [tab, loading, loadChats, openChat, activeChat]);
 
   /* ---------------- Members ---------------- */
   async function toggleMember(id, current) {
@@ -982,6 +1177,332 @@ export default function AdminPage() {
                       </table>
                     </div>
                   )}
+                </div>
+              )}
+
+              {/* ================= LIVE CHATS ================= */}
+              {tab === 'livechats' && (
+                <div className="admin-panel">
+                  <h2>Live Chats</h2>
+                  <p className="panel-sub">
+                    Every visitor who asks for a human opens a chat here. Reply below — the visitor
+                    sees your message instantly in the website chat window. Closing a chat ends it
+                    for them, and they can still talk to the AI assistant.
+                  </p>
+
+                  <div className="lc-admin">
+                    <div className="lc-admin-list">
+                      <div className="lc-admin-list-head">
+                        <span>{chats.length} conversation{chats.length === 1 ? '' : 's'}</span>
+                        <button className="btn btn-glass btn-sm" onClick={loadChats}>
+                          Refresh
+                        </button>
+                      </div>
+
+                      {chats.length === 0 ? (
+                        <div className="lc-empty">No live chats yet.</div>
+                      ) : (
+                        chats.map((c) => (
+                          <button
+                            key={c.id}
+                            className={`lc-session${activeChat?.id === c.id ? ' is-active' : ''}`}
+                            onClick={() => openChat(c.id)}
+                          >
+                            <span className="lc-session-top">
+                              <b>{c.name}</b>
+                              <em className={c.status === 'open' ? 'is-open' : 'is-closed'}>
+                                {c.status === 'open' ? 'Open' : 'Closed'}
+                              </em>
+                            </span>
+                            <span className="lc-session-mail">{c.email}</span>
+                            <span className="lc-session-reason">{c.reason}</span>
+                            <span className="lc-session-time">
+                              {new Date(c.updated_at || c.created_at).toLocaleString()}
+                            </span>
+                          </button>
+                        ))
+                      )}
+                    </div>
+
+                    <div className="lc-admin-chat">
+                      {!activeChat ? (
+                        <div className="lc-empty">Select a conversation to read and reply.</div>
+                      ) : (
+                        <>
+                          <div className="lc-admin-chat-head">
+                            <div>
+                              <b>{activeChat.name}</b>
+                              <span>{activeChat.email}</span>
+                              <span className="lc-admin-reason">{activeChat.reason}</span>
+                            </div>
+                            <div className="lc-admin-chat-actions">
+                              {activeChat.status === 'open' ? (
+                                <button
+                                  className="btn btn-glass btn-sm"
+                                  onClick={() => chatAction('close')}
+                                  disabled={chatBusy}
+                                >
+                                  Close chat
+                                </button>
+                              ) : (
+                                <button
+                                  className="btn btn-glass btn-sm"
+                                  onClick={() => chatAction('reopen')}
+                                  disabled={chatBusy}
+                                >
+                                  Reopen
+                                </button>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="lc-admin-msgs">
+                            {chatMessages.map((m) =>
+                              m.sender === 'system' ? (
+                                <div key={m.id} className="lc-admin-system">
+                                  {m.body}
+                                </div>
+                              ) : (
+                                <div
+                                  key={m.id}
+                                  className={`lc-admin-msg ${
+                                    m.sender === 'admin' ? 'mine' : 'theirs'
+                                  }`}
+                                >
+                                  <small>
+                                    {m.sender === 'admin' ? 'You' : activeChat.name} ·{' '}
+                                    {new Date(m.created_at).toLocaleTimeString()}
+                                  </small>
+                                  <p>{m.body}</p>
+                                </div>
+                              )
+                            )}
+                          </div>
+
+                          <form className="lc-admin-reply" onSubmit={replyChat}>
+                            <input
+                              value={replyText}
+                              onChange={(e) => setReplyText(e.target.value)}
+                              placeholder={
+                                activeChat.status === 'closed'
+                                  ? 'This chat is closed — reopen to reply'
+                                  : 'Write your reply...'
+                              }
+                              disabled={activeChat.status === 'closed'}
+                            />
+                            <button
+                              className="btn btn-primary btn-sm"
+                              disabled={chatBusy || activeChat.status === 'closed'}
+                            >
+                              Send
+                            </button>
+                          </form>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* ================= AI & BOT ================= */}
+              {tab === 'ai' && (
+                <div className="admin-panel">
+                  <h2>AI &amp; Bot</h2>
+                  <p className="panel-sub">
+                    The website chat bot is powered by Google Gemini. Paste your API key once and it
+                    answers visitors in English or Sinhala, reads the question first, and hands the
+                    visitor over to live chat whenever a human is needed.
+                  </p>
+
+                  <form onSubmit={saveAi} style={{ maxWidth: 680 }}>
+                    <div className="form-group">
+                      <label>
+                        Gemini API key{' '}
+                        {settings.has_gemini ? (
+                          <span className="badge badge-green">Saved</span>
+                        ) : (
+                          <span className="badge">Not set</span>
+                        )}
+                      </label>
+                      <input
+                        type="password"
+                        value={aiKey}
+                        onChange={(e) => setAiKey(e.target.value)}
+                        placeholder={
+                          settings.has_gemini
+                            ? '••••••••••••  (leave blank to keep the current key)'
+                            : 'Paste the key from aistudio.google.com/apikey'
+                        }
+                        autoComplete="off"
+                      />
+                      <p className="field-hint">
+                        Get a free key at <b>aistudio.google.com/apikey</b> → “Create API key”.
+                        It is stored in your database and never shown to visitors.
+                      </p>
+                    </div>
+
+                    <div className="form-row">
+                      <div className="form-group">
+                        <label>Gemini model</label>
+                        <input
+                          value={settings.gemini_model}
+                          onChange={(e) => setSettings({ ...settings, gemini_model: e.target.value })}
+                          placeholder="gemini-2.5-flash"
+                          list="gemini-models"
+                        />
+                        <datalist id="gemini-models">
+                          <option value="gemini-2.5-flash" />
+                          <option value="gemini-2.5-pro" />
+                          <option value="gemini-2.0-flash" />
+                          <option value="gemini-1.5-flash" />
+                        </datalist>
+                      </div>
+                      <div className="form-group">
+                        <label>Bot name</label>
+                        <input
+                          value={settings.bot_name}
+                          onChange={(e) => setSettings({ ...settings, bot_name: e.target.value })}
+                          placeholder="CeylonTraders Assistant"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="form-group">
+                      <label>Bot image</label>
+                      <div className="bot-avatar-row">
+                        {BOT_AVATARS.map((a) => (
+                          <button
+                            type="button"
+                            key={a.label}
+                            className={`bot-avatar-opt${
+                              (settings.bot_avatar || '') === a.value ? ' is-on' : ''
+                            }`}
+                            onClick={() => setSettings({ ...settings, bot_avatar: a.value })}
+                            title={a.label}
+                          >
+                            {a.value ? <img src={a.value} alt={a.label} /> : <span>CT</span>}
+                          </button>
+                        ))}
+                        <input
+                          value={settings.bot_avatar}
+                          onChange={(e) => setSettings({ ...settings, bot_avatar: e.target.value })}
+                          placeholder="…or paste an image URL"
+                          style={{ flex: 1, minWidth: 180 }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="form-group">
+                      <label>Welcome message</label>
+                      <textarea
+                        rows={2}
+                        value={settings.bot_greeting}
+                        onChange={(e) => setSettings({ ...settings, bot_greeting: e.target.value })}
+                        placeholder="Hi! I am the CeylonTraders assistant. Ask me anything — in English or සිංහල."
+                      />
+                      <p className="field-hint">The first message a visitor sees when the chat opens.</p>
+                    </div>
+
+                    <div className="form-group">
+                      <label>Extra instructions for the bot</label>
+                      <textarea
+                        rows={4}
+                        value={settings.bot_instructions}
+                        onChange={(e) =>
+                          setSettings({ ...settings, bot_instructions: e.target.value })
+                        }
+                        placeholder="Example: always mention that our signals group is free, never promise profits, and offer the WhatsApp group for urgent cases."
+                      />
+                      <p className="field-hint">
+                        Optional. These are added on top of the built-in CeylonTraders knowledge
+                        (platforms, registration, ID approval, contacts).
+                      </p>
+                    </div>
+
+                    <div className="form-section">
+                      <span>Live chat</span>
+                    </div>
+
+                    <div className="form-row">
+                      <div className="form-group">
+                        <label>Live chat notification email</label>
+                        <input
+                          type="email"
+                          value={settings.livechat_email}
+                          onChange={(e) =>
+                            setSettings({ ...settings, livechat_email: e.target.value })
+                          }
+                          placeholder="ceylontraders379@gmail.com"
+                        />
+                        <p className="field-hint">
+                          Name, email and reason of every new chat land in this inbox.
+                        </p>
+                      </div>
+                      <div className="form-group">
+                        <label>Status</label>
+                        <label className="switch-row">
+                          <input
+                            type="checkbox"
+                            checked={!!settings.livechat_online}
+                            onChange={(e) =>
+                              setSettings({ ...settings, livechat_online: e.target.checked })
+                            }
+                          />
+                          {settings.livechat_online ? 'Live chat is open' : 'Live chat is offline'}
+                        </label>
+                      </div>
+                    </div>
+
+                    <div className="admin-actions">
+                      <button className="btn btn-primary btn-sm" disabled={aiBusy}>
+                        {aiBusy ? <span className="spinner" /> : 'Save AI settings'}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-glass btn-sm"
+                        onClick={testLiveEmail}
+                        disabled={aiBusy}
+                      >
+                        Send test live-chat email
+                      </button>
+                      {settings.has_gemini && (
+                        <button
+                          type="button"
+                          className="btn btn-glass btn-sm"
+                          onClick={clearAiKey}
+                          disabled={aiBusy}
+                        >
+                          Remove key
+                        </button>
+                      )}
+                    </div>
+                  </form>
+
+                  <div className="form-section" style={{ marginTop: 34 }}>
+                    <span>Test the bot</span>
+                  </div>
+
+                  <div style={{ maxWidth: 680 }}>
+                    <div className="form-group">
+                      <label>Ask a question</label>
+                      <div className="test-bot-row">
+                        <input
+                          value={testQ}
+                          onChange={(e) => setTestQ(e.target.value)}
+                          placeholder="ලියාපදිංචි වෙන්නේ කොහොමද?"
+                        />
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          onClick={testBot}
+                          disabled={aiBusy}
+                        >
+                          Ask
+                        </button>
+                      </div>
+                    </div>
+                    {testA && <div className="bot-answer">{testA}</div>}
+                  </div>
                 </div>
               )}
             </>

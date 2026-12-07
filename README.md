@@ -103,6 +103,33 @@ git push -u origin main
 
 ---
 
+## AI chat bot + live chat
+
+The floating chat button on every page is a two-mode support window: an **AI assistant** (Google Gemini) and a **human live chat**.
+
+### One-time setup
+
+1. **Database** — run `supabase/livechat.sql` in the Supabase SQL editor. It adds the AI/live-chat columns to `site_settings` and creates the `chat_sessions` + `chat_messages` tables.
+2. **Gemini key** — open <https://aistudio.google.com/apikey>, click *Create API key*, then paste it in **Admin → AI & Bot → Gemini API key** and press **Save AI settings**.
+3. **Email** — the live-chat notification email goes out through the SMTP settings in **Admin → Email**. Set the address that should receive new chats in **Admin → AI & Bot → Live chat notification email** (defaults to the notification email). Use *Send test live-chat email* to confirm.
+
+### What the bot does
+
+- Reads the visitor's question first, then answers from a built-in CeylonTraders fact sheet (platforms, registration, ID approval, groups, contacts) plus any **extra instructions** you add in the admin panel.
+- **Replies in the language of the question** — Sinhala in, Sinhala out; English in, English out (Singlish is answered in English).
+- Never invents prices or promises profits, never asks for passwords, and reminds people that trading carries risk.
+- If the question is not covered, it offers WhatsApp/Telegram instead of guessing.
+- With no API key saved it still works: a built-in answer engine covers the most common questions so the widget is never dead.
+
+### Live chat hand-off
+
+1. The visitor asks for a human (or taps **Live chat**) → the widget asks for **name, email and reason**.
+2. Sending the form creates a session, emails the notification inbox and opens the chat window with the header switched to *Live support*.
+3. The visitor writes in the same window; an admin answers from **Admin → Live Chats**.
+4. When the admin presses **Close chat**, the visitor's window shows *This chat has been closed* and the input is disabled — they can no longer write in that session. A **Chat with the assistant** button takes them straight back to the AI, so they are never stranded.
+
+Sessions are protected by a per-chat token stored in the browser, so one visitor cannot read another visitor's conversation.
+
 ## Project structure
 
 ```

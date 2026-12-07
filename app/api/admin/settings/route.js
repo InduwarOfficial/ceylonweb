@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '../../../../lib/supabase';
 import { getAdminSession } from '../../../../lib/auth';
-import { sendTestEmail } from '../../../../lib/mailer';
+import { sendTestEmail, sendLiveChatNotification } from '../../../../lib/mailer';
+import { askGemini, buildSystemPrompt, AI_DEFAULT_MODEL } from '../../../../lib/ai';
 
 function unauthorized() {
   return NextResponse.json({ error: 'Admin login required.' }, { status: 401 });
@@ -16,6 +17,15 @@ function shape(data) {
     smtp_from: data.smtp_from || '',
     smtp_secure: !!data.smtp_secure,
     has_pass: !!data.smtp_pass,
+    // AI + live chat
+    has_gemini: !!data.gemini_api_key,
+    gemini_model: data.gemini_model || AI_DEFAULT_MODEL,
+    bot_name: data.bot_name || 'CeylonTraders Assistant',
+    bot_avatar: data.bot_avatar || '',
+    bot_greeting: data.bot_greeting || '',
+    bot_instructions: data.bot_instructions || '',
+    livechat_email: data.livechat_email || '',
+    livechat_online: data.livechat_online !== false,
   };
 }
 
@@ -43,6 +53,56 @@ export async function POST(request) {
     }
   }
 
+  if (body.action === 'test-bot') {
+    try {
+      const { data } = await supabase
+        .from('site_settings')
+        .select('gemini_api_key, gemini_model, bot_name, bot_instructions')
+        .eq('id', 1)
+        .single();
+
+      if (!data?.gemini_api_key) {
+        return NextResponse.json(
+          { error: 'Save a Gemini API key first, then test the bot.' },
+          { status: 400 }
+        );
+      }
+
+      const question = String(body.message || 'How do I register on CeylonTraders?');
+      const reply = await askGemini({
+        apiKey: data.gemini_api_key,
+        model: data.gemini_model || AI_DEFAULT_MODEL,
+        systemPrompt: buildSystemPrompt({
+          botName: data.bot_name,
+          extraInstructions: data.bot_instructions,
+          userText: question,
+        }),
+        history: [],
+        message: question,
+      });
+      return NextResponse.json({ success: true, reply: reply.replace(/\[\[LIVE_CHAT\]\]/g, '').trim() });
+    } catch (err) {
+      return NextResponse.json({ error: err.message }, { status: 500 });
+    }
+  }
+
+  if (body.action === 'test-livechat-email') {
+    try {
+      const mail = await sendLiveChatNotification({
+        name: 'Test Visitor',
+        email: body.to || 'visitor@example.com',
+        reason: 'This is a test of the live chat notification email.',
+        sessionId: 'test-session',
+      });
+      if (!mail.sent) {
+        return NextResponse.json({ error: mail.reason || 'Email was not sent.' }, { status: 500 });
+      }
+      return NextResponse.json({ success: true, message: `Test sent to ${mail.to}.` });
+    } catch (err) {
+      return NextResponse.json({ error: err.message }, { status: 500 });
+    }
+  }
+
   const { admin_email, smtp_host, smtp_port, smtp_user, smtp_pass, smtp_from, smtp_secure } = body;
 
   const updateData = {
@@ -58,6 +118,24 @@ export async function POST(request) {
   if (smtp_pass && String(smtp_pass).trim()) {
     updateData.smtp_pass = String(smtp_pass).trim();
   }
+
+  // ---- AI + live chat settings ----
+  if (body.bot_name !== undefined) updateData.bot_name = String(body.bot_name || '').trim();
+  if (body.bot_avatar !== undefined) updateData.bot_avatar = String(body.bot_avatar || '').trim();
+  if (body.bot_greeting !== undefined)
+    updateData.bot_greeting = String(body.bot_greeting || '').trim();
+  if (body.bot_instructions !== undefined)
+    updateData.bot_instructions = String(body.bot_instructions || '').trim();
+  if (body.gemini_model !== undefined) updateData.gemini_model = String(body.gemini_model || '').trim();
+  if (body.livechat_email !== undefined)
+    updateData.livechat_email = String(body.livechat_email || '').trim();
+  if (body.livechat_online !== undefined) updateData.livechat_online = !!body.livechat_online;
+
+  // A blank key means "keep the current one"
+  if (body.gemini_api_key && String(body.gemini_api_key).trim()) {
+    updateData.gemini_api_key = String(body.gemini_api_key).trim();
+  }
+  if (body.clear_gemini) updateData.gemini_api_key = '';
 
   const { data, error } = await supabase
     .from('site_settings')
