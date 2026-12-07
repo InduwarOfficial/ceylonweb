@@ -2,20 +2,33 @@ import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '../../../lib/supabase';
 import { getMemberSession } from '../../../lib/auth';
 
-// GET — public read. Anyone can view feedback.
+// GET — public read. Only feedback the admin has published is shown;
+// rows from before moderation existed (status null) stay visible too.
 export async function GET() {
-  try {
-    const supabase = getSupabaseAdmin();
-    const { data, error } = await supabase
+  const supabase = getSupabaseAdmin();
+
+  const withStatus = await supabase
+    .from('feedbacks')
+    .select('id, name, rating, message, created_at, status')
+    .order('created_at', { ascending: false })
+    .limit(40);
+
+  if (withStatus.error) {
+    // column not created yet — show everything, as before
+    const plain = await supabase
       .from('feedbacks')
       .select('id, name, rating, message, created_at')
       .order('created_at', { ascending: false })
       .limit(12);
-    if (error) throw error;
-    return NextResponse.json({ feedbacks: data });
-  } catch {
-    return NextResponse.json({ feedbacks: [] });
+    return NextResponse.json({ feedbacks: plain.data || [] });
   }
+
+  const feedbacks = (withStatus.data || [])
+    .filter((f) => f.status === 'published' || f.status == null)
+    .slice(0, 12)
+    .map(({ status, ...rest }) => rest);
+
+  return NextResponse.json({ feedbacks });
 }
 
 // POST — restricted to signed-in existing members.
@@ -65,16 +78,45 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Please write a short message.' }, { status: 400 });
     }
 
+    // Should new feedback wait for the admin? (default: yes)
+    let review = true;
+    try {
+      const { data: settings } = await supabase
+        .from('site_settings')
+        .select('feedback_review')
+        .eq('id', 1)
+        .single();
+      if (settings && typeof settings.feedback_review === 'boolean') review = settings.feedback_review;
+    } catch {
+      /* keep the safe default */
+    }
+
     // Name and email come from the signed-in account, never from the browser.
-    const { error } = await supabase.from('feedbacks').insert({
+    const row = {
       name: member.name,
       email: member.email,
       rating: Math.min(5, Math.max(1, parseInt(rating || '5', 10))),
       message: String(message).trim(),
-    });
+    };
+
+    let { error } = await supabase
+      .from('feedbacks')
+      .insert({ ...row, status: review ? 'pending' : 'published' });
+
+    // no status column yet — save it as a plain row
+    if (error && /status/i.test(error.message || '')) {
+      const retry = await supabase.from('feedbacks').insert(row);
+      error = retry.error;
+    }
     if (error) throw error;
 
-    return NextResponse.json({ success: true, message: 'Thank you — your feedback was received.' });
+    return NextResponse.json({
+      success: true,
+      pending: review,
+      message: review
+        ? 'Thank you — your feedback was sent to the admin and will appear once it is published.'
+        : 'Thank you — your feedback is live on the site.',
+    });
   } catch (err) {
     console.error('Feedback error:', err);
     return NextResponse.json({ error: 'Could not send your feedback.' }, { status: 500 });

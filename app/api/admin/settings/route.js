@@ -38,6 +38,8 @@ function shape(data) {
     // "review new analyses first" — off by default, so members share instantly
     analysis_review:
       typeof data.analysis_review === 'boolean' ? data.analysis_review : false,
+    // new feedback waits for the admin unless this is switched off
+    feedback_review: typeof data.feedback_review === 'boolean' ? data.feedback_review : true,
     analysis_auto_approve: data.analysis_auto_approve === true,
     analysis_image_days: data.analysis_image_days ?? 7,
   };
@@ -199,6 +201,7 @@ export async function POST(request) {
     updateData.analysis_review = !!body.analysis_review;
     updateData.analysis_auto_approve = !body.analysis_review;
   }
+  if (body.feedback_review !== undefined) updateData.feedback_review = !!body.feedback_review;
   if (body.analysis_image_days !== undefined) {
     updateData.analysis_image_days = Math.min(
       30,
@@ -215,6 +218,18 @@ export async function POST(request) {
 
   // A database that has not run the newest SQL has no analysis_review column —
   // drop it and save the rest instead of failing the whole form.
+  if (error && /feedback_review/i.test(error.message || '')) {
+    delete updateData.feedback_review;
+    const retry = await supabase
+      .from('site_settings')
+      .update(updateData)
+      .eq('id', 1)
+      .select('*')
+      .single();
+    data = retry.data;
+    error = retry.error;
+  }
+
   if (error && /analysis_review/i.test(error.message || '')) {
     delete updateData.analysis_review;
     const retry = await supabase

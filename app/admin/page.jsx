@@ -38,6 +38,7 @@ const EMPTY_SETTINGS = {
   analysis_review: false,
   analysis_auto_approve: true,
   analysis_image_days: 7,
+  feedback_review: true,
 };
 
 const BOT_AVATARS = [
@@ -76,6 +77,10 @@ export default function AdminPage() {
   const [modelChecks, setModelChecks] = useState(null);
   const [checkingModels, setCheckingModels] = useState(false);
 
+  // Feedback moderation
+  const [fbEdit, setFbEdit] = useState({});   // id -> { name, message, rating }
+  const [fbBusy, setFbBusy] = useState('');
+
   // Analysis
   const [analysis, setAnalysis] = useState([]);
   const [anBusy, setAnBusy] = useState(false);
@@ -95,7 +100,7 @@ export default function AdminPage() {
         fetch('/api/admin/ids'),
         fetch('/api/admin/approve'),
         fetch('/api/admin/settings'),
-        fetch('/api/feedback'),
+        fetch('/api/admin/feedback'),
         fetch('/api/contact'),
         fetch('/api/admin/health'),
       ]);
@@ -143,6 +148,127 @@ export default function AdminPage() {
       setMsg('');
       setError('');
     }, 4500);
+  }
+
+  async function loadFeedbacks() {
+    try {
+      const res = await fetch('/api/admin/feedback');
+      const data = await res.json();
+      if (res.ok) setFeedbacks(data.feedbacks || []);
+    } catch {
+      /* keep what we have */
+    }
+  }
+
+  function startFbEdit(f) {
+    setFbEdit({ ...fbEdit, [f.id]: { name: f.name, message: f.message, rating: f.rating } });
+  }
+
+  function cancelFbEdit(id) {
+    const next = { ...fbEdit };
+    delete next[id];
+    setFbEdit(next);
+  }
+
+  async function feedbackAction(id, action, extra = {}) {
+    setFbBusy(`${id}:${action}`);
+    try {
+      const res = await fetch('/api/admin/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, action, ...extra }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not complete that.');
+      if (action === 'update') cancelFbEdit(id);
+      await loadFeedbacks();
+      flash(
+        action === 'delete'
+          ? 'Feedback deleted.'
+          : action === 'publish'
+          ? 'Feedback published on the site.'
+          : action === 'unpublish'
+          ? 'Feedback hidden from the site.'
+          : action === 'reject'
+          ? 'Feedback rejected.'
+          : 'Feedback saved.'
+      );
+    } catch (err) {
+      flash(null, err.message);
+    } finally {
+      setFbBusy('');
+    }
+  }
+
+  // Upload your own bot image: it is squared off and compressed in the browser
+  // so the widget stays fast (a few dozen KB, stored with the settings).
+  async function uploadBotImage(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      flash(null, 'Please choose a PNG or JPG image.');
+      return;
+    }
+    try {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error('Could not read that image.'));
+        reader.readAsDataURL(file);
+      });
+
+      const img = await new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error('That file is not a readable image.'));
+        image.src = dataUrl;
+      });
+
+      const SIZE = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = SIZE;
+      canvas.height = SIZE;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, SIZE, SIZE);
+      const side = Math.min(img.width, img.height);
+      ctx.drawImage(
+        img,
+        (img.width - side) / 2,
+        (img.height - side) / 2,
+        side,
+        side,
+        0,
+        0,
+        SIZE,
+        SIZE
+      );
+
+      let out = canvas.toDataURL('image/jpeg', 0.86);
+      if (out.length > 220000) out = canvas.toDataURL('image/jpeg', 0.7);
+      setSettings({ ...settings, bot_avatar: out });
+      flash('Image ready — press “Save AI settings” to use it.');
+      e.target.value = '';
+    } catch (err) {
+      flash(null, err.message);
+    }
+  }
+
+  async function saveFeedbackReview(value) {
+    setSettings({ ...settings, feedback_review: value });
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...settings, feedback_review: value, smtp_pass: smtpPass }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not save.');
+      setSettings(data.settings);
+      flash(value ? 'New feedback will wait for your approval.' : 'New feedback is published instantly.');
+    } catch (err) {
+      flash(null, err.message);
+    }
   }
 
   async function logout() {
@@ -1202,41 +1328,202 @@ export default function AdminPage() {
               {tab === 'feedbacks' && (
                 <div className="admin-panel">
                   <h2>Feedback</h2>
-                  <p className="panel-sub">Feedback submitted by members from the homepage.</p>
+                  <p className="panel-sub">
+                    Feedback written by existing members. Nothing appears on the homepage until you
+                    publish it — you can rewrite a message first if it needs tidying.
+                  </p>
 
-                  {feedbacks.length === 0 ? (
-                    <div className="empty-state">
-                      <div className="big">★</div>
-                      No feedback yet.
-                    </div>
-                  ) : (
-                    <div className="table-wrap">
-                      <table>
-                        <thead>
-                          <tr>
-                            <th>Name</th>
-                            <th>Rating</th>
-                            <th>Message</th>
-                            <th>Date</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {feedbacks.map((f) => (
-                            <tr key={f.id}>
-                              <td>
+                  <label className="switch-row" style={{ marginBottom: 22 }}>
+                    <input
+                      type="checkbox"
+                      checked={!!settings.feedback_review}
+                      onChange={(e) => saveFeedbackReview(e.target.checked)}
+                    />
+                    Review feedback before it appears on the site
+                    <em className="switch-hint">
+                      Off = a member&rsquo;s feedback goes live the moment they send it
+                    </em>
+                  </label>
+
+                  {(() => {
+                    const waiting = feedbacks.filter(
+                      (f) => f.status === 'pending'
+                    );
+                    const published = feedbacks.filter((f) => f.status !== 'pending');
+
+                    const row = (f) => {
+                      const editing = fbEdit[f.id];
+                      const busy = (a) => fbBusy === `${f.id}:${a}`;
+                      return (
+                        <div key={f.id} className={`fb-admin-card is-${f.status}`}>
+                          <div className="fb-admin-top">
+                            <div>
+                              {editing ? (
+                                <input
+                                  className="fb-admin-input"
+                                  value={editing.name}
+                                  onChange={(e) =>
+                                    setFbEdit({
+                                      ...fbEdit,
+                                      [f.id]: { ...editing, name: e.target.value },
+                                    })
+                                  }
+                                  placeholder="Name"
+                                />
+                              ) : (
                                 <b>{f.name}</b>
-                              </td>
-                              <td style={{ whiteSpace: 'nowrap' }}>{'★'.repeat(f.rating)}</td>
-                              <td style={{ minWidth: 260 }}>{f.message}</td>
-                              <td style={{ whiteSpace: 'nowrap', color: 'var(--ink-4)' }}>
+                              )}
+                              <span className="fb-admin-meta">
+                                {f.email || 'member'} ·{' '}
                                 {new Date(f.created_at).toLocaleDateString()}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
+                              </span>
+                            </div>
+
+                            <div className="fb-admin-badges">
+                              {editing ? (
+                                <select
+                                  className="fb-admin-select"
+                                  value={editing.rating}
+                                  onChange={(e) =>
+                                    setFbEdit({
+                                      ...fbEdit,
+                                      [f.id]: { ...editing, rating: Number(e.target.value) },
+                                    })
+                                  }
+                                >
+                                  {[5, 4, 3, 2, 1].map((n) => (
+                                    <option key={n} value={n}>
+                                      {'★'.repeat(n)}
+                                    </option>
+                                  ))}
+                                </select>
+                              ) : (
+                                <span className="fb-admin-stars">{'★'.repeat(f.rating)}</span>
+                              )}
+                              <span className={`fb-status is-${f.status}`}>
+                                {f.status === 'pending'
+                                  ? 'Waiting'
+                                  : f.status === 'rejected'
+                                  ? 'Rejected'
+                                  : 'On site'}
+                              </span>
+                            </div>
+                          </div>
+
+                          {editing ? (
+                            <textarea
+                              className="fb-admin-textarea"
+                              rows={3}
+                              value={editing.message}
+                              onChange={(e) =>
+                                setFbEdit({
+                                  ...fbEdit,
+                                  [f.id]: { ...editing, message: e.target.value },
+                                })
+                              }
+                            />
+                          ) : (
+                            <p className="fb-admin-text">{f.message}</p>
+                          )}
+
+                          <div className="fb-admin-actions">
+                            {editing ? (
+                              <>
+                                <button
+                                  className="btn btn-primary btn-sm"
+                                  disabled={!!fbBusy}
+                                  onClick={() =>
+                                    feedbackAction(f.id, 'update', {
+                                      name: editing.name,
+                                      message: editing.message,
+                                      rating: editing.rating,
+                                      publish: f.status !== 'published',
+                                    })
+                                  }
+                                >
+                                  {busy('update') ? <span className="spinner" /> : 'Save & publish'}
+                                </button>
+                                <button
+                                  className="btn btn-glass btn-sm"
+                                  disabled={!!fbBusy}
+                                  onClick={() => cancelFbEdit(f.id)}
+                                >
+                                  Cancel
+                                </button>
+                              </>
+                            ) : (
+                              <>
+                                <button
+                                  className="btn btn-glass btn-sm"
+                                  disabled={!!fbBusy}
+                                  onClick={() => startFbEdit(f)}
+                                >
+                                  Edit
+                                </button>
+                                {f.status === 'pending' ? (
+                                  <button
+                                    className="btn btn-primary btn-sm"
+                                    disabled={!!fbBusy}
+                                    onClick={() => feedbackAction(f.id, 'publish')}
+                                  >
+                                    {busy('publish') ? <span className="spinner" /> : 'Publish'}
+                                  </button>
+                                ) : (
+                                  <button
+                                    className="btn btn-glass btn-sm"
+                                    disabled={!!fbBusy}
+                                    onClick={() => feedbackAction(f.id, 'unpublish')}
+                                  >
+                                    {busy('unpublish') ? <span className="spinner" /> : 'Hide'}
+                                  </button>
+                                )}
+                                <button
+                                  className="btn btn-danger btn-sm"
+                                  disabled={!!fbBusy}
+                                  onClick={() => {
+                                    if (window.confirm('Delete this feedback for good?'))
+                                      feedbackAction(f.id, 'delete');
+                                  }}
+                                >
+                                  {busy('delete') ? <span className="spinner" /> : 'Delete'}
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    };
+
+                    return (
+                      <>
+                        <div className="form-section" style={{ marginTop: 10 }}>
+                          <span>Waiting for you ({waiting.length})</span>
+                        </div>
+
+                        {waiting.length === 0 ? (
+                          <div className="empty-state">
+                            <div className="big">★</div>
+                            Nothing waiting — every feedback is published.
+                          </div>
+                        ) : (
+                          <div className="fb-admin-list">{waiting.map(row)}</div>
+                        )}
+
+                        <div className="form-section" style={{ marginTop: 28 }}>
+                          <span>On the site ({published.length})</span>
+                        </div>
+
+                        {published.length === 0 ? (
+                          <div className="empty-state">
+                            <div className="big">★</div>
+                            No published feedback yet.
+                          </div>
+                        ) : (
+                          <div className="fb-admin-list">{published.map(row)}</div>
+                        )}
+                      </>
+                    );
+                  })()}
                 </div>
               )}
 
@@ -1661,13 +1948,38 @@ export default function AdminPage() {
                             {a.value ? <img src={a.value} alt={a.label} /> : <span>CT</span>}
                           </button>
                         ))}
-                        <input
-                          value={settings.bot_avatar}
-                          onChange={(e) => setSettings({ ...settings, bot_avatar: e.target.value })}
-                          placeholder="…or paste an image URL"
-                          style={{ flex: 1, minWidth: 180 }}
-                        />
+                        <label className="bot-upload" htmlFor="bot-image-file">
+                          Upload image
+                          <input
+                            id="bot-image-file"
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp"
+                            onChange={uploadBotImage}
+                          />
+                        </label>
+
+                        {settings.bot_avatar && settings.bot_avatar.startsWith('data:') && (
+                          <button
+                            type="button"
+                            className="bot-avatar-opt is-on"
+                            title="Your uploaded image"
+                            onClick={() => {}}
+                          >
+                            <img src={settings.bot_avatar} alt="Uploaded bot" />
+                          </button>
+                        )}
                       </div>
+
+                      <input
+                        value={settings.bot_avatar}
+                        onChange={(e) => setSettings({ ...settings, bot_avatar: e.target.value })}
+                        placeholder="…or paste an image URL"
+                        style={{ width: '100%', marginTop: 10 }}
+                      />
+                      <p className="field-hint">
+                        Upload a square picture (your logo or a character). It is resized to 256×256
+                        and stored with your settings — nothing is sent to a third party.
+                      </p>
                     </div>
 
                     <div className="form-group">

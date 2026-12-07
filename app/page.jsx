@@ -80,26 +80,6 @@ const FEATURES = [
   },
 ];
 
-const STATIC_FEEDBACKS = [
-  {
-    name: 'Kasun P.',
-    rating: 5,
-    message:
-      'Joining CeylonTraders completely changed how I trade. The signals are accurate and the timing is clear.',
-  },
-  {
-    name: 'Nimal S.',
-    rating: 5,
-    message:
-      'The support team is genuinely excellent. They answer at any hour and explain the reasoning, not just the trade.',
-  },
-  {
-    name: 'Sanduni K.',
-    rating: 5,
-    message:
-      'I started as a complete beginner. Everything was explained from the ground up. Highly recommended.',
-  },
-];
 
 const FAQS = [
   {
@@ -128,7 +108,7 @@ export default function HomePage() {
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState('register');
   const [member, setMember] = useState(null);
-  const [feedbacks, setFeedbacks] = useState(STATIC_FEEDBACKS);
+  const [feedbacks, setFeedbacks] = useState([]);
   const [fbForm, setFbForm] = useState({ rating: 5, message: '' });
   const [fbMsg, setFbMsg] = useState('');
   const [fbError, setFbError] = useState('');
@@ -411,6 +391,18 @@ export default function HomePage() {
               </p>
             </div>
           </Reveal>
+
+          {feedbacks.length === 0 && (
+            <Reveal>
+              <div className="fb-empty">
+                <b>No feedback published yet.</b>
+                <p>
+                  Reviews appear here once an admin publishes them. Existing members can leave
+                  feedback from their dashboard.
+                </p>
+              </div>
+            </Reveal>
+          )}
 
           <div className="fb-grid">
             {feedbacks.slice(0, 6).map((f, i) => (

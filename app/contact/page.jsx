@@ -6,7 +6,14 @@ import AuthModal from '../../components/AuthModal';
 import LiveChat from '../../components/LiveChat';
 import Reveal from '../../components/Reveal';
 import SectionBar from '../../components/SectionBar';
-import { SocialRow, SOCIALS } from '../../components/SocialIcons';
+import {
+  SocialRow,
+  SOCIALS,
+  TelegramIcon,
+  WhatsAppIcon,
+  MailIcon,
+  ShareIcon,
+} from '../../components/SocialIcons';
 
 export default function ContactPage() {
   const [authOpen, setAuthOpen] = useState(false);
@@ -69,7 +76,9 @@ export default function ContactPage() {
             <Reveal>
               <div>
                 <div className="contact-info-card">
-                  <div className="ci-icon">✈</div>
+                  <div className="ci-icon is-telegram">
+                    <TelegramIcon />
+                  </div>
                   <div>
                     <b>Telegram</b>
                     <a href={SOCIALS.telegram} target="_blank" rel="noreferrer">
@@ -79,7 +88,9 @@ export default function ContactPage() {
                 </div>
 
                 <div className="contact-info-card">
-                  <div className="ci-icon">✆</div>
+                  <div className="ci-icon is-whatsapp">
+                    <WhatsAppIcon />
+                  </div>
                   <div>
                     <b>WhatsApp</b>
                     <a href={SOCIALS.whatsapp1} target="_blank" rel="noreferrer">
@@ -92,7 +103,9 @@ export default function ContactPage() {
                 </div>
 
                 <div className="contact-info-card">
-                  <div className="ci-icon">✉</div>
+                  <div className="ci-icon is-mail">
+                    <MailIcon />
+                  </div>
                   <div>
                     <b>Email</b>
                     <a href={SOCIALS.email}>ceylontraders379@gmail.com</a>
@@ -100,7 +113,9 @@ export default function ContactPage() {
                 </div>
 
                 <div className="contact-info-card">
-                  <div className="ci-icon">◎</div>
+                  <div className="ci-icon is-social">
+                    <ShareIcon />
+                  </div>
                   <div>
                     <b>Social</b>
                     <div style={{ marginTop: 6 }}>

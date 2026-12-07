@@ -775,6 +775,11 @@ p {
   width: 17px;
   height: 17px;
   fill: currentColor;
+  display: block;
+}
+
+.social-btn svg [stroke] {
+  stroke: currentColor;
 }
 
 .social-btn:hover {
@@ -1310,9 +1315,43 @@ p {
   border-radius: 12px;
   background: var(--bg-grey);
   border: 1px solid var(--line-soft);
-  font-size: 17px;
   flex-shrink: 0;
-  filter: grayscale(1);
+  color: var(--ink);
+  transition: background 0.3s var(--ease-apple), color 0.3s var(--ease-apple),
+    border-color 0.3s var(--ease-apple);
+}
+
+.ci-icon svg {
+  width: 19px;
+  height: 19px;
+  fill: currentColor;
+  display: block;
+}
+
+.ci-icon svg [stroke] {
+  stroke: currentColor;
+}
+
+.contact-info-card:hover .ci-icon {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+
+/* the contact card social row sits a little tighter than the footer one */
+.contact-info-card .social-row {
+  gap: 8px;
+}
+
+.contact-info-card .social-btn {
+  width: 36px;
+  height: 36px;
+  background: #fff;
+}
+
+.contact-info-card .social-btn svg {
+  width: 16px;
+  height: 16px;
 }
 
 .contact-info-card b {
@@ -6890,4 +6929,193 @@ code {
     margin-left: 16px;
     padding-left: 10px;
   }
+}
+
+/* ============================================================
+   Admin · feedback desk + bot image upload
+   ============================================================ */
+
+.fb-admin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fb-admin-card {
+  border: 1px solid var(--line-soft);
+  border-radius: 16px;
+  background: #fff;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color 0.3s var(--ease-apple), box-shadow 0.3s var(--ease-apple);
+}
+
+.fb-admin-card:hover {
+  border-color: var(--line);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.05);
+}
+
+.fb-admin-card.is-pending {
+  border-color: #ffdca8;
+  background: #fffdf7;
+}
+
+.fb-admin-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.fb-admin-top b {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.fb-admin-meta {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--ink-4);
+}
+
+.fb-admin-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fb-admin-stars {
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: var(--ink);
+}
+
+.fb-status {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: 1px solid var(--line);
+  color: var(--ink-3);
+  background: #fff;
+}
+
+.fb-status.is-published {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+
+.fb-status.is-pending {
+  border-color: #ffdca8;
+  background: #fff6e5;
+  color: #8a5a00;
+}
+
+.fb-status.is-rejected {
+  border-color: #ffc9c9;
+  background: #fff6f6;
+  color: #b3261e;
+}
+
+.fb-admin-text {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-2);
+  white-space: pre-wrap;
+}
+
+.fb-admin-input,
+.fb-admin-textarea,
+.fb-admin-select {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 13px;
+  background: #fff;
+}
+
+.fb-admin-textarea {
+  resize: vertical;
+  line-height: 1.55;
+}
+
+.fb-admin-input:focus,
+.fb-admin-textarea:focus,
+.fb-admin-select:focus {
+  outline: none;
+  border-color: var(--ink);
+}
+
+.fb-admin-select {
+  width: auto;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+.fb-admin-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* bot image upload */
+.bot-upload {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 46px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 1px dashed var(--line);
+  background: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: border-color 0.25s var(--ease-apple), color 0.25s var(--ease-apple);
+}
+
+.bot-upload:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.bot-upload input {
+  display: none;
+}
+
+/* feedback empty state */
+.fb-empty {
+  border: 1px dashed var(--line);
+  border-radius: 20px;
+  background: #fff;
+  padding: 34px 26px;
+  text-align: center;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.fb-empty b {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.fb-empty p {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--ink-3);
 }

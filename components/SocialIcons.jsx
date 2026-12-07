@@ -53,6 +53,16 @@ export function MailIcon() {
   );
 }
 
+export function ShareIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M14.5 3.5h6v6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M20.2 3.8 11 13" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M19.5 14.5v4.2a1.8 1.8 0 0 1-1.8 1.8H5.3a1.8 1.8 0 0 1-1.8-1.8V6.3a1.8 1.8 0 0 1 1.8-1.8h4.2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 const ITEMS = [
   { key: 'whatsapp1', label: 'WhatsApp', href: SOCIALS.whatsapp1, Icon: WhatsAppIcon, external: true },
   { key: 'telegram', label: 'Telegram', href: SOCIALS.telegram, Icon: TelegramIcon, external: true },

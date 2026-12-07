@@ -143,6 +143,15 @@ Google retires and overloads Gemini models regularly (you may see “This model 
 
 Sessions are protected by a per-chat token stored in the browser, so one visitor cannot read another visitor's conversation.
 
+## Feedback
+
+- **Moderated** — an existing member's feedback goes to **Admin → Feedback → Waiting for you** first. Nothing appears on the homepage until you publish it.
+- **Edit before publishing** — press **Edit** on any card to rewrite the text, the name or the star rating, then **Save & publish**.
+- **Delete / hide** — every card has **Delete** (removes it for good) and **Hide** (takes a published review off the site again).
+- **Instant mode** — the switch *“Review feedback before it appears on the site”* can be turned off if you ever want reviews to publish themselves.
+- The demo reviews that shipped with the site are gone; the homepage now shows only real, published feedback (or a tidy empty state).
+- SQL: `supabase/feedback-moderation.sql`.
+
 ## Analyze Discussion
 
 - **Posting** — existing members only. A post goes live for the other members the moment it is published (Admin → Analysis has a “Review new analyses before members see them” switch if you want to hold posts back).
