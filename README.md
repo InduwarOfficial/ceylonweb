@@ -118,10 +118,13 @@ The floating chat button on every page is a two-mode support window: an **AI ass
 Google retires and overloads Gemini models regularly (you may see “This model is currently experiencing high demand”). The bot is built to never show that to a visitor:
 
 - **Thinking budget off** — Gemini 3.x otherwise spends the reply budget “thinking” and returns an empty message.
-- **Hedged requests** — if the preferred model has not answered in 2.5 s the next one starts in parallel; first answer wins.
+- **Hedged requests** — if the preferred model has not answered in 3.5 s the next one starts in parallel (two at a time); first answer wins.
 - **Model cooldown** — a model that 503s, times out or is retired is skipped for 4 minutes.
+- **Quota aware** — Google's free tier allows roughly **20 messages per model per day**. A 429 is read together with Google's own “retry in 2h 44m” hint, and that model is rested until the reset instead of being hammered. The remaining models keep answering, and questions are spread across them, so the free budget is several times larger than a single model.
+- **Reply cache** — a repeated, self-contained question is answered from memory: no API request, no quota, instant reply.
 - **Auto-heal** — when a fallback model answers, that name is written back to your settings, so the panel always shows the model that really works.
-- **Model health** — Admin → AI & Bot → **Check models** pings every candidate with your saved key and lets you switch to a healthy one with one click (default: `gemini-3.6-flash`).
+- **Model health** — Admin → AI & Bot → **Check models** pings every candidate with your saved key, labels each one *ok / quota / congested / key* and lets you switch to a healthy one with one click (default: `gemini-3.6-flash`).
+- **Honest messages** — a used-up quota or a congested model no longer shows “the key was rejected”. Only a genuine key problem does, and the widget then points the visitor to Live chat.
 
 ### What the bot does
 
