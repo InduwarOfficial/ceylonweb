@@ -28,6 +28,11 @@ export async function POST(request) {
       return adminRes;
     }
 
+    // Right email, wrong password — say so instead of "no account found".
+    if (String(email).toLowerCase().trim() === adminEmail) {
+      return NextResponse.json({ error: 'Incorrect password. Please try again.' }, { status: 401 });
+    }
+
     const supabase = getSupabaseAdmin();
     const { data: member, error: memberError } = await supabase
       .from('members')
