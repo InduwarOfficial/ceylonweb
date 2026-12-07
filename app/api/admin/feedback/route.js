@@ -28,11 +28,28 @@ export async function GET(request) {
     .limit(200);
 
   if (!withStatus.error) {
-    const feedbacks = (withStatus.data || []).map((f) => ({
+    const rows = (withStatus.data || []).map((f) => ({
       ...f,
       status: f.status || 'published',
     }));
-    return NextResponse.json({ feedbacks });
+
+    // fill in the member's current photo where the row has none
+    const emails = [...new Set(rows.map((r) => r.email).filter(Boolean))];
+    if (emails.length) {
+      const { data: people } = await supabase
+        .from('members')
+        .select('email, avatar')
+        .in('email', emails);
+      const byEmail = {};
+      (people || []).forEach((m) => {
+        if (m.avatar) byEmail[m.email] = m.avatar;
+      });
+      rows.forEach((r) => {
+        if (!r.avatar && byEmail[r.email]) r.avatar = byEmail[r.email];
+      });
+    }
+
+    return NextResponse.json({ feedbacks: rows });
   }
 
   // older database without the status column — everything counts as published

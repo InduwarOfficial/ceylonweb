@@ -7,26 +7,49 @@ import { getMemberSession } from '../../../lib/auth';
 export async function GET() {
   const supabase = getSupabaseAdmin();
 
-  const withStatus = await supabase
-    .from('feedbacks')
-    .select('id, name, rating, message, created_at, status, avatar')
-    .order('created_at', { ascending: false })
-    .limit(40);
-
-  if (withStatus.error) {
-    // column not created yet — show everything, as before
-    const plain = await supabase
+  // Newest first. Ask for the extras (status + photo) and fall back step by
+  // step so an older database still works.
+  let rows = [];
+  const attempts = [
+    'id, name, email, rating, message, created_at, status, avatar',
+    'id, name, email, rating, message, created_at, status',
+    'id, name, email, rating, message, created_at',
+  ];
+  for (const cols of attempts) {
+    const res = await supabase
       .from('feedbacks')
-      .select('id, name, rating, message, created_at')
+      .select(cols)
       .order('created_at', { ascending: false })
-      .limit(12);
-    return NextResponse.json({ feedbacks: plain.data || [] });
+      .limit(40);
+    if (!res.error) {
+      rows = res.data || [];
+      break;
+    }
+    rows = [];
   }
 
-  const feedbacks = (withStatus.data || [])
+  const visible = rows
     .filter((f) => f.status === 'published' || f.status == null)
-    .slice(0, 12)
-    .map(({ status, ...rest }) => rest);
+    .slice(0, 12);
+
+  // The picture lives on the member account — read it live so a card shows the
+  // current photo, and old feedback written before photos existed still shows one.
+  const emails = [...new Set(visible.map((r) => r.email).filter(Boolean))];
+  const byEmail = {};
+  if (emails.length) {
+    const { data: people } = await supabase
+      .from('members')
+      .select('email, avatar')
+      .in('email', emails);
+    (people || []).forEach((m) => {
+      if (m.avatar) byEmail[m.email] = m.avatar;
+    });
+  }
+
+  const feedbacks = visible.map(({ status, email, ...rest }) => ({
+    ...rest,
+    avatar: byEmail[email] || rest.avatar || '',
+  }));
 
   return NextResponse.json({ feedbacks });
 }
@@ -43,11 +66,23 @@ export async function POST(request) {
     }
 
     const supabase = getSupabaseAdmin();
-    const { data: member, error: memberError } = await supabase
+    const memberFields = 'id, name, email, member_type, is_enabled, avatar';
+    let { data: member, error: memberError } = await supabase
       .from('members')
-      .select('id, name, email, member_type, is_enabled')
+      .select(memberFields)
       .eq('id', session.memberId)
       .maybeSingle();
+
+    // `avatar` column not added yet — carry on without it
+    if (memberError) {
+      const retry = await supabase
+        .from('members')
+        .select('id, name, email, member_type, is_enabled')
+        .eq('id', session.memberId)
+        .maybeSingle();
+      member = retry.data;
+      memberError = retry.error;
+    }
 
     if (memberError || !member) {
       return NextResponse.json(
