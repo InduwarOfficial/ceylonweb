@@ -35,6 +35,9 @@ function shape(data) {
     livechat_online: data.livechat_online !== false,
     // Analysis
     analysis_enabled: data.analysis_enabled !== false,
+    // "review new analyses first" — off by default, so members share instantly
+    analysis_review:
+      typeof data.analysis_review === 'boolean' ? data.analysis_review : false,
     analysis_auto_approve: data.analysis_auto_approve === true,
     analysis_image_days: data.analysis_image_days ?? 7,
   };
@@ -190,6 +193,12 @@ export async function POST(request) {
   if (body.analysis_enabled !== undefined) updateData.analysis_enabled = !!body.analysis_enabled;
   if (body.analysis_auto_approve !== undefined)
     updateData.analysis_auto_approve = !!body.analysis_auto_approve;
+  // Keep both columns in step: analysis_review is the switch the panel shows,
+  // analysis_auto_approve is the older column some databases still use.
+  if (body.analysis_review !== undefined) {
+    updateData.analysis_review = !!body.analysis_review;
+    updateData.analysis_auto_approve = !body.analysis_review;
+  }
   if (body.analysis_image_days !== undefined) {
     updateData.analysis_image_days = Math.min(
       30,
@@ -197,12 +206,27 @@ export async function POST(request) {
     );
   }
 
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('site_settings')
     .update(updateData)
     .eq('id', 1)
     .select('*')
     .single();
+
+  // A database that has not run the newest SQL has no analysis_review column —
+  // drop it and save the rest instead of failing the whole form.
+  if (error && /analysis_review/i.test(error.message || '')) {
+    delete updateData.analysis_review;
+    const retry = await supabase
+      .from('site_settings')
+      .update(updateData)
+      .eq('id', 1)
+      .select('*')
+      .single();
+    data = retry.data;
+    error = retry.error;
+  }
+
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
   return NextResponse.json({ success: true, settings: shape(data) });

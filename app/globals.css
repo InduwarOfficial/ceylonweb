@@ -6600,3 +6600,13 @@ code {
   color: var(--ink, #1d1d1f);
   font-weight: 600;
 }
+
+/* switch hint (admin → settings rows) */
+.switch-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 11.5px;
+  font-style: normal;
+  line-height: 1.5;
+  color: var(--ink-3, #86868b);
+}

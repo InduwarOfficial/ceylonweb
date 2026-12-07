@@ -8,6 +8,7 @@
 -- 1) Settings ------------------------------------------------
 alter table public.site_settings add column if not exists analysis_enabled      boolean default true;
 alter table public.site_settings add column if not exists analysis_auto_approve boolean default false;
+alter table public.site_settings add column if not exists analysis_review boolean default false;
 alter table public.site_settings add column if not exists analysis_image_days   int     default 7;
 alter table public.site_settings add column if not exists analysis_enabled_roles text   default 'existing';
 

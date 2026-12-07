@@ -100,9 +100,10 @@ export async function POST(request) {
     const check = await requireExistingMember(request, supabase);
     if (check.error) return NextResponse.json(check, { status: check.status });
 
+    // select('*') so a database that has not run the newest SQL yet still works
     const { data: settings } = await supabase
       .from('site_settings')
-      .select('analysis_enabled, analysis_auto_approve, analysis_image_days')
+      .select('*')
       .eq('id', 1)
       .single();
 
@@ -141,7 +142,14 @@ export async function POST(request) {
 
     const days = Math.min(30, Math.max(1, parseInt(settings?.analysis_image_days || '7', 10)));
     const expires = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
-    const autoApprove = settings?.analysis_auto_approve === true;
+    // New analyses are shared with every other existing member immediately.
+    // The admin can turn on "review first" (analysis_review) to hold them back;
+    // without that column the default is the open, auto-shared behaviour.
+    const review =
+      settings && Object.prototype.hasOwnProperty.call(settings, 'analysis_review')
+        ? settings.analysis_review === true
+        : false;
+    const autoApprove = !review;
 
     const { error } = await supabase.from('analysis_posts').insert({
       member_id: check.member.id,
@@ -163,7 +171,7 @@ export async function POST(request) {
       success: true,
       approved: autoApprove,
       message: autoApprove
-        ? 'Published — your analysis is live for the other members.'
+        ? 'Published — every existing member can see it now.'
         : 'Submitted — an admin will review it and it will appear here once approved.',
     });
   } catch (err) {

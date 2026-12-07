@@ -10,15 +10,22 @@ const QUICK = [
   { label: 'Platforms you support', send: 'Which platforms do you support?' },
 ];
 
-function initials(name = '') {
-  return name
-    .replace(/[^A-Za-z\u0D80-\u0DFF ]/g, '')
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join('')
-    .toUpperCase() || 'CT';
+// A bundled avatar means the bot always has a face, even before an admin
+// uploads one — no more empty "CT" box in the chat.
+const BOT_AVATAR_FALLBACK = '/bots/bot-1.svg';
+const SUPPORT_AVATAR = '/bots/support.svg';
+
+function keepImg(src, fallback) {
+  return {
+    src: src || fallback,
+    alt: '',
+    loading: 'lazy',
+    onError: (e) => {
+      if (e.currentTarget.dataset.fell) return;
+      e.currentTarget.dataset.fell = '1';
+      e.currentTarget.src = fallback;
+    },
+  };
 }
 
 function timeLabel(iso) {
@@ -298,11 +305,7 @@ export default function LiveChat() {
           {/* ---------- header ---------- */}
           <header className="lc-head">
             <span className="lc-avatar">
-              {bot.avatar ? (
-                <img src={bot.avatar} alt="" />
-              ) : (
-                <b>{initials(bot.name)}</b>
-              )}
+              <img {...keepImg(isLive ? SUPPORT_AVATAR : bot.avatar, BOT_AVATAR_FALLBACK)} />
             </span>
 
             <div className="lc-head-text">
@@ -335,7 +338,9 @@ export default function LiveChat() {
               messages.map((m, i) => (
                 <div key={i} className={`lc-msg ${m.from}`}>
                   {m.from === 'bot' && (
-                    <span className="lc-mini">{bot.avatar ? <img src={bot.avatar} alt="" /> : 'CT'}</span>
+                    <span className="lc-mini">
+                      <img {...keepImg(bot.avatar, BOT_AVATAR_FALLBACK)} />
+                    </span>
                   )}
                   <div className="lc-bubble">
                     {String(m.text)
@@ -349,7 +354,9 @@ export default function LiveChat() {
 
             {view === 'bot' && typing && (
               <div className="lc-msg bot">
-                <span className="lc-mini">{bot.avatar ? <img src={bot.avatar} alt="" /> : 'CT'}</span>
+                <span className="lc-mini">
+                  <img {...keepImg(bot.avatar, BOT_AVATAR_FALLBACK)} />
+                </span>
                 <div className="lc-bubble lc-typing">
                   <i />
                   <i />
@@ -364,7 +371,11 @@ export default function LiveChat() {
                   <div key={m.id} className="lc-system">{m.body}</div>
                 ) : (
                   <div key={m.id} className={`lc-msg ${m.sender === 'admin' ? 'bot' : 'user'}`}>
-                    {m.sender === 'admin' && <span className="lc-mini">CT</span>}
+                    {m.sender === 'admin' && (
+                      <span className="lc-mini">
+                        <img {...keepImg(SUPPORT_AVATAR, SUPPORT_AVATAR)} />
+                      </span>
+                    )}
                     <div className="lc-bubble">
                       <p>{m.body}</p>
                       <time>{timeLabel(m.created_at)}</time>

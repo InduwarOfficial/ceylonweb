@@ -192,14 +192,14 @@ export default function AnalysisPage() {
       <section className="an-hero">
         <div className="aurora aurora-a" aria-hidden="true" />
         <div className="container">
-          <SectionBar label="Analyze Discussion" meta="Existing members · admin approved" />
+          <SectionBar label="Analyze Discussion" meta="Existing members · shared instantly" />
           <h1>
             Chart analysis,
             <span className="accent"> shared.</span>
           </h1>
           <p className="an-hero-sub">
             Post your setup, explain the reasoning, and discuss it with the other verified members.
-            Every analysis is reviewed by an admin before it appears here.
+            Your analysis goes live for every existing member the moment you publish it.
           </p>
 
           <div className="an-hero-cta">
@@ -323,7 +323,7 @@ export default function AnalysisPage() {
 
               <div className="an-composer-actions">
                 <button className="btn btn-primary btn-sm" disabled={submitting}>
-                  {submitting ? <span className="spinner" /> : 'Submit for approval'}
+                  {submitting ? <span className="spinner" /> : 'Publish analysis'}
                 </button>
                 <button
                   type="button"
@@ -374,7 +374,7 @@ export default function AnalysisPage() {
         ) : posts.length === 0 ? (
           <div className="an-empty">
             <b>No analysis published yet.</b>
-            <p>As soon as an admin approves the first submission it will appear here.</p>
+            <p>Be the first — sign in as an existing member and share your setup.</p>
           </div>
         ) : (
           <div className="an-grid">

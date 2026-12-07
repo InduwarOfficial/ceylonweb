@@ -35,12 +35,12 @@ const EMPTY_SETTINGS = {
   livechat_email: '',
   livechat_online: true,
   analysis_enabled: true,
-  analysis_auto_approve: false,
+  analysis_review: false,
+  analysis_auto_approve: true,
   analysis_image_days: 7,
 };
 
 const BOT_AVATARS = [
-  { label: 'CT mark', value: '' },
   { label: 'Robot', value: '/bots/bot-1.svg' },
   { label: 'Gradient', value: '/bots/bot-2.svg' },
   { label: 'Bubble', value: '/bots/bot-3.svg' },
@@ -1289,8 +1289,9 @@ export default function AdminPage() {
                 <div className="admin-panel">
                   <h2>Analyze Discussion</h2>
                   <p className="panel-sub">
-                    Existing members submit chart analysis with a screenshot. Nothing is visible to
-                    other members until you approve it. Images are deleted automatically after the
+                    Existing members post chart analysis with a screenshot and it is shared with
+                    every other existing member the moment they publish it. Switch on review below if
+                    you ever want to check posts first. Images are deleted automatically after the
                     retention window.
                   </p>
 
@@ -1308,12 +1309,13 @@ export default function AdminPage() {
                     <label className="switch-row">
                       <input
                         type="checkbox"
-                        checked={!!settings.analysis_auto_approve}
+                        checked={!!settings.analysis_review}
                         onChange={(e) =>
-                          setSettings({ ...settings, analysis_auto_approve: e.target.checked })
+                          setSettings({ ...settings, analysis_review: e.target.checked })
                         }
                       />
-                      Publish automatically without review
+                      Review new analyses before members see them
+                      <em className="switch-hint">Off = shared with all existing members instantly</em>
                     </label>
                     <div className="switch-row">
                       <span style={{ fontSize: 13 }}>Delete chart images after</span>

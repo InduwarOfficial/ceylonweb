@@ -39,7 +39,7 @@ export async function GET() {
   return NextResponse.json({
     bot: {
       name: s.bot_name || DEFAULT_NAME,
-      avatar: s.bot_avatar || '',
+      avatar: s.bot_avatar || '/bots/bot-1.svg',
       greeting: s.bot_greeting || DEFAULT_GREETING,
       model: s.gemini_model || AI_DEFAULT_MODEL,
       aiReady: !!s.gemini_api_key,
