@@ -4,7 +4,7 @@ export const revalidate = 0;
 
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '../../../../lib/supabase';
-import { getAdminSession } from '../../../../lib/auth';
+import { adminDenied } from '../../../../lib/auth';
 
 function unauthorized() {
   return NextResponse.json({ error: 'Admin login required.' }, { status: 401 });
@@ -12,7 +12,7 @@ function unauthorized() {
 
 // GET — every member (new + existing)
 export async function GET(request) {
-  if (!getAdminSession(request)) return unauthorized();
+  if (adminDenied(request, ['members'])) return adminDenied(request, ['members']);
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from('members')
@@ -26,7 +26,7 @@ export async function GET(request) {
 
 // PATCH — enable / disable / delete
 export async function PATCH(request) {
-  if (!getAdminSession(request)) return unauthorized();
+  if (adminDenied(request, ['members'])) return adminDenied(request, ['members']);
   const { id, is_enabled, action } = await request.json();
   if (!id) return NextResponse.json({ error: 'Member id is required.' }, { status: 400 });
 

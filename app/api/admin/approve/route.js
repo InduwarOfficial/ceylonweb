@@ -4,7 +4,7 @@ export const revalidate = 0;
 
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin, PLATFORMS } from '../../../../lib/supabase';
-import { getAdminSession } from '../../../../lib/auth';
+import { adminDenied } from '../../../../lib/auth';
 
 function unauthorized() {
   return NextResponse.json({ error: 'Admin login required.' }, { status: 401 });
@@ -12,7 +12,7 @@ function unauthorized() {
 
 // GET — members waiting for approval
 export async function GET(request) {
-  if (!getAdminSession(request)) return unauthorized();
+  if (adminDenied(request, ['approve'])) return adminDenied(request, ['approve']);
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from('members')
@@ -27,7 +27,7 @@ export async function GET(request) {
 
 // POST — save edits / approve / reject
 export async function POST(request) {
-  if (!getAdminSession(request)) return unauthorized();
+  if (adminDenied(request, ['approve'])) return adminDenied(request, ['approve']);
   const { id, action, platform, platform_id } = await request.json();
   if (!id || !action) {
     return NextResponse.json({ error: 'id and action are required.' }, { status: 400 });

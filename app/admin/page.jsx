@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { backgroundLogo } from '../../lib/image';
+import { ADMIN_SECTIONS } from '../../lib/adminSections';
 
 const PLATFORMS = ['Exness', 'Neex', 'Binance', 'Mexc', 'Weex'];
 
@@ -20,6 +21,7 @@ const ICONS = {
   livechats: 'M8 10h8M8 14h5M4 4h16v13H8l-4 4V4Z',
   ai: 'M12 3v3m0 12v3M3 12h3m12 0h3M6 6l2 2m8 8 2 2m0-12-2 2M8 16l-2 2M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
   appearance: 'M12 3a9 9 0 1 0 0 18V3Zm0 0a9 9 0 0 1 0 18',
+  admins: 'M12 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-7 8v-1a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v1M17 8.5l1.5 1.5L21 7.5',
 };
 
 const TAB_GROUPS = [
@@ -58,6 +60,10 @@ const TAB_GROUPS = [
       { id: 'email', label: 'Email' },
       { id: 'appearance', label: 'Appearance' },
     ],
+  },
+  {
+    label: 'Access',
+    tabs: [{ id: 'admins', label: 'Admins' }],
   },
 ];
 
@@ -123,6 +129,13 @@ export default function AdminPage() {
   const [smtpPass, setSmtpPass] = useState('');
   const [loading, setLoading] = useState(true);
   const [sessionExpired, setSessionExpired] = useState(false);
+
+  // who is signed in and which sections this admin may open
+  const [me, setMe] = useState(null);
+  const [admins, setAdmins] = useState([]);
+  const [adminForm, setAdminForm] = useState({ name: '', email: '', password: '', sections: [] });
+  const [adminBusy, setAdminBusy] = useState(false);
+  const [adminsNote, setAdminsNote] = useState('');
   // hero watermark strength, kept as its own state so the slider feels instant
   const [heroOpacity, setHeroOpacity] = useState(8);
   // custom background logo (empty = the built-in CeylonTraders art)
@@ -161,31 +174,69 @@ export default function AdminPage() {
   const [replyText, setReplyText] = useState('');
   const [chatBusy, setChatBusy] = useState(false);
 
+  // ---- who am I, and what may I open? ----
+  const allowed = useCallback(
+    (section) => {
+      if (!me) return false;
+      if (me.owner) return true;
+      const list = Array.isArray(me.sections) ? me.sections : [];
+      return list.includes('all') || list.includes(section);
+    },
+    [me]
+  );
+
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [mRes, iRes, aRes, sRes, fRes, cRes, hRes] = await Promise.all([
-        adminFetch('/api/admin/members'),
-        adminFetch('/api/admin/ids'),
-        adminFetch('/api/admin/approve'),
-        adminFetch('/api/admin/settings'),
-        adminFetch('/api/admin/feedback'),
-        fetch('/api/contact'),
-        adminFetch('/api/admin/health'),
-      ]);
-      if (mRes.status === 401) {
-        router.push('/admin/login');
+      // the session first: a restricted admin only asks for what they may see,
+      // so the console never fires a request it is not allowed to make
+      const meRes = await fetch('/api/admin/me');
+      if (meRes.status === 401) {
+        setSessionExpired(true);
+        setTimeout(() => router.push('/admin/login'), 1200);
         return;
       }
+      const meData = await meRes.json();
+      const admin = meData.admin || null;
+      setMe(admin);
+
+      const can = (section) => {
+        if (!admin) return false;
+        if (admin.owner) return true;
+        const list = Array.isArray(admin.sections) ? admin.sections : [];
+        return list.includes('all') || list.includes(section);
+      };
+
+      const jobs = [];
+      jobs.push(
+        can('members') || can('dashboard')
+          ? adminFetch('/api/admin/members')
+          : Promise.resolve(null)
+      );
+      jobs.push(can('ids') || can('approve') ? adminFetch('/api/admin/ids') : Promise.resolve(null));
+      jobs.push(can('approve') ? adminFetch('/api/admin/approve') : Promise.resolve(null));
+      jobs.push(
+        can('appearance') || can('email') || can('ai')
+          ? adminFetch('/api/admin/settings')
+          : Promise.resolve(null)
+      );
+      jobs.push(can('feedbacks') ? adminFetch('/api/admin/feedback') : Promise.resolve(null));
+      jobs.push(can('messages') ? fetch('/api/contact') : Promise.resolve(null));
+      jobs.push(can('dashboard') ? adminFetch('/api/admin/health') : Promise.resolve(null));
+
+      const [mRes, iRes, aRes, sRes, fRes, cRes, hRes] = await Promise.all(jobs);
+      const read = async (r) => (r && r.ok ? (await r.json().catch(() => ({}))) : {});
+
       const [m, i, a, s, f, c, h] = await Promise.all([
-        mRes.json(),
-        iRes.json(),
-        aRes.json(),
-        sRes.json(),
-        fRes.json(),
-        cRes.json(),
-        hRes.json(),
+        read(mRes),
+        read(iRes),
+        read(aRes),
+        read(sRes),
+        read(fRes),
+        read(cRes),
+        read(hRes),
       ]);
+
       setMembers(m.members || []);
       setIds(i.ids || []);
       setPending(a.pending || []);
@@ -197,7 +248,7 @@ export default function AdminPage() {
       }
       setFeedbacks(f.feedbacks || []);
       setMessages(c.messages || []);
-      setHealth(h);
+      setHealth(h && h.database ? h : null);
     } catch {
       setError('Could not load data.');
     } finally {
@@ -824,7 +875,108 @@ export default function AdminPage() {
   const existingCount = members.filter((m) => m.member_type === 'existing').length;
   const pendingCount = pending.length;
 
-  const currentTab = TABS.find((t) => t.id === tab) || TABS[0];
+  // ---- admin accounts (owner only) ----
+  async function loadAdmins() {
+    setAdminsNote('');
+    try {
+      const res = await adminFetch('/api/admin/admins');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setAdminsNote(data.error || 'Could not load admins.');
+        return;
+      }
+      setAdmins(data.admins || []);
+      if (data.setupRequired)
+        setAdminsNote(data.message || 'Run supabase/admins.sql to enable admin accounts.');
+    } catch {
+      setAdminsNote('Could not load admins.');
+    }
+  }
+
+  async function addAdmin(e) {
+    e.preventDefault();
+    setAdminsNote('');
+    if (!adminForm.sections.length) {
+      setAdminsNote('Select at least one section for this admin.');
+      return;
+    }
+    setAdminBusy(true);
+    try {
+      const res = await adminFetch('/api/admin/admins', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(adminForm),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setAdminsNote(data.error || 'Could not add that admin.');
+        return;
+      }
+      setAdminForm({ name: '', email: '', password: '', sections: [] });
+      flash(data.message || 'Admin added.');
+      loadAdmins();
+    } catch {
+      setAdminsNote('Could not add that admin.');
+    } finally {
+      setAdminBusy(false);
+    }
+  }
+
+  async function deleteAdmin(a) {
+    if (!window.confirm(`Remove ${a.name || a.email}? They will not be able to sign in again.`))
+      return;
+    setAdminBusy(true);
+    setAdminsNote('');
+    try {
+      const res = await adminFetch(`/api/admin/admins?id=${encodeURIComponent(a.id)}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setAdminsNote(data.error || 'Could not remove that admin.');
+        return;
+      }
+      setAdmins((list) => list.filter((x) => x.id !== a.id));
+      flash(data.message || 'Admin removed.');
+    } catch {
+      setAdminsNote('Could not remove that admin.');
+    } finally {
+      setAdminBusy(false);
+    }
+  }
+
+  function toggleAdminSection(id) {
+    setAdminForm((f) => ({
+      ...f,
+      sections: f.sections.includes(id)
+        ? f.sections.filter((s) => s !== id)
+        : [...f.sections, id],
+    }));
+  }
+
+  // a restricted admin can never be left looking at a section they cannot open
+  useEffect(() => {
+    if (!me) return;
+    const list = me.owner ? null : Array.isArray(me.sections) ? me.sections : [];
+    const ok = (id) => (me.owner ? true : list.includes('all') || list.includes(id));
+    if (ok(tab)) return;
+    const first = TABS.find((t) => ok(t.id));
+    if (first) setTab(first.id);
+  }, [me, tab]);
+
+  useEffect(() => {
+    if (tab === 'admins') loadAdmins();
+  }, [tab]);
+
+  const visibleGroups = TAB_GROUPS.map((g) => ({
+    ...g,
+    tabs: g.tabs.filter((t) => allowed(t.id)),
+  })).filter((g) => g.tabs.length);
+
+  const currentTab =
+    visibleGroups.flatMap((g) => g.tabs).find((t) => t.id === tab) ||
+    visibleGroups[0]?.tabs[0] ||
+    TABS[0];
 
   return (
     <div className="container admin-shell">
@@ -868,7 +1020,7 @@ export default function AdminPage() {
 
       <div className="admin-layout">
         <aside className="admin-sidebar">
-          {TAB_GROUPS.map((group) => (
+          {visibleGroups.map((group) => (
             <div className="admin-nav-group" key={group.label}>
               <span className="admin-nav-label">{group.label}</span>
               {group.tabs.map((t) => {
@@ -901,7 +1053,7 @@ export default function AdminPage() {
             </span>
             <div>
               <b>CeylonTraders</b>
-              <em>Signed in as admin</em>
+              <em>{me ? `Signed in as ${me.name}` : 'Signed in as admin'}</em>
             </div>
           </div>
         </aside>
@@ -2509,6 +2661,161 @@ export default function AdminPage() {
                       </button>
                     </div>
                   </form>
+                </div>
+              )}
+
+              {/* ================= ADMINS ================= */}
+              {tab === 'admins' && allowed('admins') && (
+                <div className="admin-panel">
+                  <h2>Admins</h2>
+                  <p className="panel-sub">
+                    Add a team member with their own email and password, then tick the sections
+                    they may open. They see only those sections when they sign in.
+                  </p>
+
+                  {adminsNote && <div className="form-error">{adminsNote}</div>}
+
+                  <form onSubmit={addAdmin} className="admin-add-form">
+                    <div className="form-section">
+                      <span>New admin</span>
+                    </div>
+
+                    <div className="form-row">
+                      <div className="form-group">
+                        <label>Name</label>
+                        <input
+                          value={adminForm.name}
+                          onChange={(e) => setAdminForm({ ...adminForm, name: e.target.value })}
+                          placeholder="e.g. Nimal Perera"
+                          required
+                        />
+                      </div>
+                      <div className="form-group">
+                        <label>Email</label>
+                        <input
+                          type="email"
+                          value={adminForm.email}
+                          onChange={(e) => setAdminForm({ ...adminForm, email: e.target.value })}
+                          placeholder="name@example.com"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div className="form-group">
+                      <label>Password</label>
+                      <input
+                        type="text"
+                        value={adminForm.password}
+                        onChange={(e) => setAdminForm({ ...adminForm, password: e.target.value })}
+                        placeholder="At least 6 characters"
+                        minLength={6}
+                        required
+                      />
+                      <em className="appearance-note">
+                        Share this with them directly — they sign in with it at /admin/login.
+                      </em>
+                    </div>
+
+                    <div className="form-group">
+                      <label>Sections this admin can open</label>
+                      <div className="perm-grid">
+                        {ADMIN_SECTIONS.filter((sec) => sec.id !== 'admins').map((sec) => (
+                          <label
+                            key={sec.id}
+                            className={`perm-chip${
+                              adminForm.sections.includes(sec.id) ? ' is-on' : ''
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={adminForm.sections.includes(sec.id)}
+                              onChange={() => toggleAdminSection(sec.id)}
+                            />
+                            <span>{sec.label}</span>
+                            <em>{sec.group}</em>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="appearance-actions">
+                      <button className="btn btn-primary btn-sm" disabled={adminBusy}>
+                        {adminBusy ? <span className="spinner" /> : 'Add admin'}
+                      </button>
+                      {adminForm.sections.length > 0 && (
+                        <span className="appearance-note" style={{ alignSelf: 'center' }}>
+                          {adminForm.sections.length} section
+                          {adminForm.sections.length > 1 ? 's' : ''} selected
+                        </span>
+                      )}
+                    </div>
+                  </form>
+
+                  <div className="form-section" style={{ marginTop: 34 }}>
+                    <span>Admin accounts</span>
+                  </div>
+
+                  <div className="admin-table-wrap">
+                    <table className="admin-table">
+                      <thead>
+                        <tr>
+                          <th>Name</th>
+                          <th>Email</th>
+                          <th>Access</th>
+                          <th />
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>
+                            <b>{me?.name || 'Owner'}</b>
+                          </td>
+                          <td>{me?.email}</td>
+                          <td>
+                            <span className="perm-tag is-owner">Full access</span>
+                          </td>
+                          <td />
+                        </tr>
+                        {admins.map((a) => (
+                          <tr key={a.id}>
+                            <td>{a.name || '—'}</td>
+                            <td>{a.email}</td>
+                            <td>
+                              <div className="perm-tags">
+                                {(a.sections || []).length === 0 ? (
+                                  <span className="perm-tag">No sections</span>
+                                ) : (
+                                  a.sections.map((id) => (
+                                    <span key={id} className="perm-tag">
+                                      {ADMIN_SECTIONS.find((sec) => sec.id === id)?.label || id}
+                                    </span>
+                                  ))
+                                )}
+                              </div>
+                            </td>
+                            <td>
+                              <button
+                                type="button"
+                                className="btn btn-glass btn-sm"
+                                onClick={() => deleteAdmin(a)}
+                                disabled={adminBusy}
+                              >
+                                Delete
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                        {admins.length === 0 && (
+                          <tr>
+                            <td colSpan={4} style={{ color: 'var(--ink-4)' }}>
+                              No extra admins yet — add the first one above.
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               )}
             </>

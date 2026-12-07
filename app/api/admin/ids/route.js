@@ -4,7 +4,7 @@ export const revalidate = 0;
 
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin, PLATFORMS } from '../../../../lib/supabase';
-import { getAdminSession } from '../../../../lib/auth';
+import { adminDenied } from '../../../../lib/auth';
 
 function unauthorized() {
   return NextResponse.json({ error: 'Admin login required.' }, { status: 401 });
@@ -12,7 +12,7 @@ function unauthorized() {
 
 // GET — all saved IDs
 export async function GET(request) {
-  if (!getAdminSession(request)) return unauthorized();
+  if (adminDenied(request, ['ids', 'approve'])) return adminDenied(request, ['ids', 'approve']);
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from('saved_ids')
@@ -24,7 +24,7 @@ export async function GET(request) {
 
 // POST — add a verified ID manually
 export async function POST(request) {
-  if (!getAdminSession(request)) return unauthorized();
+  if (adminDenied(request, ['ids', 'approve'])) return adminDenied(request, ['ids', 'approve']);
   const { platform, platform_id } = await request.json();
   if (!platform || !PLATFORMS.includes(platform)) {
     return NextResponse.json({ error: 'Please select a platform.' }, { status: 400 });
@@ -65,7 +65,7 @@ export async function POST(request) {
 
 // PATCH — change the platform only (the ID itself is locked)
 export async function PATCH(request) {
-  if (!getAdminSession(request)) return unauthorized();
+  if (adminDenied(request, ['ids', 'approve'])) return adminDenied(request, ['ids', 'approve']);
   const { id, platform } = await request.json();
   if (!id || !platform || !PLATFORMS.includes(platform)) {
     return NextResponse.json({ error: 'Please select a platform.' }, { status: 400 });
@@ -91,7 +91,7 @@ export async function PATCH(request) {
 
 // DELETE — remove a saved ID
 export async function DELETE(request) {
-  if (!getAdminSession(request)) return unauthorized();
+  if (adminDenied(request, ['ids', 'approve'])) return adminDenied(request, ['ids', 'approve']);
   const { id } = await request.json();
   if (!id) return NextResponse.json({ error: 'ID is required.' }, { status: 400 });
   const supabase = getSupabaseAdmin();

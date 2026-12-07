@@ -4,14 +4,12 @@ export const revalidate = 0;
 
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '../../../../lib/supabase';
-import { getAdminSession } from '../../../../lib/auth';
+import { adminDenied } from '../../../../lib/auth';
 
 // Admin feedback desk: read everything, edit, publish, unpublish, delete.
 
 async function guard(request) {
-  if (!getAdminSession(request)) {
-    return NextResponse.json({ error: 'Admin login required.' }, { status: 401 });
-  }
+  if (adminDenied(request, ['feedbacks'])) return adminDenied(request, ['feedbacks']);
   return null;
 }
 

@@ -4,7 +4,7 @@ export const revalidate = 0;
 
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '../../../../lib/supabase';
-import { getAdminSession } from '../../../../lib/auth';
+import { adminDenied } from '../../../../lib/auth';
 
 const TABLES = ['members', 'saved_ids', 'site_settings', 'feedbacks', 'contact_messages'];
 
@@ -25,9 +25,7 @@ function keyRole(key) {
 
 // Diagnostics for the admin dashboard
 export async function GET(request) {
-  if (!getAdminSession(request)) {
-    return NextResponse.json({ error: 'Admin login required.' }, { status: 401 });
-  }
+  if (adminDenied(request, ['dashboard', 'members', 'approve', 'ids', 'messages', 'feedbacks', 'livechats', 'analysis', 'ai', 'email', 'appearance'])) return adminDenied(request, ['dashboard', 'members', 'approve', 'ids', 'messages', 'feedbacks', 'livechats', 'analysis', 'ai', 'email', 'appearance']);
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
   const role = keyRole(process.env.SUPABASE_SERVICE_ROLE_KEY);

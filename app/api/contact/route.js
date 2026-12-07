@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '../../../lib/supabase';
-import { getAdminSession } from '../../../lib/auth';
+import { adminDenied } from '../../../lib/auth';
 import { sendContactNotification } from '../../../lib/mailer';
 
 // POST — send a contact message
@@ -51,9 +51,7 @@ export async function POST(request) {
 
 // GET — admin view of messages
 export async function GET(request) {
-  if (!getAdminSession(request)) {
-    return NextResponse.json({ error: 'Admin login required.' }, { status: 401 });
-  }
+  if (adminDenied(request, ['messages'])) return adminDenied(request, ['messages']);
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from('contact_messages')
@@ -65,9 +63,7 @@ export async function GET(request) {
 
 // DELETE — admin only. One message at a time, or { id: 'all' } to clear the inbox.
 export async function DELETE(request) {
-  if (!getAdminSession(request)) {
-    return NextResponse.json({ error: 'Admin login required.' }, { status: 401 });
-  }
+  if (adminDenied(request, ['messages'])) return adminDenied(request, ['messages']);
   const supabase = getSupabaseAdmin();
   let id = null;
   try {

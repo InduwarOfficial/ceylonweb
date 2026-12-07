@@ -4,7 +4,7 @@ export const revalidate = 0;
 
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '../../../../lib/supabase';
-import { getAdminSession } from '../../../../lib/auth';
+import { adminDenied } from '../../../../lib/auth';
 
 function unauthorized() {
   return NextResponse.json({ error: 'Admin login required.' }, { status: 401 });
@@ -12,7 +12,7 @@ function unauthorized() {
 
 // GET — list every chat session, or the messages of one session
 export async function GET(request) {
-  if (!getAdminSession(request)) return unauthorized();
+  if (adminDenied(request, ['livechats'])) return adminDenied(request, ['livechats']);
 
   try {
     const supabase = getSupabaseAdmin();
@@ -66,7 +66,7 @@ export async function GET(request) {
 
 // POST — reply, close, or reopen a chat
 export async function POST(request) {
-  if (!getAdminSession(request)) return unauthorized();
+  if (adminDenied(request, ['livechats'])) return adminDenied(request, ['livechats']);
 
   try {
     const body = await request.json();

@@ -4,7 +4,7 @@ export const revalidate = 0;
 
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '../../../../lib/supabase';
-import { getAdminSession } from '../../../../lib/auth';
+import { adminDenied } from '../../../../lib/auth';
 import { sendTestEmail, sendLiveChatNotification } from '../../../../lib/mailer';
 import {
   askGemini,
@@ -55,7 +55,7 @@ function shape(data) {
 
 // GET — email / SMTP settings (the password is never returned)
 export async function GET(request) {
-  if (!getAdminSession(request)) return unauthorized();
+  if (adminDenied(request, ['appearance', 'email', 'ai'])) return adminDenied(request, ['appearance', 'email', 'ai']);
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase.from('site_settings').select('*').eq('id', 1).single();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
@@ -64,7 +64,7 @@ export async function GET(request) {
 
 // POST — save settings or send a test email
 export async function POST(request) {
-  if (!getAdminSession(request)) return unauthorized();
+  if (adminDenied(request, ['appearance', 'email', 'ai'])) return adminDenied(request, ['appearance', 'email', 'ai']);
   const body = await request.json();
   const supabase = getSupabaseAdmin();
 
