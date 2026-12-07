@@ -325,16 +325,16 @@ export default function HomePage() {
             </div>
           </Reveal>
 
-          <div className="grid-3">
+          <div className="why-grid">
             {FEATURES.map((f, i) => (
-              <Reveal key={f.title} delay={i * 50}>
-                <div className="card">
-                  <div className="card-icon">
-                    <span>{f.icon}</span>
-                  </div>
+              <Reveal key={f.title} delay={i * 60}>
+                <article className="why-card">
+                  <span className="why-glow" aria-hidden="true" />
+                  <span className="why-icon">{f.icon}</span>
                   <h3>{f.title}</h3>
                   <p>{f.desc}</p>
-                </div>
+                  <span className="why-line" aria-hidden="true" />
+                </article>
               </Reveal>
             ))}
           </div>
@@ -354,36 +354,45 @@ export default function HomePage() {
             </div>
           </Reveal>
 
-          <div className="grid-3">
+          <div className="steps-grid">
             <Reveal delay={0}>
-              <div className="card">
-                <div className="step-num">1</div>
+              <article className="step-card">
+                <span className="step-badge">01</span>
                 <h3>Create your account</h3>
                 <p>
                   Tap Register, choose New Member or Existing Member, and fill in your details. It
                   is completely free.
                 </p>
-              </div>
+                <span className="step-ghost" aria-hidden="true">
+                  1
+                </span>
+              </article>
             </Reveal>
-            <Reveal delay={80}>
-              <div className="card">
-                <div className="step-num">2</div>
+            <Reveal delay={90}>
+              <article className="step-card is-active">
+                <span className="step-badge">02</span>
                 <h3>Verify your platform ID</h3>
                 <p>
                   Open an account on Exness, Neex, Binance, Mexc or Weex and submit your ID.
                   Existing members are approved by our admin.
                 </p>
-              </div>
+                <span className="step-ghost" aria-hidden="true">
+                  2
+                </span>
+              </article>
             </Reveal>
-            <Reveal delay={160}>
-              <div className="card">
-                <div className="step-num">3</div>
+            <Reveal delay={180}>
+              <article className="step-card">
+                <span className="step-badge">03</span>
                 <h3>Join the group</h3>
                 <p>
                   Sign in to reach the members area — daily signals, direct support and a community
                   that trades seriously.
                 </p>
-              </div>
+                <span className="step-ghost" aria-hidden="true">
+                  3
+                </span>
+              </article>
             </Reveal>
           </div>
         </div>
@@ -403,17 +412,36 @@ export default function HomePage() {
             </div>
           </Reveal>
 
-          <div className="grid-3">
+          <div className="fb-grid">
             {feedbacks.slice(0, 6).map((f, i) => (
-              <Reveal key={f.id || i}>
-                <div className="card feedback-card">
-                  <div className="stars">
+              <Reveal key={f.id || i} delay={i * 60}>
+                <article className="fb-card">
+                  <span className="fb-quote" aria-hidden="true">
+                    &ldquo;
+                  </span>
+                  <div className="fb-stars" aria-label={`${f.rating} out of 5`}>
                     {'★'.repeat(f.rating)}
-                    {'☆'.repeat(5 - f.rating)}
+                    <span>{'★'.repeat(5 - f.rating)}</span>
                   </div>
-                  <blockquote>“{f.message}”</blockquote>
-                  <div className="who">{f.name}</div>
-                </div>
+                  <p className="fb-text">{f.message}</p>
+                  <div className="fb-who">
+                    <span className="fb-avatar">
+                      {String(f.name || 'M')
+                        .trim()
+                        .split(/\s+/)
+                        .slice(0, 2)
+                        .map((w) => w[0])
+                        .join('')
+                        .toUpperCase()}
+                    </span>
+                    <span className="fb-meta">
+                      <b>{f.name}</b>
+                      <em>
+                        <i /> Verified member
+                      </em>
+                    </span>
+                  </div>
+                </article>
               </Reveal>
             ))}
           </div>

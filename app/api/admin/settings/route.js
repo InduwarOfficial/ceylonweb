@@ -26,6 +26,10 @@ function shape(data) {
     bot_instructions: data.bot_instructions || '',
     livechat_email: data.livechat_email || '',
     livechat_online: data.livechat_online !== false,
+    // Analysis
+    analysis_enabled: data.analysis_enabled !== false,
+    analysis_auto_approve: data.analysis_auto_approve === true,
+    analysis_image_days: data.analysis_image_days ?? 7,
   };
 }
 
@@ -136,6 +140,17 @@ export async function POST(request) {
     updateData.gemini_api_key = String(body.gemini_api_key).trim();
   }
   if (body.clear_gemini) updateData.gemini_api_key = '';
+
+  // ---- Analysis settings ----
+  if (body.analysis_enabled !== undefined) updateData.analysis_enabled = !!body.analysis_enabled;
+  if (body.analysis_auto_approve !== undefined)
+    updateData.analysis_auto_approve = !!body.analysis_auto_approve;
+  if (body.analysis_image_days !== undefined) {
+    updateData.analysis_image_days = Math.min(
+      30,
+      Math.max(1, parseInt(body.analysis_image_days || '7', 10))
+    );
+  }
 
   const { data, error } = await supabase
     .from('site_settings')

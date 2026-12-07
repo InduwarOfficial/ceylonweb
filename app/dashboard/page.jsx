@@ -18,7 +18,7 @@ const GROUPS = [
     key: 'wa1',
     kind: 'WhatsApp group',
     title: 'WhatsApp Group 01',
-    handle: '+94 72 266 0999',
+    handle: 'Private invite link',
     href: SOCIALS.whatsapp1,
     icon: <WhatsAppIcon />,
     primary: true,
@@ -27,7 +27,7 @@ const GROUPS = [
     key: 'wa2',
     kind: 'WhatsApp group',
     title: 'WhatsApp Group 02',
-    handle: '+94 76 736 9158',
+    handle: 'Private invite link',
     href: SOCIALS.whatsapp2,
     icon: <WhatsAppIcon />,
     primary: false,
@@ -36,7 +36,7 @@ const GROUPS = [
     key: 'tg',
     kind: 'Telegram group',
     title: 'Telegram Group',
-    handle: '@CeylonTraders18',
+    handle: 'Private invite link',
     href: SOCIALS.telegram,
     icon: <TelegramIcon />,
     primary: false,
@@ -107,6 +107,12 @@ export default function DashboardPage() {
             </Link>
 
             <div className="dash-bar-right">
+              <Link href="/analysis" className="btn-signout dash-ghost">
+                <span>Analysis</span>
+              </Link>
+              <Link href="/" className="btn-signout dash-ghost">
+                <span>View site</span>
+              </Link>
               <span className="dash-who">
                 <span className="dash-who-avatar">{initials(member.name)}</span>
                 <span className="dash-who-text">

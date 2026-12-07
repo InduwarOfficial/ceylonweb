@@ -44,6 +44,7 @@ export default function Footer() {
             <h4>Navigation</h4>
             <Link href="/#home">Home</Link>
             <Link href="/#platforms">Platforms</Link>
+            <Link href="/analysis">Analysis</Link>
             <Link href="/#why">Why Us</Link>
             <Link href="/#feedback">Feedback</Link>
             <Link href="/#faq">FAQ</Link>

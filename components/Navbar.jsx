@@ -1,11 +1,21 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 
 export default function Navbar({ onRegister, onSignIn }) {
   const [open, setOpen] = useState(false);
+  const [member, setMember] = useState(null);
 
   const close = () => setOpen(false);
+
+  useEffect(() => {
+    fetch('/api/auth/me')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.member) setMember(d.member);
+      })
+      .catch(() => {});
+  }, []);
 
   return (
     <header className="navbar">
@@ -21,6 +31,9 @@ export default function Navbar({ onRegister, onSignIn }) {
         <Link href="/#platforms" onClick={close}>
           Platforms
         </Link>
+        <Link href="/analysis" onClick={close}>
+          Analysis
+        </Link>
         <Link href="/#why" onClick={close}>
           Why Us
         </Link>
@@ -32,46 +45,71 @@ export default function Navbar({ onRegister, onSignIn }) {
         </Link>
 
         <div className="nav-mobile-actions">
-          <button
-            className="btn btn-glass btn-sm"
-            onClick={() => {
-              close();
-              onSignIn();
-            }}
-          >
-            Sign In
-          </button>
-          <button
-            className="btn btn-primary btn-sm"
-            onClick={() => {
-              close();
-              onRegister();
-            }}
-          >
-            Register
-          </button>
+          {member ? (
+            <>
+              <span className="nav-member">{member.name.split(' ')[0]}</span>
+              <Link href="/dashboard" className="btn btn-primary btn-sm" onClick={close}>
+                Dashboard
+              </Link>
+            </>
+          ) : (
+            <>
+              <button
+                className="btn btn-glass btn-sm"
+                onClick={() => {
+                  close();
+                  onSignIn();
+                }}
+              >
+                Sign In
+              </button>
+              <button
+                className="btn btn-primary btn-sm"
+                onClick={() => {
+                  close();
+                  onRegister();
+                }}
+              >
+                Register
+              </button>
+            </>
+          )}
         </div>
       </nav>
 
       <div className="nav-actions">
-        <button
-          className="btn btn-glass btn-sm"
-          onClick={() => {
-            close();
-            onSignIn();
-          }}
-        >
-          Sign In
-        </button>
-        <button
-          className="btn btn-primary btn-sm"
-          onClick={() => {
-            close();
-            onRegister();
-          }}
-        >
-          Register
-        </button>
+        {member ? (
+          <>
+            <span className="nav-member">
+              <i />
+              {member.name.split(' ')[0]}
+            </span>
+            <Link href="/dashboard" className="btn btn-primary btn-sm">
+              Dashboard
+            </Link>
+          </>
+        ) : (
+          <>
+            <button
+              className="btn btn-glass btn-sm"
+              onClick={() => {
+                close();
+                onSignIn();
+              }}
+            >
+              Sign In
+            </button>
+            <button
+              className="btn btn-primary btn-sm"
+              onClick={() => {
+                close();
+                onRegister();
+              }}
+            >
+              Register
+            </button>
+          </>
+        )}
         <button className="nav-toggle" onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open}>
           {open ? '✕' : '☰'}
         </button>

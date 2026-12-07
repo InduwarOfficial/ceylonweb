@@ -1,8 +1,9 @@
 // Social media icons + links for CeylonTraders
 export const SOCIALS = {
-  whatsapp1: 'https://wa.me/94722660999',
+  // Group invite links (never displayed as text — only opened on click)
+  whatsapp1: 'https://chat.whatsapp.com/IUArtw6y3rjJQJ4MVXG8tm?s=cl&p=i&iam=2',
   whatsapp2: 'https://wa.me/94767369158',
-  telegram: 'https://t.me/CeylonTraders18',
+  telegram: 'https://t.me/ceylonTraderssl',
   facebook: 'https://www.facebook.com/CeylonTraders',
   tiktok: 'https://www.tiktok.com/@ceylontraders',
   email: 'mailto:ceylontraders379@gmail.com',

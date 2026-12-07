@@ -130,6 +130,28 @@ The floating chat button on every page is a two-mode support window: an **AI ass
 
 Sessions are protected by a per-chat token stored in the browser, so one visitor cannot read another visitor's conversation.
 
+## Analyze Discussion
+
+A members' chart-analysis board at **`/analysis`**.
+
+- **Who can post:** signed-in **existing members** only (new members and visitors can read but not post or comment).
+- **What a post holds:** title, platform, pair/symbol, timeframe, bias (buy / sell / neutral), the written reasoning and an optional chart screenshot.
+- **Images** are compressed in the browser to a JPEG under ~1.5 MB, then deleted from the database automatically — the retention window is set in **Admin → Analysis** (default 7 days). A lazy cleanup runs on every read and also exists as the SQL function `ceylon_expire_analysis_images()` if you want a cron job.
+- **Approval:** every submission lands in **Admin → Analysis → Waiting for approval**. Approve → it appears in the public feed instantly. Reject or delete removes it. You can also switch on *Publish automatically without review*.
+- **Discussion:** every published analysis has its own comment thread (the "chat"), available to existing members.
+
+### Setup
+
+Run `supabase/analysis.sql` once in the Supabase SQL editor. It adds the settings columns and the `analysis_posts` / `analysis_comments` tables.
+
+## SQL files, in order
+
+1. `supabase/schema.sql` — members, saved IDs, settings, feedback, contact
+2. `supabase/fix-permissions.sql` — grants for the service role
+3. `supabase/add-binance.sql` — Binance in the platform lists
+4. `supabase/livechat.sql` — AI + live chat
+5. `supabase/analysis.sql` — Analyze Discussion
+
 ## Project structure
 
 ```
@@ -148,6 +170,17 @@ ceylon-traders/
 ```
 
 ---
+
+## Group invite links
+
+The WhatsApp and Telegram group invite links live in `components/SocialIcons.jsx` (`SOCIALS`):
+
+```js
+whatsapp1: 'https://chat.whatsapp.com/IUArtw6y3rjJQJ4MVXG8tm?s=cl&p=i&iam=2',
+telegram:  'https://t.me/ceylonTraderssl',
+```
+
+They are never printed on the page — the tiles and icons simply open them in a new tab. Replace the URLs here when the invite links rotate.
 
 ## Customising
 

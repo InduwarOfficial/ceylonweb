@@ -13,6 +13,7 @@ const TABS = [
   { id: 'email', label: 'Email' },
   { id: 'feedbacks', label: 'Feedback' },
   { id: 'messages', label: 'Messages' },
+  { id: 'analysis', label: 'Analysis' },
   { id: 'livechats', label: 'Live Chats' },
   { id: 'ai', label: 'AI & Bot' },
 ];
@@ -26,13 +27,16 @@ const EMPTY_SETTINGS = {
   smtp_secure: false,
   has_pass: false,
   has_gemini: false,
-  gemini_model: 'gemini-2.5-flash',
+  gemini_model: 'gemini-3.8-flash',
   bot_name: 'CeylonTraders Assistant',
   bot_avatar: '',
   bot_greeting: '',
   bot_instructions: '',
   livechat_email: '',
   livechat_online: true,
+  analysis_enabled: true,
+  analysis_auto_approve: false,
+  analysis_image_days: 7,
 };
 
 const BOT_AVATARS = [
@@ -69,6 +73,10 @@ export default function AdminPage() {
   const [aiBusy, setAiBusy] = useState(false);
   const [testQ, setTestQ] = useState('How do I register on CeylonTraders?');
   const [testA, setTestA] = useState('');
+
+  // Analysis
+  const [analysis, setAnalysis] = useState([]);
+  const [anBusy, setAnBusy] = useState(false);
 
   // Live chats
   const [chats, setChats] = useState([]);
@@ -223,6 +231,62 @@ export default function AdminPage() {
       setAiBusy(false);
     }
   }
+
+  /* ---------------- Analysis ---------------- */
+  const loadAnalysis = useCallback(async () => {
+    try {
+      const res = await fetch('/api/admin/analysis');
+      if (!res.ok) return;
+      const data = await res.json();
+      setAnalysis(data.posts || []);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  async function analysisAction(action, id) {
+    if (action === 'delete' && !confirm('Delete this analysis permanently?')) return;
+    setAnBusy(true);
+    try {
+      const res = await fetch('/api/admin/analysis', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, id }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not complete that action.');
+      flash(data.message || 'Done.');
+      loadAnalysis();
+    } catch (err) {
+      flash(null, err.message);
+    } finally {
+      setAnBusy(false);
+    }
+  }
+
+  async function saveAnalysisSettings(e) {
+    e.preventDefault();
+    setAnBusy(true);
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...settings, smtp_pass: smtpPass }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not save.');
+      setSettings(data.settings);
+      flash('Analysis settings saved.');
+    } catch (err) {
+      flash(null, err.message);
+    } finally {
+      setAnBusy(false);
+    }
+  }
+
+  useEffect(() => {
+    if (tab === 'analysis' && !loading) loadAnalysis();
+  }, [tab, loading, loadAnalysis]);
 
   /* ---------------- Live chats ---------------- */
   const loadChats = useCallback(async () => {
@@ -1180,6 +1244,172 @@ export default function AdminPage() {
                 </div>
               )}
 
+              {/* ================= ANALYSIS ================= */}
+              {tab === 'analysis' && (
+                <div className="admin-panel">
+                  <h2>Analyze Discussion</h2>
+                  <p className="panel-sub">
+                    Existing members submit chart analysis with a screenshot. Nothing is visible to
+                    other members until you approve it. Images are deleted automatically after the
+                    retention window.
+                  </p>
+
+                  <form onSubmit={saveAnalysisSettings} className="an-settings">
+                    <label className="switch-row">
+                      <input
+                        type="checkbox"
+                        checked={!!settings.analysis_enabled}
+                        onChange={(e) =>
+                          setSettings({ ...settings, analysis_enabled: e.target.checked })
+                        }
+                      />
+                      Allow members to submit analysis
+                    </label>
+                    <label className="switch-row">
+                      <input
+                        type="checkbox"
+                        checked={!!settings.analysis_auto_approve}
+                        onChange={(e) =>
+                          setSettings({ ...settings, analysis_auto_approve: e.target.checked })
+                        }
+                      />
+                      Publish automatically without review
+                    </label>
+                    <div className="switch-row">
+                      <span style={{ fontSize: 13 }}>Delete chart images after</span>
+                      <input
+                        type="number"
+                        min="1"
+                        max="30"
+                        value={settings.analysis_image_days}
+                        onChange={(e) =>
+                          setSettings({ ...settings, analysis_image_days: e.target.value })
+                        }
+                        style={{ width: 74, height: 40, padding: '0 10px' }}
+                      />
+                      <span style={{ fontSize: 13 }}>days</span>
+                      <button className="btn btn-primary btn-sm" disabled={anBusy}>
+                        Save settings
+                      </button>
+                    </div>
+                  </form>
+
+                  <div className="form-section" style={{ marginTop: 28 }}>
+                    <span>
+                      Waiting for approval (
+                      {analysis.filter((p) => p.status === 'pending').length})
+                    </span>
+                  </div>
+
+                  {analysis.filter((p) => p.status === 'pending').length === 0 ? (
+                    <div className="lc-empty">Nothing waiting. Good work.</div>
+                  ) : (
+                    analysis
+                      .filter((p) => p.status === 'pending')
+                      .map((p) => (
+                        <article key={p.id} className="an-admin-card">
+                          <div>
+                            {p.image ? (
+                              <img src={p.image} alt="" />
+                            ) : (
+                              <div className="an-admin-noimg">No screenshot</div>
+                            )}
+                          </div>
+                          <div className="an-admin-body">
+                            <h4>{p.title}</h4>
+                            <div className="an-admin-meta">
+                              {p.member_name} · {p.platform || 'Any'} · {p.pair || '—'} ·{' '}
+                              {p.timeframe || '—'} · {p.direction} ·{' '}
+                              {new Date(p.created_at).toLocaleString()}
+                            </div>
+                            <p>{p.body}</p>
+                            <div className="an-admin-actions">
+                              <button
+                                className="btn btn-primary btn-sm"
+                                onClick={() => analysisAction('approve', p.id)}
+                                disabled={anBusy}
+                              >
+                                Approve
+                              </button>
+                              <button
+                                className="btn btn-glass btn-sm"
+                                onClick={() => analysisAction('reject', p.id)}
+                                disabled={anBusy}
+                              >
+                                Reject
+                              </button>
+                              <button
+                                className="btn btn-glass btn-sm"
+                                onClick={() => analysisAction('delete', p.id)}
+                                disabled={anBusy}
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          </div>
+                        </article>
+                      ))
+                  )}
+
+                  <div className="form-section" style={{ marginTop: 30 }}>
+                    <span>Published ({analysis.filter((p) => p.status === 'approved').length})</span>
+                  </div>
+
+                  {analysis.filter((p) => p.status === 'approved').length === 0 ? (
+                    <div className="lc-empty">Nothing published yet.</div>
+                  ) : (
+                    analysis
+                      .filter((p) => p.status === 'approved')
+                      .map((p) => (
+                        <article key={p.id} className="an-admin-card">
+                          <div>
+                            {p.image ? (
+                              <img src={p.image} alt="" />
+                            ) : (
+                              <div className="an-admin-noimg">Image expired</div>
+                            )}
+                          </div>
+                          <div className="an-admin-body">
+                            <h4>{p.title}</h4>
+                            <div className="an-admin-meta">
+                              {p.member_name} · {p.pair || '—'} · {p.timeframe || '—'} ·{' '}
+                              {p.direction} · approved{' '}
+                              {p.approved_at ? new Date(p.approved_at).toLocaleDateString() : ''} ·{' '}
+                              {p.comments?.length || 0} comments
+                            </div>
+                            <p>{p.body}</p>
+                            <div className="an-admin-actions">
+                              <button
+                                className="btn btn-glass btn-sm"
+                                onClick={() => analysisAction('reject', p.id)}
+                                disabled={anBusy}
+                              >
+                                Unpublish
+                              </button>
+                              {p.image && (
+                                <button
+                                  className="btn btn-glass btn-sm"
+                                  onClick={() => analysisAction('clear_image', p.id)}
+                                  disabled={anBusy}
+                                >
+                                  Remove image
+                                </button>
+                              )}
+                              <button
+                                className="btn btn-glass btn-sm"
+                                onClick={() => analysisAction('delete', p.id)}
+                                disabled={anBusy}
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          </div>
+                        </article>
+                      ))
+                  )}
+                </div>
+              )}
+
               {/* ================= LIVE CHATS ================= */}
               {tab === 'livechats' && (
                 <div className="admin-panel">
@@ -1347,14 +1577,14 @@ export default function AdminPage() {
                         <input
                           value={settings.gemini_model}
                           onChange={(e) => setSettings({ ...settings, gemini_model: e.target.value })}
-                          placeholder="gemini-2.5-flash"
+                          placeholder="gemini-3.8-flash"
                           list="gemini-models"
                         />
                         <datalist id="gemini-models">
+                          <option value="gemini-3.8-flash" />
+                          <option value="gemini-3.8-pro" />
                           <option value="gemini-2.5-flash" />
-                          <option value="gemini-2.5-pro" />
                           <option value="gemini-2.0-flash" />
-                          <option value="gemini-1.5-flash" />
                         </datalist>
                       </div>
                       <div className="form-group">
