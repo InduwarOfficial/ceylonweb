@@ -113,6 +113,16 @@ The floating chat button on every page is a two-mode support window: an **AI ass
 2. **Gemini key** — open <https://aistudio.google.com/apikey>, click *Create API key*, then paste it in **Admin → AI & Bot → Gemini API key** and press **Save AI settings**.
 3. **Email** — the live-chat notification email goes out through the SMTP settings in **Admin → Email**. Set the address that should receive new chats in **Admin → AI & Bot → Live chat notification email** (defaults to the notification email). Use *Send test live-chat email* to confirm.
 
+### Model resilience
+
+Google retires and overloads Gemini models regularly (you may see “This model is currently experiencing high demand”). The bot is built to never show that to a visitor:
+
+- **Thinking budget off** — Gemini 3.x otherwise spends the reply budget “thinking” and returns an empty message.
+- **Hedged requests** — if the preferred model has not answered in 2.5 s the next one starts in parallel; first answer wins.
+- **Model cooldown** — a model that 503s, times out or is retired is skipped for 4 minutes.
+- **Auto-heal** — when a fallback model answers, that name is written back to your settings, so the panel always shows the model that really works.
+- **Model health** — Admin → AI & Bot → **Check models** pings every candidate with your saved key and lets you switch to a healthy one with one click (default: `gemini-3.6-flash`).
+
 ### What the bot does
 
 - Reads the visitor's question first, then answers from a built-in CeylonTraders fact sheet (platforms, registration, ID approval, groups, contacts) plus any **extra instructions** you add in the admin panel.

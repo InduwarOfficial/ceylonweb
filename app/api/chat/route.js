@@ -98,13 +98,26 @@ export async function POST(request) {
       : [];
 
     try {
+      const meta = {};
       const answer = await askGemini({
         apiKey,
         model: settings.gemini_model || AI_DEFAULT_MODEL,
         systemPrompt,
         history: safeHistory,
         message: text,
+        meta,
       });
+
+      // If the saved model name is retired, remember the model that actually
+      // worked so the next request skips the dead one.
+      if (meta.model && meta.model !== settings.gemini_model) {
+        try {
+          const supabase = getSupabaseAdmin();
+          await supabase.from('site_settings').update({ gemini_model: meta.model }).eq('id', 1);
+        } catch (e) {
+          console.error('[chat] could not store the working model:', e.message);
+        }
+      }
 
       const wantsHuman = answer.includes('[[LIVE_CHAT]]');
       const clean = answer.replace(/\[\[LIVE_CHAT\]\]/g, '').trim();
@@ -113,7 +126,7 @@ export async function POST(request) {
         reply: clean,
         requestLiveChat: wantsHuman,
         source: 'gemini',
-        model: settings.gemini_model || AI_DEFAULT_MODEL,
+        model: meta.model || settings.gemini_model || AI_DEFAULT_MODEL,
       });
     } catch (err) {
       console.error('[chat] gemini error:', err.message);
