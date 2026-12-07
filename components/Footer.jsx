@@ -55,20 +55,6 @@ export default function Footer() {
             ))}
           </div>
 
-          <div>
-            <h4>Contact</h4>
-            <a href={SOCIALS.telegram} target="_blank" rel="noreferrer">
-              Telegram — @CeylonTraders18
-            </a>
-            <a href={SOCIALS.whatsapp1} target="_blank" rel="noreferrer">
-              WhatsApp — +94 72 266 0999
-            </a>
-            <a href={SOCIALS.whatsapp2} target="_blank" rel="noreferrer">
-              WhatsApp — +94 76 736 9158
-            </a>
-            <a href={SOCIALS.email}>ceylontraders379@gmail.com</a>
-            <Link href="/contact">Send a message →</Link>
-          </div>
         </div>
 
         <div className="footer-bottom">

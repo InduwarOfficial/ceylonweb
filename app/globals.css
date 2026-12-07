@@ -806,7 +806,7 @@ p {
 
 .footer-grid {
   display: grid;
-  grid-template-columns: 1.6fr 1fr 1fr 1.3fr;
+  grid-template-columns: 1.8fr 1fr 1fr;
   gap: 44px;
   padding-bottom: 44px;
   border-bottom: 1px solid var(--line);
@@ -3298,4 +3298,19 @@ code {
 
 .section-dark .section-bar-wrap::before {
   opacity: 0.3;
+}
+
+/* keep the footer's last line clear of the live-chat bubble on phones */
+@media (max-width: 640px) {
+  .footer-bottom {
+    padding-bottom: 62px;
+  }
+  .credit-icon {
+    width: 30px;
+    height: 30px;
+  }
+  .credit-icon svg {
+    width: 13px;
+    height: 13px;
+  }
 }

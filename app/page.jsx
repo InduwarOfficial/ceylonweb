@@ -7,7 +7,7 @@ import AuthModal from '../components/AuthModal';
 import LiveChat from '../components/LiveChat';
 import Reveal from '../components/Reveal';
 import SectionBar from '../components/SectionBar';
-import { SocialRow, SOCIALS } from '../components/SocialIcons';
+import { SocialRow } from '../components/SocialIcons';
 
 const PLATFORMS = [
   {
@@ -563,19 +563,6 @@ export default function HomePage() {
               <SocialRow />
             </div>
 
-            <p style={{ marginTop: 26, fontSize: '13px' }}>
-              <a href={SOCIALS.whatsapp1} target="_blank" rel="noreferrer">
-                +94 72 266 0999
-              </a>{' '}
-              ·{' '}
-              <a href={SOCIALS.whatsapp2} target="_blank" rel="noreferrer">
-                +94 76 736 9158
-              </a>{' '}
-              ·{' '}
-              <a href={SOCIALS.telegram} target="_blank" rel="noreferrer">
-                @CeylonTraders18
-              </a>
-            </p>
           </Reveal>
         </div>
       </section>
