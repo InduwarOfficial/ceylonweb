@@ -5,6 +5,7 @@ import Footer from '../../components/Footer';
 import AuthModal from '../../components/AuthModal';
 import LiveChat from '../../components/LiveChat';
 import Reveal from '../../components/Reveal';
+import SectionBar from '../../components/SectionBar';
 import { SocialRow, SOCIALS } from '../../components/SocialIcons';
 
 export default function ContactPage() {
@@ -53,6 +54,7 @@ export default function ContactPage() {
         <div className="container">
           <Reveal>
             <div className="section-head">
+              <SectionBar label="Contact" meta="Telegram · WhatsApp · Email" />
               <h2 className="section-title">
                 Contact.
               </h2>

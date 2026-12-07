@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { SOCIALS } from './SocialIcons';
 
 const PLATFORMS = ['Exness', 'Neex', 'Mexc', 'Weex'];
 
@@ -24,6 +25,15 @@ const emptyRegister = {
   platformId: '',
 };
 
+function strength(pw) {
+  if (!pw) return 0;
+  let score = 0;
+  if (pw.length >= 6) score++;
+  if (pw.length >= 10) score++;
+  if (/[^a-zA-Z0-9]/.test(pw) || /[A-Z]/.test(pw)) score++;
+  return Math.min(3, score);
+}
+
 export default function AuthModal({ open, initialMode, onClose }) {
   const router = useRouter();
   const [mode, setMode] = useState('register'); // register | signin
@@ -35,6 +45,7 @@ export default function AuthModal({ open, initialMode, onClose }) {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [waitingPlatform, setWaitingPlatform] = useState('');
+  const [showPw, setShowPw] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -43,6 +54,7 @@ export default function AuthModal({ open, initialMode, onClose }) {
       setError('');
       setSuccess('');
       setWaitingPlatform('');
+      setShowPw(false);
       setForm(emptyRegister);
       setLoginForm({ email: '', password: '' });
       document.body.style.overflow = 'hidden';
@@ -65,6 +77,9 @@ export default function AuthModal({ open, initialMode, onClose }) {
   if (!open) return null;
 
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
+  const pwLevel = strength(form.password);
+
+  const stepIndex = mode === 'signin' ? 2 : step === 'choose' ? 1 : 2;
 
   async function handleRegister(e) {
     e.preventDefault();
@@ -80,7 +95,9 @@ export default function AuthModal({ open, initialMode, onClose }) {
       const data = await res.json();
       if (!res.ok) {
         setError(
-          data.detail ? `${data.error} (${data.detail})` : data.error || 'We could not complete your registration.'
+          data.detail
+            ? `${data.error} (${data.detail})`
+            : data.error || 'We could not complete your registration.'
         );
         return;
       }
@@ -110,9 +127,7 @@ export default function AuthModal({ open, initialMode, onClose }) {
       });
       const data = await res.json();
       if (!res.ok) {
-        if (data.code === 'WAITING') {
-          setWaitingPlatform(data.platform || 'Platform');
-        }
+        if (data.code === 'WAITING') setWaitingPlatform(data.platform || 'Platform');
         setError(
           data.detail ? `${data.error} (${data.detail})` : data.error || 'We could not sign you in.'
         );
@@ -130,282 +145,372 @@ export default function AuthModal({ open, initialMode, onClose }) {
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-box" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+      <div
+        className="modal-box"
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+      >
         <button className="modal-close" onClick={onClose} aria-label="Close">
           ✕
         </button>
 
-        {/* ================= SIGN IN ================= */}
-        {mode === 'signin' && (
-          <>
-            <h3 className="modal-title">Welcome back.</h3>
-            <p className="modal-sub">Sign in with the email and password you registered with.</p>
+        <div className="modal-inner">
+          {/* ---------- header ---------- */}
+          <div className="modal-head">
+            <span className="mh-mark">CT</span>
+            <span className="mh-text">CeylonTraders</span>
+            <span className="mh-step">{stepIndex} / 2</span>
+          </div>
 
-            {waitingPlatform && (
-              <div className="waiting-glass">
-                <span className="hourglass">⏳</span>
-                <h4>Your {waitingPlatform} Id Not Approved By Admin</h4>
-                <p>
-                  Your {waitingPlatform} ID is still awaiting verification. Our admin has been
-                  notified and will approve it shortly.
-                </p>
-                <div className="waiting-dots">
-                  <span />
-                  <span />
-                  <span />
+          <div className="step-track">
+            <span className="done" />
+            <span className={stepIndex >= 2 ? 'done' : 'active'} />
+          </div>
+
+          {/* ================= SIGN IN ================= */}
+          {mode === 'signin' && (
+            <>
+              <h3 className="modal-title">Welcome back.</h3>
+              <p className="modal-sub">
+                Sign in with the email and password you registered with.
+              </p>
+
+              {waitingPlatform && (
+                <div className="wait-card">
+                  <div className="wait-card-inner">
+                    <div className="wait-ring">
+                      <span className="r1" />
+                      <span className="r2" />
+                      <span className="core">⏳</span>
+                    </div>
+
+                    <div className="wait-eyebrow">Verification in progress</div>
+                    <h4 className="wait-title">
+                      Your <em>{waitingPlatform}</em> Id Not Approved By Admin
+                    </h4>
+                    <p className="wait-sub">
+                      Your {waitingPlatform} ID is queued for review. You can sign in the moment
+                      it is approved.
+                    </p>
+
+                    <ul className="wait-steps">
+                      <li>
+                        <span className="tick">✓</span>
+                        <span>Registration received and your ID was submitted.</span>
+                      </li>
+                      <li>
+                        <span className="tick">✓</span>
+                        <span>Our admin has been notified by email.</span>
+                      </li>
+                      <li className="pending">
+                        <span className="tick" />
+                        <span>Waiting for manual approval — usually same day.</span>
+                      </li>
+                    </ul>
+
+                    <div className="wait-actions">
+                      <a href={SOCIALS.whatsapp1} target="_blank" rel="noreferrer">
+                        WhatsApp us
+                      </a>
+                      <a href={SOCIALS.telegram} target="_blank" rel="noreferrer">
+                        Telegram
+                      </a>
+                    </div>
+
+                    <p className="wait-note">You do not need to register again.</p>
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            {error && <div className="form-error">{error}</div>}
-            {success && <div className="form-success">{success}</div>}
+              {error && <div className="form-error">{error}</div>}
+              {success && <div className="form-success">{success}</div>}
 
-            <form onSubmit={handleLogin}>
-              <div className="form-group">
-                <label>Email</label>
-                <input
-                  type="email"
-                  placeholder="you@example.com"
-                  value={loginForm.email}
-                  onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })}
-                  required
-                />
-              </div>
-              <div className="form-group">
-                <label>Password</label>
-                <input
-                  type="password"
-                  placeholder="••••••••"
-                  value={loginForm.password}
-                  onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
-                  required
-                />
-              </div>
-              <button
-                className="btn btn-primary btn-block"
-                style={{ marginTop: 8 }}
-                disabled={loading}
-              >
-                {loading ? <span className="spinner" /> : 'Sign In'}
-              </button>
-            </form>
-
-            <p className="modal-switch">
-              Don&apos;t have an account?{' '}
-              <button
-                onClick={() => {
-                  setMode('register');
-                  setStep('choose');
-                  setError('');
-                  setWaitingPlatform('');
-                }}
-              >
-                Register
-              </button>
-            </p>
-          </>
-        )}
-
-        {/* ================= REGISTER — CHOOSE TYPE ================= */}
-        {mode === 'register' && step === 'choose' && (
-          <>
-            <h3 className="modal-title">Join CeylonTraders.</h3>
-            <p className="modal-sub">
-              Choose how you would like to register. It takes less than a minute.
-            </p>
-
-            <div className="member-type-grid">
-              <div
-                className="member-type-card"
-                onClick={() => {
-                  setMemberType('new');
-                  setStep('form');
-                  setError('');
-                }}
-              >
-                <div className="big-icon">✦</div>
-                <h4>New Member</h4>
-                <p>For traders joining us for the first time</p>
-              </div>
-              <div
-                className="member-type-card"
-                onClick={() => {
-                  setMemberType('existing');
-                  setStep('form');
-                  setError('');
-                }}
-              >
-                <div className="big-icon">◆</div>
-                <h4>Existing Member</h4>
-                <p>For traders who already have a platform account</p>
-              </div>
-            </div>
-
-            <p className="modal-switch">
-              Already have an account?{' '}
-              <button onClick={() => setMode('signin')}>Sign In</button>
-            </p>
-          </>
-        )}
-
-        {/* ================= REGISTER — FORM ================= */}
-        {mode === 'register' && step === 'form' && (
-          <>
-            <button
-              className="back-link"
-              onClick={() => {
-                setStep('choose');
-                setError('');
-              }}
-            >
-              ← Back
-            </button>
-            <h3 className="modal-title">
-              {memberType === 'new' ? 'New Member' : 'Existing Member'}
-            </h3>
-            <p className="modal-sub">
-              {memberType === 'new'
-                ? 'Fill in your details to create your CeylonTraders account.'
-                : 'Add your details and your trading platform ID so we can verify you.'}
-            </p>
-
-            {error && <div className="form-error">{error}</div>}
-            {success && <div className="form-success">{success}</div>}
-
-            <form onSubmit={handleRegister}>
-              <div className="form-group">
-                <label>Name</label>
-                <input
-                  type="text"
-                  placeholder="Your full name"
-                  value={form.name}
-                  onChange={(e) => set('name', e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="form-row">
+              <form onSubmit={handleLogin}>
                 <div className="form-group">
                   <label>Email</label>
                   <input
                     type="email"
                     placeholder="you@example.com"
-                    value={form.email}
-                    onChange={(e) => set('email', e.target.value)}
+                    value={loginForm.email}
+                    onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })}
                     required
+                    autoComplete="email"
                   />
                 </div>
-                <div className="form-group">
-                  <label>Phone Number</label>
-                  <input
-                    type="tel"
-                    placeholder="07X XXX XXXX"
-                    value={form.phone}
-                    onChange={(e) => set('phone', e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
 
-              <div className="form-row">
-                <div className="form-group">
-                  <label>City</label>
-                  <input
-                    type="text"
-                    placeholder="Your city"
-                    value={form.city}
-                    onChange={(e) => set('city', e.target.value)}
-                    required
-                  />
-                </div>
-                <div className="form-group">
-                  <label>Birthday</label>
-                  <input
-                    type="date"
-                    value={form.birthday}
-                    onChange={(e) => set('birthday', e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-
-              {memberType === 'existing' && (
-                <>
-                  <div className="form-group">
-                    <label>Platform</label>
-                    <select
-                      value={form.platform}
-                      onChange={(e) => set('platform', e.target.value)}
-                      required
-                    >
-                      <option value="">Select a platform</option>
-                      {PLATFORMS.map((p) => (
-                        <option key={p} value={p}>
-                          {p}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {form.platform && (
-                    <div className="form-group" style={{ animation: 'fadeUp .45s cubic-bezier(.16,1,.3,1) both' }}>
-                      <label>{idLabel(form.platform)}</label>
-                      <input
-                        type="text"
-                        placeholder={`Your ${form.platform} ${
-                          form.platform === 'Mexc' || form.platform === 'Weex' ? 'UID' : 'ID'
-                        }`}
-                        value={form.platformId}
-                        onChange={(e) => set('platformId', e.target.value)}
-                        required
-                      />
-                      <p className="field-hint">
-                        Your ID is checked against our verified list. If it is not there yet, an
-                        admin will approve it manually.
-                      </p>
-                    </div>
-                  )}
-                </>
-              )}
-
-              <div className="form-row">
                 <div className="form-group">
                   <label>Password</label>
-                  <input
-                    type="password"
-                    placeholder="At least 6 characters"
-                    value={form.password}
-                    onChange={(e) => set('password', e.target.value)}
-                    required
-                  />
+                  <div className="input-action">
+                    <input
+                      type={showPw ? 'text' : 'password'}
+                      placeholder="••••••••"
+                      value={loginForm.password}
+                      onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
+                      required
+                      autoComplete="current-password"
+                    />
+                    <button type="button" onClick={() => setShowPw(!showPw)} aria-label="Toggle password">
+                      {showPw ? 'HIDE' : 'SHOW'}
+                    </button>
+                  </div>
                 </div>
-                <div className="form-group">
-                  <label>Confirm Password</label>
-                  <input
-                    type="password"
-                    placeholder="Re-enter your password"
-                    value={form.confirmPassword}
-                    onChange={(e) => set('confirmPassword', e.target.value)}
-                    required
-                  />
+
+                <button
+                  className="btn btn-primary btn-block"
+                  style={{ marginTop: 12 }}
+                  disabled={loading}
+                >
+                  {loading ? <span className="spinner" /> : 'Sign In'}
+                </button>
+              </form>
+
+              <p className="modal-switch">
+                Don&apos;t have an account?{' '}
+                <button
+                  onClick={() => {
+                    setMode('register');
+                    setStep('choose');
+                    setError('');
+                    setWaitingPlatform('');
+                  }}
+                >
+                  Register
+                </button>
+              </p>
+            </>
+          )}
+
+          {/* ================= REGISTER — CHOOSE ================= */}
+          {mode === 'register' && step === 'choose' && (
+            <>
+              <h3 className="modal-title">Join CeylonTraders.</h3>
+              <p className="modal-sub">
+                Choose how you would like to register. It takes less than a minute.
+              </p>
+
+              <div className="member-type-grid">
+                <div
+                  className="member-type-card"
+                  onClick={() => {
+                    setMemberType('new');
+                    setStep('form');
+                    setError('');
+                  }}
+                >
+                  <div className="big-icon">✦</div>
+                  <h4>New Member</h4>
+                  <p>For traders joining us for the first time</p>
+                  <span className="mt-arrow">Continue →</span>
+                </div>
+
+                <div
+                  className="member-type-card"
+                  onClick={() => {
+                    setMemberType('existing');
+                    setStep('form');
+                    setError('');
+                  }}
+                >
+                  <div className="big-icon">◆</div>
+                  <h4>Existing Member</h4>
+                  <p>For traders who already have a platform account</p>
+                  <span className="mt-arrow">Continue →</span>
                 </div>
               </div>
 
-              <button
-                className="btn btn-primary btn-block"
-                style={{ marginTop: 8 }}
-                disabled={loading}
-              >
-                {loading ? <span className="spinner" /> : 'Register'}
-              </button>
-            </form>
+              <p className="modal-switch">
+                Already have an account? <button onClick={() => setMode('signin')}>Sign In</button>
+              </p>
+            </>
+          )}
 
-            <p className="modal-switch">
-              Already have an account?{' '}
-              <button onClick={() => setMode('signin')}>Sign In</button>
-            </p>
-          </>
-        )}
+          {/* ================= REGISTER — FORM ================= */}
+          {mode === 'register' && step === 'form' && (
+            <>
+              <button
+                className="back-link"
+                onClick={() => {
+                  setStep('choose');
+                  setError('');
+                }}
+              >
+                ← Back
+              </button>
+
+              <h3 className="modal-title">
+                {memberType === 'new' ? 'New Member' : 'Existing Member'}
+              </h3>
+              <p className="modal-sub">
+                {memberType === 'new'
+                  ? 'Fill in your details to create your CeylonTraders account.'
+                  : 'Add your details and your trading platform ID so we can verify you.'}
+              </p>
+
+              {error && <div className="form-error">{error}</div>}
+              {success && <div className="form-success">{success}</div>}
+
+              <form onSubmit={handleRegister}>
+                <div className="form-group">
+                  <label>Name</label>
+                  <input
+                    type="text"
+                    placeholder="Your full name"
+                    value={form.name}
+                    onChange={(e) => set('name', e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Email</label>
+                    <input
+                      type="email"
+                      placeholder="you@example.com"
+                      value={form.email}
+                      onChange={(e) => set('email', e.target.value)}
+                      required
+                      autoComplete="email"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Phone Number</label>
+                    <input
+                      type="tel"
+                      placeholder="07X XXX XXXX"
+                      value={form.phone}
+                      onChange={(e) => set('phone', e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>City</label>
+                    <input
+                      type="text"
+                      placeholder="Your city"
+                      value={form.city}
+                      onChange={(e) => set('city', e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Birthday</label>
+                    <input
+                      type="date"
+                      value={form.birthday}
+                      onChange={(e) => set('birthday', e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+
+                {memberType === 'existing' && (
+                  <>
+                    <div className="form-group">
+                      <label>Platform</label>
+                      <select
+                        value={form.platform}
+                        onChange={(e) => set('platform', e.target.value)}
+                        required
+                      >
+                        <option value="">Select a platform</option>
+                        {PLATFORMS.map((p) => (
+                          <option key={p} value={p}>
+                            {p}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {form.platform && (
+                      <div
+                        className="form-group"
+                        style={{
+                          animation: 'fadeUp .45s cubic-bezier(.16,1,.3,1) both',
+                        }}
+                      >
+                        <label>{idLabel(form.platform)}</label>
+                        <input
+                          type="text"
+                          placeholder={`Your ${form.platform} ${
+                            form.platform === 'Mexc' || form.platform === 'Weex' ? 'UID' : 'ID'
+                          }`}
+                          value={form.platformId}
+                          onChange={(e) => set('platformId', e.target.value)}
+                          required
+                        />
+                        <p className="field-hint">
+                          Checked against our verified list — if it is not there yet, an admin
+                          approves it manually.
+                        </p>
+                      </div>
+                    )}
+                  </>
+                )}
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Password</label>
+                    <input
+                      type="password"
+                      placeholder="At least 6 characters"
+                      value={form.password}
+                      onChange={(e) => set('password', e.target.value)}
+                      required
+                      autoComplete="new-password"
+                    />
+                    {form.password && (
+                      <>
+                        <div className={`pw-meter l${pwLevel}`}>
+                          <i />
+                          <i />
+                          <i />
+                        </div>
+                        <p className="pw-hint">
+                          {pwLevel === 1
+                            ? 'Weak — add a few more characters'
+                            : pwLevel === 2
+                              ? 'Good — mix in a number or symbol'
+                              : 'Strong password'}
+                        </p>
+                      </>
+                    )}
+                  </div>
+                  <div className="form-group">
+                    <label>Confirm Password</label>
+                    <input
+                      type="password"
+                      placeholder="Re-enter your password"
+                      value={form.confirmPassword}
+                      onChange={(e) => set('confirmPassword', e.target.value)}
+                      required
+                      autoComplete="new-password"
+                    />
+                    {form.confirmPassword && form.password !== form.confirmPassword && (
+                      <p className="pw-hint">Passwords do not match yet</p>
+                    )}
+                  </div>
+                </div>
+
+                <button
+                  className="btn btn-primary btn-block"
+                  style={{ marginTop: 12 }}
+                  disabled={loading}
+                >
+                  {loading ? <span className="spinner" /> : 'Create account'}
+                </button>
+              </form>
+
+              <p className="modal-switch">
+                Already have an account? <button onClick={() => setMode('signin')}>Sign In</button>
+              </p>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

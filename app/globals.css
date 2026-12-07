@@ -2178,3 +2178,933 @@ code {
     display: inline-flex;
   }
 }
+
+/* ============================================================
+   PREMIUM LAYER — iridescent glass, section bars, refined modal
+   Still monochrome at heart: colour appears only as a faint
+   light refraction inside the glass, never as a flat fill.
+   ============================================================ */
+
+@property --angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+:root {
+  --aurora-1: 122, 144, 255;
+  --aurora-2: 176, 138, 255;
+  --aurora-3: 116, 219, 200;
+  --aurora-4: 255, 178, 214;
+  --glass-hi: rgba(255, 255, 255, 0.92);
+}
+
+/* ---------- ambient light behind the hero ---------- */
+.aurora {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(70px);
+  pointer-events: none;
+  opacity: 0.5;
+  will-change: transform;
+}
+
+.aurora-a {
+  width: 460px;
+  height: 460px;
+  left: -120px;
+  top: -80px;
+  background: radial-gradient(circle, rgba(var(--aurora-1), 0.35), transparent 68%);
+  animation: floatA 18s ease-in-out infinite;
+}
+
+.aurora-b {
+  width: 520px;
+  height: 520px;
+  right: -160px;
+  top: 40px;
+  background: radial-gradient(circle, rgba(var(--aurora-2), 0.28), transparent 68%);
+  animation: floatB 22s ease-in-out infinite;
+}
+
+.aurora-c {
+  width: 420px;
+  height: 420px;
+  left: 40%;
+  bottom: -180px;
+  background: radial-gradient(circle, rgba(var(--aurora-3), 0.24), transparent 70%);
+  animation: floatA 26s ease-in-out infinite reverse;
+}
+
+/* ---------- SECTION GLASS BAR ---------- */
+.section-bar-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 26px;
+}
+
+.section-bar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 20px;
+  border-radius: var(--pill);
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.7);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.06);
+  animation: fadeUp 0.8s var(--ease) both;
+}
+
+/* the rotating colour ring */
+.section-bar::before {
+  content: "";
+  position: absolute;
+  inset: -140%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(var(--aurora-1), 0.55) 45deg,
+    rgba(var(--aurora-2), 0.5) 110deg,
+    transparent 170deg,
+    rgba(var(--aurora-3), 0.45) 240deg,
+    rgba(var(--aurora-4), 0.4) 300deg,
+    transparent 360deg
+  );
+  animation: spinSlow 9s linear infinite;
+}
+
+/* the frosted core that leaves a 1px glowing rim */
+.section-bar::after {
+  content: "";
+  position: absolute;
+  inset: 1.2px;
+  border-radius: inherit;
+  background: rgba(255, 255, 255, 0.88);
+}
+
+.section-bar > * {
+  position: relative;
+  z-index: 2;
+}
+
+.section-bar .sb-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink);
+  animation: pulseDot 2.6s ease-in-out infinite;
+  flex-shrink: 0;
+}
+
+.section-bar .sb-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.section-bar .sb-sep {
+  width: 1px;
+  height: 12px;
+  background: var(--line);
+}
+
+.section-bar .sb-meta {
+  font-size: 12px;
+  color: var(--ink-4);
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+}
+
+/* dark sections */
+.section-dark .section-bar {
+  background: rgba(24, 24, 27, 0.62);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.4);
+}
+.section-dark .section-bar::after {
+  background: rgba(14, 14, 16, 0.9);
+}
+.section-dark .section-bar .sb-label {
+  color: #e5e5ea;
+}
+.section-dark .section-bar .sb-dot {
+  background: #f5f5f7;
+}
+.section-dark .section-bar .sb-sep {
+  background: rgba(255, 255, 255, 0.18);
+}
+.section-dark .section-bar .sb-meta {
+  color: #86868b;
+}
+
+/* ---------- glass hairline between sections ---------- */
+.glass-rule {
+  position: relative;
+  height: 1px;
+  max-width: var(--maxw);
+  margin: 0 auto;
+  background: linear-gradient(90deg, transparent, var(--line), transparent);
+  overflow: hidden;
+}
+.glass-rule::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -30%;
+  width: 30%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(var(--aurora-1), 0.9),
+    rgba(var(--aurora-2), 0.9),
+    transparent
+  );
+  animation: glint 7s ease-in-out infinite;
+}
+
+/* ---------- card sheen on hover ---------- */
+.card {
+  position: relative;
+  overflow: hidden;
+}
+
+.card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    130deg,
+    transparent 30%,
+    rgba(var(--aurora-1), 0.06) 45%,
+    rgba(var(--aurora-2), 0.07) 55%,
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity 0.6s var(--ease-apple);
+  pointer-events: none;
+}
+
+.card:hover::after {
+  opacity: 1;
+}
+
+/* ============================================================
+   AUTH MODAL — production polish
+   ============================================================ */
+
+.modal-overlay::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(520px 320px at 22% 18%, rgba(var(--aurora-1), 0.16), transparent 70%),
+    radial-gradient(520px 320px at 78% 82%, rgba(var(--aurora-2), 0.14), transparent 70%);
+  pointer-events: none;
+  animation: fadeIn 0.5s var(--ease-apple);
+}
+
+.modal-box {
+  position: relative;
+  padding: 0;
+  overflow: hidden auto;
+  background: #fff;
+  border: none;
+  box-shadow: 0 44px 110px rgba(0, 0, 0, 0.34), 0 0 0 1px rgba(0, 0, 0, 0.05);
+}
+
+/* animated iridescent rim */
+.modal-box::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.2px;
+  background: conic-gradient(
+    from var(--angle),
+    rgba(var(--aurora-1), 0.65),
+    rgba(var(--aurora-2), 0.55),
+    rgba(var(--aurora-4), 0.45),
+    rgba(var(--aurora-3), 0.5),
+    rgba(var(--aurora-1), 0.65)
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: spinAngle 9s linear infinite;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.modal-inner {
+  position: relative;
+  z-index: 2;
+  padding: 34px 34px 30px;
+}
+
+/* header */
+.modal-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 22px;
+}
+
+.modal-head .mh-mark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  flex-shrink: 0;
+}
+
+.modal-head .mh-text {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.modal-head .mh-step {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--ink-4);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+/* step progress */
+.step-track {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 24px;
+}
+
+.step-track span {
+  flex: 1;
+  height: 2.5px;
+  border-radius: 999px;
+  background: var(--line-soft);
+  overflow: hidden;
+  position: relative;
+}
+
+.step-track span.done {
+  background: var(--ink);
+}
+
+.step-track span.active::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    var(--ink),
+    rgba(var(--aurora-1), 0.9),
+    rgba(var(--aurora-2), 0.9)
+  );
+  transform-origin: left;
+  animation: trackGrow 0.7s var(--ease) both;
+}
+
+/* member type cards */
+.member-type-card {
+  background: linear-gradient(180deg, #ffffff, var(--bg-soft));
+  border: 1px solid var(--line-soft);
+  padding: 26px 18px 24px;
+}
+
+.member-type-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(
+    from var(--angle),
+    transparent 0%,
+    rgba(var(--aurora-1), 0.75) 25%,
+    rgba(var(--aurora-2), 0.7) 50%,
+    transparent 75%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.45s var(--ease-apple);
+  animation: spinAngle 6s linear infinite;
+  pointer-events: none;
+}
+
+.member-type-card:hover::before {
+  opacity: 1;
+}
+
+.member-type-card .big-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 14px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid var(--line-soft);
+  font-size: 16px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+  filter: none;
+}
+
+.member-type-card:hover .big-icon {
+  border-color: transparent;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.12);
+}
+
+.member-type-card .mt-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-4);
+  gap: 5px;
+  transition: color 0.3s var(--ease-apple), transform 0.3s var(--ease-apple);
+}
+
+.member-type-card:hover .mt-arrow {
+  color: var(--ink);
+  transform: translateX(3px);
+}
+
+/* password meter */
+.pw-meter {
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.pw-meter i {
+  flex: 1;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--line-soft);
+  transition: background 0.35s var(--ease-apple);
+}
+
+.pw-meter.l1 i:nth-child(1) {
+  background: var(--ink-4);
+}
+.pw-meter.l2 i:nth-child(-n + 2) {
+  background: var(--ink-2);
+}
+.pw-meter.l3 i {
+  background: var(--ink);
+}
+
+.pw-hint {
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: var(--ink-4);
+  letter-spacing: -0.004em;
+}
+
+/* input with trailing action */
+.input-action {
+  position: relative;
+}
+
+.input-action input {
+  padding-right: 46px;
+}
+
+.input-action button {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-4);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s var(--ease-apple);
+}
+
+.input-action button:hover {
+  background: rgba(0, 0, 0, 0.05);
+  color: var(--ink);
+}
+
+/* ============================================================
+   WAITING STATE — verification card
+   ============================================================ */
+
+.wait-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  padding: 1px;
+  margin-bottom: 20px;
+  background: conic-gradient(
+    from var(--angle),
+    rgba(var(--aurora-1), 0.9),
+    rgba(var(--aurora-2), 0.8),
+    rgba(var(--aurora-4), 0.7),
+    rgba(var(--aurora-3), 0.8),
+    rgba(var(--aurora-1), 0.9)
+  );
+  animation: spinAngle 7s linear infinite;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.18);
+}
+
+.wait-card-inner {
+  position: relative;
+  overflow: hidden;
+  border-radius: calc(var(--r-lg) - 1px);
+  padding: 26px 24px 22px;
+  background: radial-gradient(120% 120% at 50% 0%, #1b1b1f 0%, #0b0b0d 70%);
+  color: #f5f5f7;
+  text-align: center;
+}
+
+.wait-card-inner::before {
+  content: "";
+  position: absolute;
+  inset: -50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(var(--aurora-1), 0.16) 60deg,
+    rgba(var(--aurora-2), 0.14) 130deg,
+    transparent 200deg,
+    rgba(var(--aurora-3), 0.12) 280deg,
+    transparent 360deg
+  );
+  animation: spinSlow 12s linear infinite;
+  pointer-events: none;
+}
+
+.wait-card-inner > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* pulsing verification ring */
+.wait-ring {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 16px;
+  display: grid;
+  place-items: center;
+}
+
+.wait-ring .r1,
+.wait-ring .r2 {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(var(--aurora-1), 0.55);
+  animation: ringPulse 2.6s ease-out infinite;
+}
+
+.wait-ring .r2 {
+  animation-delay: 1.3s;
+  border-color: rgba(var(--aurora-2), 0.5);
+}
+
+.wait-ring .core {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-size: 16px;
+  animation: breathe 2.6s ease-in-out infinite;
+}
+
+.wait-eyebrow {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+  margin-bottom: 8px;
+}
+
+.wait-title {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.32;
+  color: #fff;
+}
+
+.wait-title em {
+  font-style: normal;
+  background: linear-gradient(
+    92deg,
+    rgba(var(--aurora-1), 1),
+    rgba(var(--aurora-2), 1),
+    rgba(var(--aurora-3), 1)
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.wait-sub {
+  margin: 9px auto 0;
+  max-width: 32ch;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* steps inside the waiting card */
+.wait-steps {
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+  display: grid;
+  gap: 9px;
+}
+
+.wait-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.wait-steps .tick {
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #fff;
+  margin-top: 1px;
+}
+
+.wait-steps li.pending .tick {
+  background: transparent;
+  border-style: dashed;
+  animation: pulseDot 2s ease-in-out infinite;
+}
+
+.wait-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.wait-actions a {
+  flex: 1;
+  padding: 10px 12px;
+  border-radius: var(--pill);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f5f5f7;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  transition: all 0.3s var(--ease-apple);
+}
+
+.wait-actions a:hover {
+  background: #f5f5f7;
+  color: #000;
+  border-color: #f5f5f7;
+}
+
+.wait-note {
+  margin-top: 14px;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.38);
+  letter-spacing: -0.002em;
+}
+
+/* ============================================================
+   KEYFRAMES
+   ============================================================ */
+
+@keyframes spinAngle {
+  to {
+    --angle: 360deg;
+  }
+}
+
+@keyframes spinSlow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes glint {
+  0% {
+    left: -30%;
+  }
+  55%,
+  100% {
+    left: 110%;
+  }
+}
+
+@keyframes floatA {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(30px, -28px, 0) scale(1.08);
+  }
+}
+
+@keyframes floatB {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-36px, 26px, 0) scale(1.06);
+  }
+}
+
+@keyframes trackGrow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes ringPulse {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---------- responsive / motion ---------- */
+@media (max-width: 860px) {
+  .modal-inner {
+    padding: 28px 22px 24px;
+  }
+  .aurora {
+    opacity: 0.32;
+    filter: blur(60px);
+  }
+  .section-bar .sb-meta {
+    display: none;
+  }
+  .section-bar .sb-sep {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section-bar::before,
+  .modal-box::before,
+  .wait-card,
+  .aurora,
+  .glass-rule::after,
+  .wait-ring .r1,
+  .wait-ring .r2 {
+    animation: none !important;
+  }
+  .card::after {
+    display: none;
+  }
+}
+
+/* ---------- make the glass light readable ---------- */
+.section-bar-wrap {
+  position: relative;
+  isolation: isolate;
+}
+
+/* soft coloured halo behind the bar */
+.section-bar-wrap::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(340px, 80%);
+  height: 52px;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  background: conic-gradient(
+    from 0deg,
+    rgba(var(--aurora-1), 0.9),
+    rgba(var(--aurora-2), 0.85),
+    rgba(var(--aurora-4), 0.8),
+    rgba(var(--aurora-3), 0.85),
+    rgba(var(--aurora-1), 0.9)
+  );
+  filter: blur(22px);
+  opacity: 0.32;
+  animation: spinSlow 11s linear infinite;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.section-dark .section-bar-wrap::before {
+  opacity: 0.45;
+}
+
+/* a slightly thicker rim so the refraction is visible on screen */
+.section-bar::after {
+  inset: 1.6px;
+}
+
+/* ---------- hero glass chips: same treatment ---------- */
+.glass-chip {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.glass-chip::before {
+  content: "";
+  position: absolute;
+  inset: -150%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(var(--aurora-1), 0.6) 60deg,
+    rgba(var(--aurora-2), 0.55) 130deg,
+    transparent 200deg,
+    rgba(var(--aurora-3), 0.5) 270deg,
+    transparent 340deg
+  );
+  animation: spinSlow 10s linear infinite;
+  pointer-events: none;
+}
+
+.glass-chip::after {
+  content: "";
+  position: absolute;
+  inset: 1.6px;
+  border-radius: inherit;
+  background: rgba(255, 255, 255, 0.82);
+  pointer-events: none;
+}
+
+.glass-chip > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* hover: let a little more light through */
+.glass-chip:hover::after {
+  background: rgba(255, 255, 255, 0.7);
+}
+
+/* ---------- button light sweep ---------- */
+.btn-primary,
+.btn-gold {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-primary::after,
+.btn-gold::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -60%;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(
+    100deg,
+    transparent,
+    rgba(255, 255, 255, 0.22),
+    transparent
+  );
+  transform: skewX(-18deg);
+  transition: left 0.6s var(--ease-apple);
+}
+
+.btn-primary:hover::after,
+.btn-gold:hover::after {
+  left: 120%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section-bar-wrap::before,
+  .glass-chip::before {
+    animation: none !important;
+  }
+}
+
+/* header: keep the step counter clear of the close button */
+.modal-head {
+  padding-right: 42px;
+}
+
+.modal-head .mh-step {
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+}
+
+.pw-meter {
+  margin-top: 9px;
+}
+
+/* keep the icon monochrome inside the coloured glass */
+.wait-ring .core {
+  filter: grayscale(1);
+}

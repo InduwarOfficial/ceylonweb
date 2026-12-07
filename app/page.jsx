@@ -6,6 +6,7 @@ import Footer from '../components/Footer';
 import AuthModal from '../components/AuthModal';
 import LiveChat from '../components/LiveChat';
 import Reveal from '../components/Reveal';
+import SectionBar from '../components/SectionBar';
 import { SocialRow, SOCIALS } from '../components/SocialIcons';
 
 const PLATFORMS = [
@@ -164,6 +165,9 @@ export default function HomePage() {
 
       {/* ===================== HERO ===================== */}
       <section className="hero" id="home">
+        <div className="aurora aurora-a" aria-hidden="true" />
+        <div className="aurora aurora-b" aria-hidden="true" />
+        <div className="aurora aurora-c" aria-hidden="true" />
         <div className="container">
           <span className="hero-badge">Sri Lanka&apos;s trusted trading community</span>
 
@@ -243,6 +247,7 @@ export default function HomePage() {
         <div className="container">
           <Reveal>
             <div className="section-head">
+              <SectionBar label="Platforms" meta="Exness · Neex · Mexc · Weex" />
               <h2 className="section-title">
                 Four platforms.
                 <span className="accent"> One community.</span>
@@ -284,6 +289,7 @@ export default function HomePage() {
         <div className="container">
           <Reveal>
             <div className="section-head">
+              <SectionBar label="Why us" meta="Verified members · Real support" />
               <h2 className="section-title">
                 Why CeylonTraders.
               </h2>
@@ -309,11 +315,14 @@ export default function HomePage() {
         </div>
       </section>
 
+      <div className="glass-rule" aria-hidden="true" />
+
       {/* ===================== HOW IT WORKS ===================== */}
       <section className="section">
         <div className="container">
           <Reveal>
             <div className="section-head">
+              <SectionBar label="How it works" meta="Under five minutes" />
               <h2 className="section-title">Three steps in.</h2>
               <p className="section-sub">From the homepage to the private group.</p>
             </div>
@@ -359,6 +368,7 @@ export default function HomePage() {
         <div className="container">
           <Reveal>
             <div className="section-head">
+              <SectionBar label="Feedback" meta="From verified members" />
               <h2 className="section-title">In their words.</h2>
               <p className="section-sub">Feedback from members who trade with us.</p>
             </div>
@@ -441,11 +451,14 @@ export default function HomePage() {
         </div>
       </section>
 
+      <div className="glass-rule" aria-hidden="true" />
+
       {/* ===================== FAQ ===================== */}
       <section className="section">
         <div className="container" style={{ maxWidth: 820 }}>
           <Reveal>
             <div className="section-head">
+              <SectionBar label="FAQ" meta="Everything you need to know" />
               <h2 className="section-title">Questions.</h2>
             </div>
           </Reveal>
@@ -466,6 +479,7 @@ export default function HomePage() {
       <section className="section section-dark" id="contact-cta">
         <div className="container" style={{ textAlign: 'center' }}>
           <Reveal>
+            <SectionBar label="Get started" meta="Free to join" />
             <h2 className="section-title" style={{ fontSize: 'clamp(2rem, 5vw, 3.4rem)' }}>
               Start today.
             </h2>
