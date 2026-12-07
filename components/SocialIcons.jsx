@@ -1,8 +1,15 @@
 // Social media icons + links for CeylonTraders
+
+// Open a WhatsApp chat with a number (with an opening line already typed)
+export const waLink = (number, text = 'Hey I am From Ceylon Traders Website') =>
+  `https://wa.me/${number}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
+
 export const SOCIALS = {
   // Group invite links (never displayed as text — only opened on click)
   whatsapp1: 'https://chat.whatsapp.com/IUArtw6y3rjJQJ4MVXG8tm?s=cl&p=i&iam=2',
-  whatsapp2: 'https://wa.me/94767369158',
+  // direct chat with the main support number — used by every WhatsApp icon
+  whatsappDirect: waLink('94722660999'),
+  whatsapp2: waLink('94767369158'),
   telegram: 'https://t.me/ceylonTraderssl',
   facebook: 'https://www.facebook.com/CeylonTraders',
   tiktok: 'https://www.tiktok.com/@ceylontraders',
@@ -64,7 +71,7 @@ export function ShareIcon() {
 }
 
 const ITEMS = [
-  { key: 'whatsapp1', label: 'WhatsApp', href: SOCIALS.whatsapp1, Icon: WhatsAppIcon, external: true },
+  { key: 'whatsapp', label: 'WhatsApp', href: SOCIALS.whatsappDirect, Icon: WhatsAppIcon, external: true },
   { key: 'telegram', label: 'Telegram', href: SOCIALS.telegram, Icon: TelegramIcon, external: true },
   { key: 'facebook', label: 'Facebook', href: SOCIALS.facebook, Icon: FacebookIcon, external: true },
   { key: 'tiktok', label: 'TikTok', href: SOCIALS.tiktok, Icon: TikTokIcon, external: true },

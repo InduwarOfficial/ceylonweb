@@ -93,7 +93,7 @@ export default function ContactPage() {
                   </div>
                   <div>
                     <b>WhatsApp</b>
-                    <a href={SOCIALS.whatsapp1} target="_blank" rel="noreferrer">
+                    <a href={SOCIALS.whatsappDirect} target="_blank" rel="noreferrer">
                       +94 72 266 0999
                     </a>
                     <a href={SOCIALS.whatsapp2} target="_blank" rel="noreferrer">
