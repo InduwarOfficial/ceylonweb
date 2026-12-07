@@ -3,6 +3,7 @@ import Logo from './Logo';
 import { useState } from 'react';
 import Link from 'next/link';
 import { SocialRow, FacebookIcon, WhatsAppIcon } from './SocialIcons';
+import { PLATFORM_NAMES, platformUrl } from '../lib/platformLinks';
 
 /* ------------------------------------------------------------------
    Designer credit — change these two links to point at Induwara's
@@ -15,13 +16,7 @@ export const DESIGNER = {
     'https://wa.me/94764247716?text=Hey%20I%20am%20From%20Ceylon%20Traders%20Website',
 };
 
-const PLATFORM_LINKS = [
-  { name: 'Exness', url: 'https://www.exness.com' },
-  { name: 'Neex', url: 'https://www.neex.com' },
-  { name: 'Binance', url: 'https://www.binance.com' },
-  { name: 'Mexc', url: 'https://www.mexc.com' },
-  { name: 'Weex', url: 'https://www.weex.com' },
-];
+const PLATFORM_LINKS = PLATFORM_NAMES.map((name) => ({ name, url: platformUrl(name) }));
 
 export default function Footer() {
   const [creditOpen, setCreditOpen] = useState(false);

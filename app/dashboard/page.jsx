@@ -6,13 +6,14 @@ import Link from 'next/link';
 import { SocialRow, SOCIALS, WhatsAppIcon, TelegramIcon } from '../../components/SocialIcons';
 import SectionBar from '../../components/SectionBar';
 import { profilePhoto } from '../../lib/image';
+import { platformUrl } from '../../lib/platformLinks';
 
 const PLATFORM_LINKS = [
-  { name: 'Exness', url: 'https://www.exness.com', logo: '/logos/exness.png' },
-  { name: 'Neex', url: 'https://www.neex.com', logo: '/logos/neex.png' },
-  { name: 'Binance', url: 'https://www.binance.com', logo: '/logos/binance.png' },
-  { name: 'Mexc', url: 'https://www.mexc.com', logo: '/logos/mexc.png' },
-  { name: 'Weex', url: 'https://www.weex.com', logo: '/logos/weex.png' },
+  { name: 'Exness', url: platformUrl('Exness'), logo: '/logos/exness.png' },
+  { name: 'Neex', url: platformUrl('Neex'), logo: '/logos/neex.png' },
+  { name: 'Binance', url: platformUrl('Binance'), logo: '/logos/binance.png' },
+  { name: 'Mexc', url: platformUrl('Mexc'), logo: '/logos/mexc.png' },
+  { name: 'Weex', url: platformUrl('Weex'), logo: '/logos/weex.png' },
 ];
 
 const GROUPS = [

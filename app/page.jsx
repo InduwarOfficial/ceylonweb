@@ -8,41 +8,42 @@ import LiveChat from '../components/LiveChat';
 import Reveal from '../components/Reveal';
 import SectionBar from '../components/SectionBar';
 import { SocialRow } from '../components/SocialIcons';
+import { platformUrl } from '../lib/platformLinks';
 
 const PLATFORMS = [
   {
     name: 'Exness',
     logo: '/logos/exness.png',
     desc: "One of the world's most trusted brokers. Tight spreads, instant withdrawals and deep liquidity.",
-    url: 'https://www.exness.com',
+    url: platformUrl('Exness'),
     tag: 'Most popular',
   },
   {
     name: 'Neex',
     logo: '/logos/neex.png',
     desc: 'A reliable Forex and CFD platform with flexible leverage and a clean, fast trading terminal.',
-    url: 'https://www.neex.com',
+    url: platformUrl('Neex'),
     tag: 'Recommended',
   },
   {
     name: 'Binance',
     logo: '/logos/binance.png',
     desc: 'The largest crypto exchange in the world. Deep liquidity, spot and futures, and a powerful app.',
-    url: 'https://www.binance.com',
+    url: platformUrl('Binance'),
     tag: 'Crypto leader',
   },
   {
     name: 'Mexc',
     logo: '/logos/mexc.png',
     desc: 'A global crypto exchange with over a thousand listed coins, deep books and low fees.',
-    url: 'https://www.mexc.com',
+    url: platformUrl('Mexc'),
     tag: 'Crypto',
   },
   {
     name: 'Weex',
     logo: '/logos/weex.png',
     desc: 'Simple, secure and beginner friendly — a smooth entry point into crypto and derivatives.',
-    url: 'https://www.weex.com',
+    url: platformUrl('Weex'),
     tag: 'Beginner friendly',
   },
 ];
