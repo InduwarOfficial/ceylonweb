@@ -47,6 +47,8 @@ function shape(data) {
     feedback_review: typeof data.feedback_review === 'boolean' ? data.feedback_review : true,
     analysis_auto_approve: data.analysis_auto_approve === true,
     analysis_image_days: data.analysis_image_days ?? 7,
+    // hero background logo — 0 = hidden, 100 = full strength
+    hero_logo_opacity: data.hero_logo_opacity ?? 8,
   };
 }
 
@@ -216,6 +218,13 @@ export async function POST(request) {
     );
   }
 
+  if (body.hero_logo_opacity !== undefined) {
+    updateData.hero_logo_opacity = Math.min(
+      100,
+      Math.max(0, parseInt(body.hero_logo_opacity ?? '8', 10) || 0)
+    );
+  }
+
   let { data, error } = await supabase
     .from('site_settings')
     .update(updateData)
@@ -225,6 +234,18 @@ export async function POST(request) {
 
   // A database that has not run the newest SQL has no analysis_review column —
   // drop it and save the rest instead of failing the whole form.
+  if (error && /hero_logo_opacity/i.test(error.message || '')) {
+    delete updateData.hero_logo_opacity;
+    const retry = await supabase
+      .from('site_settings')
+      .update(updateData)
+      .eq('id', 1)
+      .select('*')
+      .single();
+    data = retry.data;
+    error = retry.error;
+  }
+
   if (error && /contact_email/i.test(error.message || '')) {
     delete updateData.contact_email;
     const retry = await supabase

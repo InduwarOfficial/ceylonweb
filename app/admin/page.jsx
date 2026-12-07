@@ -17,6 +17,7 @@ const TABS = [
   { id: 'analysis', label: 'Analysis' },
   { id: 'livechats', label: 'Live Chats' },
   { id: 'ai', label: 'AI & Bot' },
+  { id: 'appearance', label: 'Appearance' },
 ];
 
 const EMPTY_SETTINGS = {
@@ -35,6 +36,7 @@ const EMPTY_SETTINGS = {
   bot_instructions: '',
   livechat_email: '',
   contact_email: '',
+    hero_logo_opacity: 8,
   livechat_online: true,
   analysis_enabled: true,
   analysis_review: false,
@@ -62,6 +64,8 @@ export default function AdminPage() {
   const [smtpPass, setSmtpPass] = useState('');
   const [loading, setLoading] = useState(true);
   const [sessionExpired, setSessionExpired] = useState(false);
+  // hero watermark strength, kept as its own state so the slider feels instant
+  const [heroOpacity, setHeroOpacity] = useState(8);
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
 
@@ -123,7 +127,11 @@ export default function AdminPage() {
       setMembers(m.members || []);
       setIds(i.ids || []);
       setPending(a.pending || []);
-      if (s.settings) setSettings(s.settings);
+      if (s.settings) {
+        setSettings(s.settings);
+        if (s.settings.hero_logo_opacity !== undefined)
+          setHeroOpacity(s.settings.hero_logo_opacity);
+      }
       setFeedbacks(f.feedbacks || []);
       setMessages(c.messages || []);
       setHealth(h);
@@ -453,7 +461,7 @@ export default function AdminPage() {
       const res = await adminFetch('/api/admin/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...settings, smtp_pass: smtpPass }),
+        body: JSON.stringify({ ...settings, hero_logo_opacity: heroOpacity, smtp_pass: smtpPass }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Could not save.');
@@ -663,7 +671,7 @@ export default function AdminPage() {
     const res = await adminFetch('/api/admin/settings', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...settings, smtp_pass: smtpPass }),
+      body: JSON.stringify({ ...settings, hero_logo_opacity: heroOpacity, smtp_pass: smtpPass }),
     });
     const data = await res.json();
     if (res.ok) {
@@ -2205,6 +2213,79 @@ export default function AdminPage() {
                     </div>
                     {testA && <div className="bot-answer">{testA}</div>}
                   </div>
+                </div>
+              )}
+
+              {/* ================= APPEARANCE ================= */}
+              {tab === 'appearance' && (
+                <div className="admin-panel">
+                  <h2>Appearance</h2>
+                  <p className="panel-sub">
+                    The look of the home page. Changes apply to the live site as soon as you save.
+                  </p>
+
+                  <form onSubmit={saveSettings} style={{ maxWidth: 680 }}>
+                    <div className="form-section">
+                      <span>Home page background logo</span>
+                    </div>
+
+                    <div className="appearance-preview">
+                      <div
+                        className="appearance-thumb"
+                        style={{ backgroundImage: "url('/brand/logo.webp')" }}
+                        aria-hidden="true"
+                      >
+                        <span
+                          className="appearance-thumb-logo"
+                          style={{ opacity: Math.min(100, Math.max(0, Number(heroOpacity))) / 100 }}
+                        />
+                      </div>
+                      <div className="appearance-copy">
+                        <b>CeylonTraders logo</b>
+                        <em>
+                          Sits behind “Trade smarter. Grow together.” Lower the strength if the logo
+                          feels too strong, raise it to make it clearer.
+                        </em>
+                      </div>
+                    </div>
+
+                    <div className="form-group">
+                      <label>Logo brightness</label>
+                      <div className="slider-row">
+                        <input
+                          type="range"
+                          min="0"
+                          max="100"
+                          step="1"
+                          value={heroOpacity}
+                          onChange={(e) => setHeroOpacity(e.target.value)}
+                        />
+                        <span className="slider-value">{heroOpacity}%</span>
+                      </div>
+                      <p className="form-hint">
+                        0% hides the logo completely · 8% is the soft default · 100% is full strength.
+                      </p>
+                    </div>
+
+                    <div className="slider-presets">
+                      {[0, 4, 8, 12, 20, 35].map((v) => (
+                        <button
+                          key={v}
+                          type="button"
+                          className={`chip${String(heroOpacity) === String(v) ? ' is-on' : ''}`}
+                          onClick={() => setHeroOpacity(v)}
+                        >
+                          {v === 0 ? 'Off' : `${v}%`}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div style={{ marginTop: 22 }}>
+                      <button type="submit" className="btn btn-primary btn-sm">
+                        Save appearance
+                      </button>
+                    </div>
+                  </form>
                 </div>
               )}
             </>

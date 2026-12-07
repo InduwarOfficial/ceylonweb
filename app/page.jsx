@@ -165,6 +165,19 @@ export default function HomePage() {
     }
   }
 
+  // hero watermark strength — set from Admin → Appearance
+  const [heroLogo, setHeroLogo] = useState(8);
+  useEffect(() => {
+    fetch('/api/settings')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.settings && Number.isFinite(Number(d.settings.hero_logo_opacity))) {
+          setHeroLogo(Number(d.settings.hero_logo_opacity));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   return (
     <>
       <Navbar onRegister={() => openAuth('register')} onSignIn={() => openAuth('signin')} />
@@ -174,6 +187,13 @@ export default function HomePage() {
         <div className="aurora aurora-a" aria-hidden="true" />
         <div className="aurora aurora-b" aria-hidden="true" />
         <div className="aurora aurora-c" aria-hidden="true" />
+
+        {/* the brand logo as a quiet watermark — strength set in Admin → Appearance */}
+        <div
+          className="hero-logo-bg"
+          aria-hidden="true"
+          style={{ opacity: Math.min(100, Math.max(0, heroLogo)) / 100 }}
+        />
 
         <div className="container">
           <span className="hero-badge">Sri Lanka&apos;s trusted trading community</span>
