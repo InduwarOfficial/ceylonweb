@@ -1,4 +1,5 @@
 'use client';
+import Logo from './Logo';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 
@@ -20,8 +21,7 @@ export default function Navbar({ onRegister, onSignIn }) {
   return (
     <header className="navbar">
       <Link href="/" className="logo" onClick={close}>
-        <span className="logo-mark">CT</span>
-        <span>CeylonTraders</span>
+        <Logo size="nav" />
       </Link>
 
       <nav className={`nav-links ${open ? 'open' : ''}`}>

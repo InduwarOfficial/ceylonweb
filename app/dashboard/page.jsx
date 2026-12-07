@@ -1,4 +1,5 @@
 'use client';
+import Logo from '../../components/Logo';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -102,7 +103,7 @@ export default function DashboardPage() {
         <div className="container">
           <header className="dash-bar">
             <Link href="/" className="logo">
-              <span className="logo-mark">CT</span>
+              <Logo size="admin" />
               <span>CeylonTraders</span>
             </Link>
 

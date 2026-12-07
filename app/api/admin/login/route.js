@@ -1,3 +1,7 @@
+export const dynamic = 'force-dynamic';
+
+export const revalidate = 0;
+
 import { NextResponse } from 'next/server';
 import { signToken, sessionCookie } from '../../../../lib/auth';
 
@@ -15,7 +19,7 @@ export async function POST(request) {
     ) {
       const token = signToken({ admin: true, email: adminEmail });
       const res = NextResponse.json({ success: true });
-      res.headers.set('Set-Cookie', sessionCookie('ct_admin', token, 60 * 60 * 8));
+      res.headers.set('Set-Cookie', sessionCookie('ct_admin', token, 60 * 60 * 24 * 7));
       return res;
     }
 

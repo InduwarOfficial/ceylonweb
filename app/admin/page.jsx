@@ -1,4 +1,5 @@
 'use client';
+import Logo from '../../components/Logo';
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -59,6 +60,7 @@ export default function AdminPage() {
   const [health, setHealth] = useState(null);
   const [smtpPass, setSmtpPass] = useState('');
   const [loading, setLoading] = useState(true);
+  const [sessionExpired, setSessionExpired] = useState(false);
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
 
@@ -96,13 +98,13 @@ export default function AdminPage() {
     setLoading(true);
     try {
       const [mRes, iRes, aRes, sRes, fRes, cRes, hRes] = await Promise.all([
-        fetch('/api/admin/members'),
-        fetch('/api/admin/ids'),
-        fetch('/api/admin/approve'),
-        fetch('/api/admin/settings'),
-        fetch('/api/admin/feedback'),
+        adminFetch('/api/admin/members'),
+        adminFetch('/api/admin/ids'),
+        adminFetch('/api/admin/approve'),
+        adminFetch('/api/admin/settings'),
+        adminFetch('/api/admin/feedback'),
         fetch('/api/contact'),
-        fetch('/api/admin/health'),
+        adminFetch('/api/admin/health'),
       ]);
       if (mRes.status === 401) {
         router.push('/admin/login');
@@ -135,6 +137,19 @@ export default function AdminPage() {
     loadAll();
   }, [loadAll]);
 
+
+  // Every admin call goes through here: a 401 means the session cookie is gone
+  // (expired, cleared, or a new deploy) — say so plainly and sign in again
+  // instead of failing with a cryptic "Admin login required" in a text box.
+  async function adminFetch(url, options) {
+    const res = await fetch(url, options);
+    if (res.status === 401) {
+      setSessionExpired(true);
+      setTimeout(() => router.push('/admin/login'), 2200);
+    }
+    return res;
+  }
+
   function flash(successMsg, errorMsg) {
     if (successMsg) {
       setMsg(successMsg);
@@ -152,7 +167,7 @@ export default function AdminPage() {
 
   async function loadFeedbacks() {
     try {
-      const res = await fetch('/api/admin/feedback');
+      const res = await adminFetch('/api/admin/feedback');
       const data = await res.json();
       if (res.ok) setFeedbacks(data.feedbacks || []);
     } catch {
@@ -173,7 +188,7 @@ export default function AdminPage() {
   async function feedbackAction(id, action, extra = {}) {
     setFbBusy(`${id}:${action}`);
     try {
-      const res = await fetch('/api/admin/feedback', {
+      const res = await adminFetch('/api/admin/feedback', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id, action, ...extra }),
@@ -257,7 +272,7 @@ export default function AdminPage() {
   async function saveFeedbackReview(value) {
     setSettings({ ...settings, feedback_review: value });
     try {
-      const res = await fetch('/api/admin/settings', {
+      const res = await adminFetch('/api/admin/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...settings, feedback_review: value, smtp_pass: smtpPass }),
@@ -272,7 +287,7 @@ export default function AdminPage() {
   }
 
   async function logout() {
-    await fetch('/api/admin/logout', { method: 'POST' });
+    await adminFetch('/api/admin/logout', { method: 'POST' });
     router.push('/admin/login');
   }
 
@@ -281,7 +296,7 @@ export default function AdminPage() {
     e?.preventDefault();
     setAiBusy(true);
     try {
-      const res = await fetch('/api/admin/settings', {
+      const res = await adminFetch('/api/admin/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -307,7 +322,7 @@ export default function AdminPage() {
       return;
     setAiBusy(true);
     try {
-      const res = await fetch('/api/admin/settings', {
+      const res = await adminFetch('/api/admin/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...settings, clear_gemini: true }),
@@ -327,7 +342,7 @@ export default function AdminPage() {
     setTestA('');
     setAiBusy(true);
     try {
-      const res = await fetch('/api/admin/settings', {
+      const res = await adminFetch('/api/admin/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'test-bot', message: testQ }),
@@ -346,7 +361,7 @@ export default function AdminPage() {
     setCheckingModels(true);
     setModelChecks(null);
     try {
-      const res = await fetch('/api/admin/settings', {
+      const res = await adminFetch('/api/admin/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'check-models' }),
@@ -364,7 +379,7 @@ export default function AdminPage() {
   async function useModel(model) {
     setAiBusy(true);
     try {
-      const res = await fetch('/api/admin/settings', {
+      const res = await adminFetch('/api/admin/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...settings, gemini_model: model }),
@@ -383,7 +398,7 @@ export default function AdminPage() {
   async function testLiveEmail() {
     setAiBusy(true);
     try {
-      const res = await fetch('/api/admin/settings', {
+      const res = await adminFetch('/api/admin/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'test-livechat-email' }),
@@ -401,7 +416,7 @@ export default function AdminPage() {
   /* ---------------- Analysis ---------------- */
   const loadAnalysis = useCallback(async () => {
     try {
-      const res = await fetch('/api/admin/analysis');
+      const res = await adminFetch('/api/admin/analysis');
       if (!res.ok) return;
       const data = await res.json();
       setAnalysis(data.posts || []);
@@ -414,7 +429,7 @@ export default function AdminPage() {
     if (action === 'delete' && !confirm('Delete this analysis permanently?')) return;
     setAnBusy(true);
     try {
-      const res = await fetch('/api/admin/analysis', {
+      const res = await adminFetch('/api/admin/analysis', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action, id }),
@@ -434,7 +449,7 @@ export default function AdminPage() {
     e.preventDefault();
     setAnBusy(true);
     try {
-      const res = await fetch('/api/admin/settings', {
+      const res = await adminFetch('/api/admin/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...settings, smtp_pass: smtpPass }),
@@ -457,7 +472,7 @@ export default function AdminPage() {
   /* ---------------- Live chats ---------------- */
   const loadChats = useCallback(async () => {
     try {
-      const res = await fetch('/api/admin/livechat');
+      const res = await adminFetch('/api/admin/livechat');
       if (!res.ok) return;
       const data = await res.json();
       setChats(data.sessions || []);
@@ -484,7 +499,7 @@ export default function AdminPage() {
     if (!text || !activeChat) return;
     setChatBusy(true);
     try {
-      const res = await fetch('/api/admin/livechat', {
+      const res = await adminFetch('/api/admin/livechat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'reply', id: activeChat.id, text }),
@@ -507,7 +522,7 @@ export default function AdminPage() {
       return;
     setChatBusy(true);
     try {
-      const res = await fetch('/api/admin/livechat', {
+      const res = await adminFetch('/api/admin/livechat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action, id: activeChat.id }),
@@ -537,7 +552,7 @@ export default function AdminPage() {
 
   /* ---------------- Members ---------------- */
   async function toggleMember(id, current) {
-    const res = await fetch('/api/admin/members', {
+    const res = await adminFetch('/api/admin/members', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id, is_enabled: !current }),
@@ -551,7 +566,7 @@ export default function AdminPage() {
 
   async function deleteMember(id) {
     if (!confirm('Delete this member permanently?')) return;
-    const res = await fetch('/api/admin/members', {
+    const res = await adminFetch('/api/admin/members', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id, action: 'delete' }),
@@ -565,7 +580,7 @@ export default function AdminPage() {
   /* ---------------- Saved IDs ---------------- */
   async function addId(e) {
     e.preventDefault();
-    const res = await fetch('/api/admin/ids', {
+    const res = await adminFetch('/api/admin/ids', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(newId),
@@ -590,7 +605,7 @@ export default function AdminPage() {
       flash(null, 'Choose a platform first.');
       return;
     }
-    const res = await fetch('/api/admin/ids', {
+    const res = await adminFetch('/api/admin/ids', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id, platform }),
@@ -605,7 +620,7 @@ export default function AdminPage() {
 
   async function deleteId(id) {
     if (!confirm('Delete this saved ID?')) return;
-    const res = await fetch('/api/admin/ids', {
+    const res = await adminFetch('/api/admin/ids', {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id }),
@@ -623,7 +638,7 @@ export default function AdminPage() {
       const edit = approveEdit[id] || {};
       body = { id, action, platform: edit.platform, platform_id: edit.platform_id };
     }
-    const res = await fetch('/api/admin/approve', {
+    const res = await adminFetch('/api/admin/approve', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -644,7 +659,7 @@ export default function AdminPage() {
   /* ---------------- Email settings ---------------- */
   async function saveSettings(e) {
     e.preventDefault();
-    const res = await fetch('/api/admin/settings', {
+    const res = await adminFetch('/api/admin/settings', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...settings, smtp_pass: smtpPass }),
@@ -658,7 +673,7 @@ export default function AdminPage() {
   }
 
   async function testEmail() {
-    const res = await fetch('/api/admin/settings', {
+    const res = await adminFetch('/api/admin/settings', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'test', to: settings.admin_email }),
@@ -677,7 +692,7 @@ export default function AdminPage() {
     <div className="container">
       <header className="navbar">
         <Link href="/" className="logo">
-          <span className="logo-mark">CT</span>
+          <Logo size="admin" />
           <span>CeylonTraders</span>
         </Link>
         <div className="nav-actions">
@@ -690,6 +705,20 @@ export default function AdminPage() {
           </button>
         </div>
       </header>
+
+      {sessionExpired && (
+        <div className="admin-session-bar">
+          <b>Your admin session ended.</b>
+          <span>Sign in again to keep working — nothing was lost.</span>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={() => router.push('/admin/login')}
+          >
+            Sign in again
+          </button>
+        </div>
+      )}
 
       <div className="admin-layout">
         <aside className="admin-sidebar">

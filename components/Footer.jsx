@@ -1,4 +1,5 @@
 'use client';
+import Logo from './Logo';
 import { useState } from 'react';
 import Link from 'next/link';
 import { SocialRow, SOCIALS, FacebookIcon, WhatsAppIcon } from './SocialIcons';
@@ -30,7 +31,7 @@ export default function Footer() {
         <div className="footer-grid">
           <div>
             <Link href="/" className="logo">
-              <span className="logo-mark">CT</span>
+              <Logo size="footer" />
               <span>CeylonTraders</span>
             </Link>
             <p style={{ maxWidth: 300 }}>

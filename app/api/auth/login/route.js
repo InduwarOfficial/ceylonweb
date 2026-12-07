@@ -24,7 +24,7 @@ export async function POST(request) {
     ) {
       const adminToken = signToken({ admin: true, email: adminEmail });
       const adminRes = NextResponse.json({ success: true, admin: true, redirect: '/admin' });
-      adminRes.headers.set('Set-Cookie', sessionCookie('ct_admin', adminToken, 60 * 60 * 8));
+      adminRes.headers.set('Set-Cookie', sessionCookie('ct_admin', adminToken, 60 * 60 * 24 * 7));
       return adminRes;
     }
 

@@ -143,6 +143,14 @@ Google retires and overloads Gemini models regularly (you may see “This model 
 
 Sessions are protected by a per-chat token stored in the browser, so one visitor cannot read another visitor's conversation.
 
+## Brand logo
+
+The CeylonTraders lockup (`public/brand/logo.webp`, with `app/icon.png` as the favicon) is used in the navbar, footer, dashboard, register modal and admin panel through one shared component: `components/Logo.jsx`. The artwork carries its own black background, so it sits inside a rounded tile (`size="nav" | "footer" | "admin" | "modal"`) — the aspect ratio is fixed, so it never squashes or wraps.
+
+## Database — one file to run
+
+`supabase/RUN-THIS-ALL.sql` contains every migration from every round (core tables, Binance, live chat, analyse discussion with replies + likes, feedback moderation, permissions) in the right order. Paste the whole file into Supabase → SQL Editor → Run once; every statement is idempotent, so running it again later is safe. The individual files are kept for reference.
+
 ## Feedback
 
 - **Moderated** — an existing member's feedback goes to **Admin → Feedback → Waiting for you** first. Nothing appears on the homepage until you publish it.

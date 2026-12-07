@@ -1,4 +1,5 @@
 'use client';
+import Logo from '../../../components/Logo';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -50,7 +51,7 @@ export default function AdminLoginPage() {
           className="logo"
           style={{ justifyContent: 'center', marginBottom: 30, display: 'flex' }}
         >
-          <span className="logo-mark">CT</span>
+          <Logo size="admin" />
           <span>CeylonTraders</span>
         </Link>
 

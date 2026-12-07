@@ -1,4 +1,5 @@
 'use client';
+import Logo from './Logo';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { SOCIALS } from './SocialIcons';
@@ -203,7 +204,7 @@ export default function AuthModal({ open, initialMode, onClose }) {
         <div className="modal-inner">
           {/* ---------- header ---------- */}
           <div className="modal-head">
-            <span className="mh-mark">CT</span>
+            <Logo size="modal" />
             <span className="mh-text">CeylonTraders</span>
             <span className="mh-step">{stepIndex} / 2</span>
           </div>

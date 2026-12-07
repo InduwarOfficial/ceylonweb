@@ -1,3 +1,7 @@
+export const dynamic = 'force-dynamic';
+
+export const revalidate = 0;
+
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin, PLATFORMS } from '../../../../lib/supabase';
 import { getAdminSession } from '../../../../lib/auth';
