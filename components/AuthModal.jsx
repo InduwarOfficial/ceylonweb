@@ -3,13 +3,14 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { SOCIALS } from './SocialIcons';
 
-const PLATFORMS = ['Exness', 'Neex', 'Mexc', 'Weex'];
+const PLATFORMS = ['Exness', 'Neex', 'Mexc', 'Weex', 'Binance'];
 
 function idLabel(platform) {
   if (platform === 'Neex') return 'Enter Your Neex Id';
   if (platform === 'Exness') return 'Enter Your Exness Id';
   if (platform === 'Mexc') return 'Enter Your Mexc Uid';
   if (platform === 'Weex') return 'Enter Your Weex Uid';
+  if (platform === 'Binance') return 'Enter Your Binance Uid';
   return 'Enter Your Id / Uid';
 }
 
@@ -437,7 +438,7 @@ export default function AuthModal({ open, initialMode, onClose }) {
                         <input
                           type="text"
                           placeholder={`Your ${form.platform} ${
-                            form.platform === 'Mexc' || form.platform === 'Weex' ? 'UID' : 'ID'
+                            ['Mexc', 'Weex', 'Binance'].includes(form.platform) ? 'UID' : 'ID'
                           }`}
                           value={form.platformId}
                           onChange={(e) => set('platformId', e.target.value)}

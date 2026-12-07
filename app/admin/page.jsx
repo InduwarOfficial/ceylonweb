@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
-const PLATFORMS = ['Exness', 'Neex', 'Mexc', 'Weex'];
+const PLATFORMS = ['Exness', 'Neex', 'Mexc', 'Weex', 'Binance'];
 
 const TABS = [
   { id: 'dashboard', label: 'Dashboard' },

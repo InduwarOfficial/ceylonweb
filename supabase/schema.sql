@@ -13,7 +13,7 @@ create table if not exists public.members (
   birthday date not null,
   password_hash text not null,
   member_type text not null check (member_type in ('new', 'existing')),
-  platform text check (platform in ('Exness', 'Neex', 'Mexc', 'Weex')),
+  platform text check (platform in ('Exness', 'Neex', 'Mexc', 'Weex', 'Binance')),
   platform_id text,
   is_enabled boolean not null default true,
   approval_status text not null default 'approved'
@@ -24,7 +24,7 @@ create table if not exists public.members (
 -- 2) Saved IDs (verified IDs added manually from Admin -> Saved IDs)
 create table if not exists public.saved_ids (
   id uuid primary key default gen_random_uuid(),
-  platform text not null check (platform in ('Exness', 'Neex', 'Mexc', 'Weex')),
+  platform text not null check (platform in ('Exness', 'Neex', 'Mexc', 'Weex', 'Binance')),
   platform_id text not null,
   created_at timestamptz not null default now(),
   unique (platform, platform_id)

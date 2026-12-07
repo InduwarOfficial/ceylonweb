@@ -12,28 +12,35 @@ import { SocialRow, SOCIALS } from '../components/SocialIcons';
 const PLATFORMS = [
   {
     name: 'Exness',
-    mark: 'E',
+    logo: '/logos/exness.png',
     desc: "One of the world's most trusted brokers. Tight spreads, instant withdrawals and deep liquidity.",
     url: 'https://www.exness.com',
     tag: 'Most popular',
   },
   {
     name: 'Neex',
-    mark: 'N',
+    logo: '/logos/neex.png',
     desc: 'A reliable Forex and CFD platform with flexible leverage and a clean, fast trading terminal.',
     url: 'https://www.neex.com',
     tag: 'Recommended',
   },
   {
+    name: 'Binance',
+    logo: '/logos/binance.png',
+    desc: 'The largest crypto exchange in the world. Deep liquidity, spot and futures, and a powerful app.',
+    url: 'https://www.binance.com',
+    tag: 'Crypto leader',
+  },
+  {
     name: 'Mexc',
-    mark: 'M',
+    logo: '/logos/mexc.png',
     desc: 'A global crypto exchange with over a thousand listed coins, deep books and low fees.',
     url: 'https://www.mexc.com',
     tag: 'Crypto',
   },
   {
     name: 'Weex',
-    mark: 'W',
+    logo: '/logos/weex.png',
     desc: 'Simple, secure and beginner friendly — a smooth entry point into crypto and derivatives.',
     url: 'https://www.weex.com',
     tag: 'Beginner friendly',
@@ -101,7 +108,7 @@ const FAQS = [
   },
   {
     q: 'I already have a trading account. How do I join?',
-    a: 'Register as an Existing Member. Select your platform (Exness, Neex, Mexc or Weex) and enter your ID. Once an admin verifies it, you can sign in normally.',
+    a: 'Register as an Existing Member. Select your platform — Exness, Neex, Binance, Mexc or Weex — and enter your ID. Once an admin verifies it, you can sign in normally.',
   },
   {
     q: 'Why do I see “Id Not Approved By Admin” when signing in?',
@@ -111,21 +118,36 @@ const FAQS = [
     q: 'I am a complete beginner. Can I still join?',
     a: 'Absolutely. Beginners are welcome. The basics of trading, risk and platform setup are taught inside the group at no cost.',
   },
+  {
+    q: 'Who can leave feedback on this website?',
+    a: 'Feedback can only be submitted by signed-in existing members, so every review you read here comes from a verified account. Visitors can read all feedback without signing in.',
+  },
 ];
 
 export default function HomePage() {
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState('register');
+  const [member, setMember] = useState(null);
   const [feedbacks, setFeedbacks] = useState(STATIC_FEEDBACKS);
-  const [fbForm, setFbForm] = useState({ name: '', email: '', rating: 5, message: '' });
+  const [fbForm, setFbForm] = useState({ rating: 5, message: '' });
   const [fbMsg, setFbMsg] = useState('');
   const [fbError, setFbError] = useState('');
+  const [fbLoading, setFbLoading] = useState(false);
+
+  const canLeaveFeedback = !!member && member.member_type === 'existing';
 
   useEffect(() => {
     fetch('/api/feedback')
       .then((r) => r.json())
       .then((data) => {
         if (data.feedbacks && data.feedbacks.length > 0) setFeedbacks(data.feedbacks);
+      })
+      .catch(() => {});
+
+    fetch('/api/auth/me')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.member) setMember(data.member);
       })
       .catch(() => {});
   }, []);
@@ -139,6 +161,7 @@ export default function HomePage() {
     e.preventDefault();
     setFbMsg('');
     setFbError('');
+    setFbLoading(true);
     try {
       const res = await fetch('/api/feedback', {
         method: 'POST',
@@ -151,11 +174,13 @@ export default function HomePage() {
         return;
       }
       setFbMsg(data.message);
-      setFbForm({ name: '', email: '', rating: 5, message: '' });
+      setFbForm({ rating: 5, message: '' });
       const list = await fetch('/api/feedback').then((r) => r.json());
       if (list.feedbacks?.length) setFeedbacks(list.feedbacks);
     } catch {
       setFbError('Network error. Please try again.');
+    } finally {
+      setFbLoading(false);
     }
   }
 
@@ -168,6 +193,7 @@ export default function HomePage() {
         <div className="aurora aurora-a" aria-hidden="true" />
         <div className="aurora aurora-b" aria-hidden="true" />
         <div className="aurora aurora-c" aria-hidden="true" />
+
         <div className="container">
           <span className="hero-badge">Sri Lanka&apos;s trusted trading community</span>
 
@@ -177,8 +203,8 @@ export default function HomePage() {
           </h1>
 
           <p>
-            CeylonTraders brings together Forex and Crypto traders around Exness, Neex, Mexc and
-            Weex — with quality signals, direct support and a members-only group.
+            CeylonTraders brings together Forex and Crypto traders around Exness, Neex, Binance,
+            Mexc and Weex — with quality signals, direct support and a members-only group.
           </p>
 
           <div className="hero-cta">
@@ -216,7 +242,7 @@ export default function HomePage() {
               <span className="dot" />
               <div>
                 <small>Platforms</small>
-                <b>Exness · Neex · Mexc · Weex</b>
+                <b>Exness · Neex · Binance · Mexc · Weex</b>
               </div>
             </div>
           </div>
@@ -227,7 +253,7 @@ export default function HomePage() {
               <span>Members</span>
             </div>
             <div className="stat-card">
-              <b>4</b>
+              <b>5</b>
               <span>Platforms</span>
             </div>
             <div className="stat-card">
@@ -247,9 +273,9 @@ export default function HomePage() {
         <div className="container">
           <Reveal>
             <div className="section-head">
-              <SectionBar label="Platforms" meta="Exness · Neex · Mexc · Weex" />
+              <SectionBar label="Platforms" meta="Exness · Neex · Binance · Mexc · Weex" />
               <h2 className="section-title">
-                Four platforms.
+                Five platforms.
                 <span className="accent"> One community.</span>
               </h2>
               <p className="section-sub">
@@ -259,11 +285,13 @@ export default function HomePage() {
             </div>
           </Reveal>
 
-          <div className="grid-4">
-            {PLATFORMS.map((p) => (
-              <Reveal key={p.name}>
+          <div className="grid-5">
+            {PLATFORMS.map((p, i) => (
+              <Reveal key={p.name} delay={i * 60}>
                 <div className="card platform-card">
-                  <div className="platform-logo">{p.mark}</div>
+                  <div className="platform-logo">
+                    <img src={p.logo} alt={`${p.name} logo`} loading="lazy" />
+                  </div>
                   <h3>{p.name}</h3>
                   <p>{p.desc}</p>
                   <span className="tag">{p.tag}</span>
@@ -272,7 +300,7 @@ export default function HomePage() {
                       className="btn btn-glass btn-sm"
                       href={p.url}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noreferrer noopener"
                     >
                       Open {p.name}
                     </a>
@@ -290,9 +318,7 @@ export default function HomePage() {
           <Reveal>
             <div className="section-head">
               <SectionBar label="Why us" meta="Verified members · Real support" />
-              <h2 className="section-title">
-                Why CeylonTraders.
-              </h2>
+              <h2 className="section-title">Why CeylonTraders.</h2>
               <p className="section-sub">
                 A community built on verification, not volume. Here is what makes the difference.
               </p>
@@ -300,8 +326,8 @@ export default function HomePage() {
           </Reveal>
 
           <div className="grid-3">
-            {FEATURES.map((f) => (
-              <Reveal key={f.title}>
+            {FEATURES.map((f, i) => (
+              <Reveal key={f.title} delay={i * 50}>
                 <div className="card">
                   <div className="card-icon">
                     <span>{f.icon}</span>
@@ -344,8 +370,8 @@ export default function HomePage() {
                 <div className="step-num">2</div>
                 <h3>Verify your platform ID</h3>
                 <p>
-                  Open an account on Exness, Neex, Mexc or Weex and submit your ID. Existing members
-                  are approved by our admin.
+                  Open an account on Exness, Neex, Binance, Mexc or Weex and submit your ID.
+                  Existing members are approved by our admin.
                 </p>
               </div>
             </Reveal>
@@ -368,9 +394,12 @@ export default function HomePage() {
         <div className="container">
           <Reveal>
             <div className="section-head">
-              <SectionBar label="Feedback" meta="From verified members" />
+              <SectionBar label="Feedback" meta="From verified existing members" />
               <h2 className="section-title">In their words.</h2>
-              <p className="section-sub">Feedback from members who trade with us.</p>
+              <p className="section-sub">
+                Every review below comes from a verified member account. Anyone can read them —
+                only existing members can post.
+              </p>
             </div>
           </Reveal>
 
@@ -391,61 +420,79 @@ export default function HomePage() {
 
           <Reveal>
             <div className="card" style={{ marginTop: 24 }}>
-              <h3>Share your experience</h3>
-              <p style={{ marginBottom: 22 }}>
-                If you are trading with us, your feedback helps other members decide.
-              </p>
+              {canLeaveFeedback ? (
+                <>
+                  <h3>Share your experience</h3>
+                  <p style={{ marginBottom: 22 }}>
+                    Signed in as <b style={{ color: 'var(--ink)' }}>{member.name}</b> — your feedback
+                    will be published on this page.
+                  </p>
 
-              {fbError && <div className="form-error">{fbError}</div>}
-              {fbMsg && <div className="form-success">{fbMsg}</div>}
+                  {fbError && <div className="form-error">{fbError}</div>}
+                  {fbMsg && <div className="form-success">{fbMsg}</div>}
 
-              <form onSubmit={submitFeedback}>
-                <div className="form-row">
-                  <div className="form-group">
-                    <label>Name</label>
-                    <input
-                      value={fbForm.name}
-                      onChange={(e) => setFbForm({ ...fbForm, name: e.target.value })}
-                      required
-                      placeholder="Your name"
-                    />
+                  <form onSubmit={submitFeedback}>
+                    <div className="form-group">
+                      <label>Rating</label>
+                      <select
+                        value={fbForm.rating}
+                        onChange={(e) => setFbForm({ ...fbForm, rating: Number(e.target.value) })}
+                      >
+                        <option value={5}>5 — Excellent</option>
+                        <option value={4}>4 — Very good</option>
+                        <option value={3}>3 — Good</option>
+                        <option value={2}>2 — Fair</option>
+                        <option value={1}>1 — Poor</option>
+                      </select>
+                    </div>
+                    <div className="form-group">
+                      <label>Message</label>
+                      <textarea
+                        rows={3}
+                        value={fbForm.message}
+                        onChange={(e) => setFbForm({ ...fbForm, message: e.target.value })}
+                        required
+                        placeholder="Your experience with CeylonTraders..."
+                      />
+                    </div>
+                    <button className="btn btn-primary btn-block" disabled={fbLoading}>
+                      {fbLoading ? <span className="spinner" /> : 'Submit feedback'}
+                    </button>
+                  </form>
+                </>
+              ) : (
+                <div className="feedback-locked">
+                  <div className="fl-icon">◆</div>
+                  <h3>Feedback is for existing members</h3>
+                  <p>
+                    {member
+                      ? 'Your account is registered as a new member. Feedback can only be submitted from an existing member account with a verified platform ID.'
+                      : 'Sign in with your existing member account to share your experience. Reading feedback is open to everyone.'}
+                  </p>
+                  <div className="fl-actions">
+                    {member ? (
+                      <Link className="btn btn-glass btn-sm" href="/contact">
+                        Contact us
+                      </Link>
+                    ) : (
+                      <>
+                        <button
+                          className="btn btn-primary btn-sm"
+                          onClick={() => openAuth('signin')}
+                        >
+                          Sign In
+                        </button>
+                        <button
+                          className="btn btn-glass btn-sm"
+                          onClick={() => openAuth('register')}
+                        >
+                          Register
+                        </button>
+                      </>
+                    )}
                   </div>
-                  <div className="form-group">
-                    <label>Email</label>
-                    <input
-                      type="email"
-                      value={fbForm.email}
-                      onChange={(e) => setFbForm({ ...fbForm, email: e.target.value })}
-                      required
-                      placeholder="you@example.com"
-                    />
-                  </div>
                 </div>
-                <div className="form-group">
-                  <label>Rating</label>
-                  <select
-                    value={fbForm.rating}
-                    onChange={(e) => setFbForm({ ...fbForm, rating: Number(e.target.value) })}
-                  >
-                    <option value={5}>5 — Excellent</option>
-                    <option value={4}>4 — Very good</option>
-                    <option value={3}>3 — Good</option>
-                    <option value={2}>2 — Fair</option>
-                    <option value={1}>1 — Poor</option>
-                  </select>
-                </div>
-                <div className="form-group">
-                  <label>Message</label>
-                  <textarea
-                    rows={3}
-                    value={fbForm.message}
-                    onChange={(e) => setFbForm({ ...fbForm, message: e.target.value })}
-                    required
-                    placeholder="Your experience with CeylonTraders..."
-                  />
-                </div>
-                <button className="btn btn-primary btn-block">Submit feedback</button>
-              </form>
+              )}
             </div>
           </Reveal>
         </div>
@@ -454,7 +501,7 @@ export default function HomePage() {
       <div className="glass-rule" aria-hidden="true" />
 
       {/* ===================== FAQ ===================== */}
-      <section className="section">
+      <section className="section" id="faq">
         <div className="container" style={{ maxWidth: 820 }}>
           <Reveal>
             <div className="section-head">

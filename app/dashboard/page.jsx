@@ -7,6 +7,7 @@ import { SocialRow, SOCIALS } from '../../components/SocialIcons';
 const PLATFORM_LINKS = [
   { name: 'Exness', url: 'https://www.exness.com' },
   { name: 'Neex', url: 'https://www.neex.com' },
+  { name: 'Binance', url: 'https://www.binance.com' },
   { name: 'Mexc', url: 'https://www.mexc.com' },
   { name: 'Weex', url: 'https://www.weex.com' },
 ];
@@ -142,6 +143,21 @@ export default function DashboardPage() {
             </a>
           </div>
         </div>
+
+        {member.member_type === 'existing' && (
+          <div className="dash-card">
+            <h3 style={{ fontSize: 20, letterSpacing: '-0.03em', marginBottom: 8 }}>
+              Share your experience
+            </h3>
+            <p style={{ color: 'var(--ink-3)', marginBottom: 20, fontSize: 14, lineHeight: 1.6 }}>
+              As an existing member you can post feedback on the homepage. It helps other traders
+              decide.
+            </p>
+            <Link className="btn btn-primary btn-sm" href="/#feedback">
+              Write feedback
+            </Link>
+          </div>
+        )}
 
         <div className="dash-card">
           <h3 style={{ fontSize: 20, letterSpacing: '-0.03em', marginBottom: 8 }}>

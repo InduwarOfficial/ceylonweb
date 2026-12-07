@@ -75,7 +75,7 @@ export async function POST(request) {
     if (memberType === 'existing') {
       if (!platform || !PLATFORMS.includes(platform)) {
         return NextResponse.json(
-          { error: 'Please select a platform (Exness, Neex, Mexc or Weex).' },
+          { error: 'Please select a platform (Exness, Neex, Mexc, Weex or Binance).' },
           { status: 400 }
         );
       }
