@@ -1,3 +1,5 @@
+'use client';
+import { useState } from 'react';
 import Link from 'next/link';
 import { SocialRow, SOCIALS, FacebookIcon, WhatsAppIcon } from './SocialIcons';
 
@@ -20,6 +22,8 @@ const PLATFORM_LINKS = [
 ];
 
 export default function Footer() {
+  const [creditOpen, setCreditOpen] = useState(false);
+
   return (
     <footer className="footer">
       <div className="container">
@@ -63,9 +67,16 @@ export default function Footer() {
 
             <span className="credit-sep" aria-hidden="true" />
 
-            <span className="credit-made">
-              Designed by{' '}
-              <b>{DESIGNER.name}</b>
+            <span className={`credit-made${creditOpen ? ' is-open' : ''}`}>
+              <button
+                type="button"
+                className="credit-name"
+                onClick={() => setCreditOpen((v) => !v)}
+                aria-expanded={creditOpen}
+                aria-label={`Show social profiles of ${DESIGNER.name}`}
+              >
+                Designed by <b>{DESIGNER.name}</b>
+              </button>
               <a
                 className="credit-icon"
                 href={DESIGNER.facebook}
@@ -88,7 +99,6 @@ export default function Footer() {
               </a>
             </span>
           </div>
-          <p className="footer-risk">Trading involves significant risk. Trade responsibly.</p>
         </div>
       </div>
     </footer>

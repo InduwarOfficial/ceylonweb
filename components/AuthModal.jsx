@@ -5,6 +5,36 @@ import { SOCIALS } from './SocialIcons';
 
 const PLATFORMS = ['Exness', 'Neex', 'Binance', 'Mexc', 'Weex'];
 
+const PLATFORM_META = [
+  { name: 'Exness', logo: '/logos/exness.png' },
+  { name: 'Neex', logo: '/logos/neex.png' },
+  { name: 'Binance', logo: '/logos/binance.png' },
+  { name: 'Mexc', logo: '/logos/mexc.png' },
+  { name: 'Weex', logo: '/logos/weex.png' },
+];
+
+function PlatformSelect({ value, onChange }) {
+  return (
+    <div className="ppick" role="radiogroup" aria-label="Trading platform">
+      {PLATFORM_META.map((p) => (
+        <button
+          key={p.name}
+          type="button"
+          role="radio"
+          aria-checked={value === p.name}
+          className={`ppick-tile${value === p.name ? ' is-on' : ''}`}
+          onClick={() => onChange(p.name)}
+        >
+          <span className="ppick-logo">
+            <img src={p.logo} alt="" />
+          </span>
+          <span className="ppick-name">{p.name}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function idLabel(platform) {
   if (platform === 'Neex') return 'Enter Your Neex Id';
   if (platform === 'Exness') return 'Enter Your Exness Id';
@@ -85,6 +115,10 @@ export default function AuthModal({ open, initialMode, onClose }) {
   async function handleRegister(e) {
     e.preventDefault();
     setError('');
+    if (memberType === 'existing' && !form.platform) {
+      setError('Please choose your trading platform.');
+      return;
+    }
     setSuccess('');
     setLoading(true);
     try {
@@ -146,6 +180,7 @@ export default function AuthModal({ open, initialMode, onClose }) {
 
   return (
     <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-shell">
       <div
         className="modal-box"
         onClick={(e) => e.stopPropagation()}
@@ -352,6 +387,11 @@ export default function AuthModal({ open, initialMode, onClose }) {
               {success && <div className="form-success">{success}</div>}
 
               <form onSubmit={handleRegister}>
+                {memberType === 'existing' && (
+                  <div className="form-section">
+                    <span>Personal details</span>
+                  </div>
+                )}
                 <div className="form-group">
                   <label>Name</label>
                   <input
@@ -411,20 +451,15 @@ export default function AuthModal({ open, initialMode, onClose }) {
 
                 {memberType === 'existing' && (
                   <>
+                    <div className="form-section">
+                      <span>Trading account</span>
+                    </div>
                     <div className="form-group">
                       <label>Platform</label>
-                      <select
+                      <PlatformSelect
                         value={form.platform}
-                        onChange={(e) => set('platform', e.target.value)}
-                        required
-                      >
-                        <option value="">Select a platform</option>
-                        {PLATFORMS.map((p) => (
-                          <option key={p} value={p}>
-                            {p}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={(p) => set('platform', p)}
+                      />
                     </div>
 
                     {form.platform && (
@@ -512,6 +547,7 @@ export default function AuthModal({ open, initialMode, onClose }) {
             </>
           )}
         </div>
+      </div>
       </div>
     </div>
   );
