@@ -52,6 +52,7 @@ export default function LiveChat() {
   const [formError, setFormError] = useState('');
   const [formBusy, setFormBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  const [noticeKind, setNoticeKind] = useState('');
 
   const bodyRef = useRef(null);
   const inputRef = useRef(null);
@@ -180,9 +181,18 @@ export default function LiveChat() {
 
       if (data.requestLiveChat) {
         setNotice('');
+        setNoticeKind('');
         setTimeout(() => setView('handoff'), 500);
       }
-      if (data.notice) setNotice(data.notice);
+
+      // A real model answer clears any earlier "quota used up" hint.
+      if (data.notice) {
+        setNotice(data.notice);
+        setNoticeKind(data.aiState || '');
+      } else if (data.source === 'gemini' || data.source === 'cache') {
+        setNotice('');
+        setNoticeKind('');
+      }
     } catch {
       setMessages((m) => [
         ...m,
@@ -419,7 +429,16 @@ export default function LiveChat() {
             )}
           </div>
 
-          {notice && <div className="lc-notice">{notice}</div>}
+          {notice && (
+            <div className="lc-notice">
+              <span>{notice}</span>
+              {noticeKind === 'quota' && (
+                <button type="button" onClick={() => setView('handoff')}>
+                  Live chat
+                </button>
+              )}
+            </div>
+          )}
 
           {/* ---------- quick replies ---------- */}
           {view === 'bot' && (

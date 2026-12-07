@@ -1782,7 +1782,20 @@ export default function AdminPage() {
                               <em className="model-current">in use</em>
                             )}
                             <span className="model-ms">{r.ok ? `${r.ms} ms` : ''}</span>
-                            {!r.ok && <span className="model-err">{r.error}</span>}
+                            {!r.ok && (
+                              <span className="model-err">
+                                <em className={`model-kind is-${r.kind || 'error'}`}>
+                                  {r.kind === 'quota'
+                                    ? 'Quota'
+                                    : r.kind === 'busy'
+                                    ? 'Congested'
+                                    : r.kind === 'key'
+                                    ? 'Key'
+                                    : 'Error'}
+                                </em>
+                                {r.error}
+                              </span>
+                            )}
                             {r.ok && modelChecks.current !== r.model && (
                               <button
                                 type="button"
@@ -1797,6 +1810,14 @@ export default function AdminPage() {
                         ))}
                       </div>
                     )}
+
+                    <p className="model-hint">
+                      Google&rsquo;s free tier gives about <b>20 messages per model per day</b>. The bot
+                      spreads questions across every model above, answers repeat questions from a local
+                      cache, and skips any model that is out of quota or congested — so one busy model
+                      never takes the chat down. Turn on billing in Google AI Studio if you expect heavy
+                      traffic.
+                    </p>
                   </div>
 
                   <div className="form-section" style={{ marginTop: 34 }}>

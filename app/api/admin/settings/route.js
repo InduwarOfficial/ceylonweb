@@ -2,7 +2,14 @@ import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '../../../../lib/supabase';
 import { getAdminSession } from '../../../../lib/auth';
 import { sendTestEmail, sendLiveChatNotification } from '../../../../lib/mailer';
-import { askGemini, buildSystemPrompt, probeModel, AI_DEFAULT_MODEL, AI_MODEL_CHOICES } from '../../../../lib/ai';
+import {
+  askGemini,
+  buildSystemPrompt,
+  probeModel,
+  classifyAiError,
+  AI_DEFAULT_MODEL,
+  AI_MODEL_CHOICES,
+} from '../../../../lib/ai';
 
 function unauthorized() {
   return NextResponse.json({ error: 'Admin login required.' }, { status: 401 });
@@ -86,7 +93,18 @@ export async function POST(request) {
       });
       return NextResponse.json({ success: true, reply: reply.replace(/\[\[LIVE_CHAT\]\]/g, '').trim() });
     } catch (err) {
-      return NextResponse.json({ error: err.message }, { status: 500 });
+      const info = classifyAiError(err);
+      const friendly =
+        info.kind === 'quota'
+          ? `The key works, but today's free Gemini quota is used up${
+              info.retryMs ? ` — it resets in about ${Math.max(1, Math.round(info.retryMs / 60000))} minutes` : ''
+            }. Turn on billing in Google AI Studio for unlimited use, or wait for the reset.`
+          : info.kind === 'key'
+          ? 'Google rejected this API key. Copy a fresh key from aistudio.google.com/apikey and save it again.'
+          : info.kind === 'busy'
+          ? 'All models are congested right now. The site is using its built-in answers — try the test again in a minute.'
+          : err.message;
+      return NextResponse.json({ error: friendly, kind: info.kind }, { status: 500 });
     }
   }
 

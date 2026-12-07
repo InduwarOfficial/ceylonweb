@@ -5,6 +5,10 @@ import {
   buildSystemPrompt,
   fallbackAnswer,
   wantsLiveChat,
+  classifyAiError,
+  aiNotice,
+  getCachedReply,
+  setCachedReply,
   AI_DEFAULT_MODEL,
 } from '../../../lib/ai';
 
@@ -97,6 +101,21 @@ export async function POST(request) {
           .slice(-10)
       : [];
 
+    // A repeated, self-contained question is answered from memory: no quota
+    // spent, no waiting. Follow-up questions (with history) always go to the
+    // model so the conversation stays coherent.
+    if (!safeHistory.length) {
+      const cached = getCachedReply(text);
+      if (cached) {
+        return NextResponse.json({
+          reply: cached,
+          requestLiveChat: false,
+          source: 'cache',
+          model: settings.gemini_model || AI_DEFAULT_MODEL,
+        });
+      }
+    }
+
     try {
       const meta = {};
       const answer = await askGemini({
@@ -122,6 +141,8 @@ export async function POST(request) {
       const wantsHuman = answer.includes('[[LIVE_CHAT]]');
       const clean = answer.replace(/\[\[LIVE_CHAT\]\]/g, '').trim();
 
+      if (!safeHistory.length && !wantsHuman) setCachedReply(text, clean);
+
       return NextResponse.json({
         reply: clean,
         requestLiveChat: wantsHuman,
@@ -129,16 +150,23 @@ export async function POST(request) {
         model: meta.model || settings.gemini_model || AI_DEFAULT_MODEL,
       });
     } catch (err) {
-      console.error('[chat] gemini error:', err.message);
-      const hint =
-        err.status === 400 || err.status === 403
-          ? 'The AI key was rejected. Please check the Gemini API key in Admin → AI.'
-          : null;
+      const info = classifyAiError(err);
+      console.error(
+        `[chat] gemini error (${info.kind}${info.status ? ` ${info.status}` : ''}):`,
+        err.message
+      );
+
+      // Show the guest something honest and useful instead of a scary "key
+      // rejected" banner — a congested model or a used-up free quota is not
+      // something they can fix, so the widget quietly falls back to the guide.
+      const notice = info.kind === 'busy' || info.kind === 'unknown' ? null : aiNotice(info.kind, text);
+
       return NextResponse.json({
         reply: fallbackAnswer(text),
         requestLiveChat: false,
         source: 'fallback',
-        notice: hint,
+        aiState: info.kind,
+        notice,
       });
     }
   } catch (err) {
