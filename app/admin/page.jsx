@@ -6,19 +6,77 @@ import Link from 'next/link';
 
 const PLATFORMS = ['Exness', 'Neex', 'Binance', 'Mexc', 'Weex'];
 
-const TABS = [
-  { id: 'dashboard', label: 'Dashboard' },
-  { id: 'members', label: 'Members' },
-  { id: 'ids', label: 'Saved IDs' },
-  { id: 'approve', label: 'Approve' },
-  { id: 'email', label: 'Email' },
-  { id: 'feedbacks', label: 'Feedback' },
-  { id: 'messages', label: 'Messages' },
-  { id: 'analysis', label: 'Analysis' },
-  { id: 'livechats', label: 'Live Chats' },
-  { id: 'ai', label: 'AI & Bot' },
-  { id: 'appearance', label: 'Appearance' },
+// small line icons, drawn once and reused in the sidebar
+const ICONS = {
+  dashboard: 'M4 13h6V4H4v9Zm10 7h6v-9h-6v9ZM4 20h6v-4H4v4Zm10-11h6V4h-6v5Z',
+  members: 'M16 19v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V19M9.5 9.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.5 9.5v-1.6a3.6 3.6 0 0 0-2.6-3.4M15.5 4.2a3 3 0 0 1 0 5.6',
+  ids: 'M4 7h16v10H4zM8 12h5m-5 3h8',
+  approve: 'M9 12.5 11.5 15 15.5 9.5M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3Z',
+  email: 'M3 6h18v12H3zM3 7l9 6 9-6',
+  feedback: 'M4 5h16v11H9l-5 4V5Z',
+  messages: 'M21 15a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v9Z',
+  analysis: 'M4 19V9m5 10V5m5 14v-7m5 7V3',
+  livechats: 'M8 10h8M8 14h5M4 4h16v13H8l-4 4V4Z',
+  ai: 'M12 3v3m0 12v3M3 12h3m12 0h3M6 6l2 2m8 8 2 2m0-12-2 2M8 16l-2 2M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
+  appearance: 'M12 3a9 9 0 1 0 0 18V3Zm0 0a9 9 0 0 1 0 18',
+};
+
+const TAB_GROUPS = [
+  {
+    label: 'Overview',
+    tabs: [
+      { id: 'dashboard', label: 'Dashboard' },
+      { id: 'members', label: 'Members' },
+    ],
+  },
+  {
+    label: 'Verification',
+    tabs: [
+      { id: 'approve', label: 'Approve' },
+      { id: 'ids', label: 'Saved IDs' },
+    ],
+  },
+  {
+    label: 'Inbox',
+    tabs: [
+      { id: 'messages', label: 'Messages' },
+      { id: 'feedbacks', label: 'Feedback' },
+      { id: 'livechats', label: 'Live Chats' },
+    ],
+  },
+  {
+    label: 'Content',
+    tabs: [
+      { id: 'analysis', label: 'Analysis' },
+      { id: 'ai', label: 'AI & Bot' },
+    ],
+  },
+  {
+    label: 'Settings',
+    tabs: [
+      { id: 'email', label: 'Email' },
+      { id: 'appearance', label: 'Appearance' },
+    ],
+  },
 ];
+
+const TABS = TAB_GROUPS.flatMap((g) => g.tabs);
+
+function TabIcon({ id }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path
+        d={ICONS[id] || ICONS.dashboard}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 
 const EMPTY_SETTINGS = {
   admin_email: '',
@@ -36,7 +94,7 @@ const EMPTY_SETTINGS = {
   bot_instructions: '',
   livechat_email: '',
   contact_email: '',
-    hero_logo_opacity: 8,
+  hero_logo_opacity: 8,
   livechat_online: true,
   analysis_enabled: true,
   analysis_review: false,
@@ -643,7 +701,9 @@ export default function AdminPage() {
   /* ---------------- Approve ---------------- */
   async function approveAction(id, action) {
     let body = { id, action };
-    if (action === 'save') {
+    // Save and Approve both carry what is typed in the row, so approving never
+    // ignores an ID the admin just corrected.
+    if (action === 'save' || action === 'approve') {
       const edit = approveEdit[id] || {};
       body = { id, action, platform: edit.platform, platform_id: edit.platform_id };
     }
@@ -654,13 +714,21 @@ export default function AdminPage() {
     });
     const data = await res.json();
     if (res.ok) {
-      flash(
-        action === 'approve'
-          ? 'Member approved. They can now sign in.'
-          : action === 'reject'
-            ? 'Member rejected.'
-            : 'Changes saved.'
-      );
+      if (action === 'approve') {
+        if (data.savedId) {
+          flash(
+            data.savedId.already
+              ? `Member approved. ${data.savedId.platform} ${data.savedId.platform_id} was already a saved ID.`
+              : `Member approved — ${data.savedId.platform} ${data.savedId.platform_id} added to Saved IDs. They can sign in now.`
+          );
+        } else {
+          flash(data.warning || 'Member approved. They can now sign in.');
+        }
+      } else if (action === 'reject') {
+        flash('Member rejected.');
+      } else {
+        flash('Changes saved.');
+      }
       loadAll();
     } else flash(null, data.error);
   }
@@ -697,18 +765,29 @@ export default function AdminPage() {
   const existingCount = members.filter((m) => m.member_type === 'existing').length;
   const pendingCount = pending.length;
 
+  const currentTab = TABS.find((t) => t.id === tab) || TABS[0];
+
   return (
-    <div className="container">
-      <header className="navbar">
-        <Link href="/" className="logo">
-          <Logo size="admin" />
-          <span>CeylonTraders</span>
-        </Link>
-        <div className="nav-actions">
+    <div className="container admin-shell">
+      <header className="admin-topbar">
+        <div className="admin-topbar-left">
+          <Link href="/" className="logo">
+            <Logo size="admin" />
+          </Link>
+          <span className="admin-topbar-divider" aria-hidden="true" />
+          <div className="admin-topbar-title">
+            <b>Admin console</b>
+            <em>{currentTab.label}</em>
+          </div>
+        </div>
+        <div className="admin-topbar-right">
+          <span className="admin-live-chip">
+            <i aria-hidden="true" />
+            Live
+          </span>
           <Link href="/" className="btn btn-glass btn-sm">
             View site
           </Link>
-          <span className="badge badge-outline">Admin</span>
           <button className="btn btn-glass btn-sm" onClick={logout}>
             Sign out
           </button>
@@ -731,20 +810,42 @@ export default function AdminPage() {
 
       <div className="admin-layout">
         <aside className="admin-sidebar">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              className={tab === t.id ? 'active' : ''}
-              onClick={() => setTab(t.id)}
-            >
-              {t.label}
-              {t.id === 'approve' && pendingCount > 0 && (
-                <span className="badge" style={{ marginLeft: 'auto' }}>
-                  {pendingCount}
-                </span>
-              )}
-            </button>
+          {TAB_GROUPS.map((group) => (
+            <div className="admin-nav-group" key={group.label}>
+              <span className="admin-nav-label">{group.label}</span>
+              {group.tabs.map((t) => {
+                const count =
+                  t.id === 'approve'
+                    ? pending.length
+                    : t.id === 'feedbacks'
+                      ? feedbacks.filter((f) => f.status === 'pending').length
+                      : t.id === 'messages'
+                        ? messages.length
+                        : 0;
+                return (
+                  <button
+                    key={t.id}
+                    className={tab === t.id ? 'active' : ''}
+                    onClick={() => setTab(t.id)}
+                  >
+                    <TabIcon id={t.id} />
+                    <span>{t.label}</span>
+                    {count > 0 && <span className="admin-nav-count">{count}</span>}
+                  </button>
+                );
+              })}
+            </div>
           ))}
+
+          <div className="admin-sidebar-foot">
+            <span className="admin-foot-dot" aria-hidden="true">
+              AD
+            </span>
+            <div>
+              <b>CeylonTraders</b>
+              <em>Signed in as admin</em>
+            </div>
+          </div>
         </aside>
 
         <main className="admin-main">
@@ -761,84 +862,119 @@ export default function AdminPage() {
               {/* ================= DASHBOARD ================= */}
               {tab === 'dashboard' && (
                 <div className="admin-panel">
-                  <h2>Dashboard</h2>
-                  <p className="panel-sub">
-                    An overview of the CeylonTraders community and pending work.
-                  </p>
-
-                  <div className="admin-stats">
-                    <div className="admin-stat">
-                      <b>{totalMembers}</b>
-                      <span>Total members</span>
+                  <div className="admin-panel-head">
+                    <div>
+                      <h2>Dashboard</h2>
+                      <p className="panel-sub">
+                        Everything happening across the CeylonTraders community, in one place.
+                      </p>
                     </div>
-                    <div className="admin-stat">
-                      <b>{newCount}</b>
-                      <span>New members</span>
-                    </div>
-                    <div className="admin-stat">
-                      <b>{existingCount}</b>
-                      <span>Existing members</span>
-                    </div>
-                    <div className="admin-stat">
-                      <b>{pendingCount}</b>
-                      <span>Awaiting approval</span>
-                    </div>
+                    <button className="btn btn-primary btn-sm" onClick={() => setTab('approve')}>
+                      Review approvals
+                      {pendingCount > 0 ? ` · ${pendingCount}` : ''}
+                    </button>
                   </div>
 
-                  <div className="admin-stats">
-                    <div className="admin-stat">
-                      <b>{ids.length}</b>
-                      <span>Saved IDs</span>
+                  <div className="admin-kpi-row">
+                    {[
+                      { label: 'Total members', value: totalMembers, hint: `${newCount} new · ${existingCount} existing` },
+                      { label: 'Awaiting approval', value: pendingCount, hint: pendingCount ? 'Needs a decision' : 'All clear' },
+                      { label: 'Saved IDs', value: ids.length, hint: 'Verified platforms' },
+                      { label: 'Open inbox', value: messages.length + feedbacks.filter((f) => f.status === 'pending').length, hint: 'Messages + feedback' },
+                    ].map((k) => (
+                      <div className="admin-kpi" key={k.label}>
+                        <span>{k.label}</span>
+                        <b>{k.value}</b>
+                        <em>{k.hint}</em>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="admin-dash-grid">
+                    <div className="admin-card">
+                      <div className="admin-card-head">
+                        <b>Needs your attention</b>
+                      </div>
+                      <div className="admin-attention">
+                        <button
+                          type="button"
+                          className="admin-attention-row"
+                          onClick={() => setTab('approve')}
+                        >
+                          <span className={`admin-att-dot${pendingCount ? ' is-on' : ''}`} />
+                          <span className="admin-att-label">Members waiting for approval</span>
+                          <span className="admin-att-value">{pendingCount}</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-attention-row"
+                          onClick={() => setTab('feedbacks')}
+                        >
+                          <span
+                            className={`admin-att-dot${
+                              feedbacks.some((f) => f.status === 'pending') ? ' is-on' : ''
+                            }`}
+                          />
+                          <span className="admin-att-label">Feedback to publish</span>
+                          <span className="admin-att-value">
+                            {feedbacks.filter((f) => f.status === 'pending').length}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-attention-row"
+                          onClick={() => setTab('messages')}
+                        >
+                          <span className={`admin-att-dot${messages.length ? ' is-on' : ''}`} />
+                          <span className="admin-att-label">Contact messages</span>
+                          <span className="admin-att-value">{messages.length}</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-attention-row"
+                          onClick={() => setTab('livechats')}
+                        >
+                          <span className="admin-att-dot" />
+                          <span className="admin-att-label">Live chat hand-offs</span>
+                          <span className="admin-att-value">—</span>
+                        </button>
+                      </div>
                     </div>
-                    <div className="admin-stat">
-                      <b>{feedbacks.length}</b>
-                      <span>Feedback entries</span>
-                    </div>
-                    <div className="admin-stat">
-                      <b>{messages.length}</b>
-                      <span>Contact messages</span>
-                    </div>
-                    <div className="admin-stat">
-                      <b>{members.filter((m) => m.is_enabled).length}</b>
-                      <span>Enabled members</span>
+
+                    <div className="admin-card">
+                      <div className="admin-card-head">
+                        <b>Community</b>
+                      </div>
+                      <div className="admin-mini-grid">
+                        <div>
+                          <b>{members.filter((m) => m.is_enabled).length}</b>
+                          <span>Enabled</span>
+                        </div>
+                        <div>
+                          <b>{totalMembers - members.filter((m) => m.is_enabled).length}</b>
+                          <span>Disabled</span>
+                        </div>
+                        <div>
+                          <b>{feedbacks.filter((f) => f.status === 'published').length}</b>
+                          <span>Live reviews</span>
+                        </div>
+                        <div>
+                          <b>{ids.length}</b>
+                          <span>Verified IDs</span>
+                        </div>
+                      </div>
                     </div>
                   </div>
 
                   {health && (
-                    <div
-                      style={{
-                        marginTop: 18,
-                        padding: '20px 22px',
-                        borderRadius: 'var(--r-lg)',
-                        border: '1px solid var(--line-soft)',
-                        background: 'var(--bg-soft)',
-                      }}
-                    >
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          gap: 12,
-                          flexWrap: 'wrap',
-                          marginBottom: 14,
-                        }}
-                      >
-                        <b style={{ fontSize: 13.5 }}>System status</b>
-                        <span className="badge badge-outline">{health.url || 'no URL'}</span>
+                    <div className="admin-card" style={{ marginTop: 14 }}>
+                      <div className="admin-card-head">
+                        <b>System status</b>
+                        <span className="admin-mono-pill">{health.url || 'no URL'}</span>
                       </div>
 
-                      <div
-                        style={{
-                          display: 'flex',
-                          gap: 8,
-                          flexWrap: 'wrap',
-                          marginBottom: health.roleOk ? 12 : 14,
-                        }}
-                      >
-                        <span
-                          className={`badge ${health.roleOk ? 'badge-green' : 'badge-outline'}`}
-                        >
+                      <div className="admin-health-badges">
+                        <span className={`badge ${health.roleOk ? 'badge-green' : 'badge-outline'}`}>
                           Key role: {health.role}
                         </span>
                         {!health.roleOk && (
@@ -848,39 +984,18 @@ export default function AdminPage() {
                         )}
                       </div>
 
-                      <div style={{ display: 'grid', gap: 7 }}>
+                      <div className="admin-health-grid">
                         {(health.checks || []).map((c) => (
-                          <div
-                            key={c.table}
-                            style={{
-                              display: 'flex',
-                              gap: 10,
-                              alignItems: 'flex-start',
-                              fontSize: 12.5,
-                              lineHeight: 1.5,
-                            }}
-                          >
-                            <span
-                              style={{
-                                width: 7,
-                                height: 7,
-                                borderRadius: '50%',
-                                marginTop: 6,
-                                flexShrink: 0,
-                                background: c.ok ? 'var(--ink)' : 'transparent',
-                                border: c.ok ? 'none' : '1.5px solid var(--ink)',
-                              }}
-                            />
-                            <code style={{ flexShrink: 0 }}>{c.table}</code>
-                            <span style={{ color: 'var(--ink-3)' }}>
-                              {c.ok ? 'OK' : c.error}
-                            </span>
+                          <div key={c.table} className="admin-health-row">
+                            <span className={`admin-health-dot${c.ok ? ' is-ok' : ' is-bad'}`} />
+                            <code>{c.table}</code>
+                            <span>{c.ok ? 'OK' : c.error}</span>
                           </div>
                         ))}
                       </div>
 
                       {health.checks && health.checks.some((c) => !c.ok) && (
-                        <p style={{ marginTop: 14, fontSize: 12.5, lineHeight: 1.6 }}>
+                        <p className="admin-hint">
                           Permission errors are fixed by running{' '}
                           <code>supabase/fix-permissions.sql</code> in the Supabase SQL Editor.
                         </p>
@@ -888,23 +1003,13 @@ export default function AdminPage() {
                     </div>
                   )}
 
-                  <p
-                    style={{
-                      marginTop: 18,
-                      padding: '16px 18px',
-                      borderRadius: 'var(--r-md)',
-                      background: 'var(--bg-soft)',
-                      border: '1px solid var(--line-soft)',
-                      fontSize: 13,
-                      lineHeight: 1.6,
-                      color: 'var(--ink-3)',
-                    }}
-                  >
-                    Tip — when an existing member registers with an ID that is not verified, the
-                    registration succeeds but sign-in is blocked. Adding that ID in{' '}
-                    <b style={{ color: 'var(--ink)' }}>Saved IDs</b> approves the member
-                    automatically.
-                  </p>
+                  <div className="admin-tip">
+                    <b>How approval works</b>
+                    <span>
+                      Approving a member files their platform ID under <b>Saved IDs</b> automatically,
+                      so they can sign in straight away — no second step needed.
+                    </span>
+                  </div>
                 </div>
               )}
 
@@ -1668,7 +1773,7 @@ export default function AdminPage() {
                         onChange={(e) =>
                           setSettings({ ...settings, analysis_image_days: e.target.value })
                         }
-                        style={{ width: 74, height: 40, padding: '0 10px' }}
+                        style={{ width: 64 }}
                       />
                       <span style={{ fontSize: 13 }}>days</span>
                       <button className="btn btn-primary btn-sm" disabled={anBusy}>

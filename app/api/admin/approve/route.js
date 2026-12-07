@@ -53,14 +53,84 @@ export async function POST(request) {
   }
 
   if (action === 'approve' || action === 'reject') {
+    // Approving also accepts the member's platform ID — read it first so the
+    // approved ID can be filed under Saved IDs in the same breath.
+    let row = null;
+    if (action === 'approve') {
+      const read = await supabase
+        .from('members')
+        .select('id, platform, platform_id')
+        .eq('id', id)
+        .maybeSingle();
+      row = read.data || null;
+    }
+
+    // the panel may send the edited platform/ID straight with the approval
+    const patch = { approval_status: action === 'approve' ? 'approved' : 'rejected' };
+    if (action === 'approve') {
+      const p = platform && PLATFORMS.includes(platform) ? platform : null;
+      const pid = platform_id && String(platform_id).trim();
+      if (p && pid) {
+        patch.platform = p;
+        patch.platform_id = pid;
+        row = { ...(row || {}), platform: p, platform_id: pid };
+      }
+    }
+
     const { data, error } = await supabase
       .from('members')
-      .update({ approval_status: action === 'approve' ? 'approved' : 'rejected' })
+      .update(patch)
       .eq('id', id)
       .select('id, approval_status')
       .single();
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-    return NextResponse.json({ success: true, member: data });
+
+    let savedId = null;
+    let savedWarning = '';
+
+    if (action === 'approve') {
+      const platform = row?.platform;
+      const platformId = row?.platform_id ? String(row.platform_id).trim() : '';
+
+      if (!platform || !platformId) {
+        savedWarning =
+          'Approved, but this member has no platform ID on file — nothing was added to Saved IDs.';
+      } else if (!PLATFORMS.includes(platform)) {
+        savedWarning = `Approved, but "${platform}" is not a supported platform — the ID was not filed.`;
+      } else {
+        // add the approved ID to Saved IDs (a duplicate is fine — it is simply
+        // already verified, which is exactly what we want)
+        const existing = await supabase
+          .from('saved_ids')
+          .select('id')
+          .eq('platform', platform)
+          .eq('platform_id', platformId)
+          .maybeSingle();
+
+        if (existing.data) {
+          savedId = { platform, platform_id: platformId, already: true };
+        } else {
+          const insert = await supabase
+            .from('saved_ids')
+            .insert({ platform, platform_id: platformId })
+            .select('id, platform, platform_id')
+            .single();
+
+          if (insert.error) {
+            savedWarning = `Approved, but the ID could not be added to Saved IDs: ${insert.error.message}`;
+          } else {
+            savedId = { ...insert.data, already: false };
+          }
+        }
+      }
+    }
+
+    return NextResponse.json({
+      success: true,
+      member: data,
+      savedId,
+      warning: savedWarning || undefined,
+    });
   }
 
   return NextResponse.json({ error: 'Invalid action.' }, { status: 400 });
