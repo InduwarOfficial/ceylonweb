@@ -2976,11 +2976,11 @@ export default function AdminPage() {
                     </div>
 
                     <div className="form-section" style={{ marginTop: 34 }}>
-                      <span>Market background</span>
+                      <span>Market scene</span>
                     </div>
 
                     <div className="form-group">
-                      <label>Candlestick animation</label>
+                      <label>3D market scene</label>
                       <div className="slider-row">
                         <input
                           type="range"
@@ -2993,8 +2993,8 @@ export default function AdminPage() {
                         <span className="slider-value">{marketIntensity}%</span>
                       </div>
                       <p className="form-hint">
-                        Buy candles run black, sell candles blue, drifting behind every section.
-                        0% turns it off · 30% is the default · 100% is strongest.
+                        The three dimensional candlestick wall that opens the Platforms section.
+                        White candles rise, black candles fall. 30% is the default · 100% is brightest.
                       </p>
                     </div>
 

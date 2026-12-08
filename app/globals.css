@@ -10130,3 +10130,76 @@ code {
     height: 11px;
   }
 }
+
+/* ============================================================
+   3D market scene — the candle wall from the reference clip.
+   It is a real, visible block at the top of the platforms section,
+   so the faint candle wallpaper is retired.
+   ============================================================ */
+
+.market3d {
+  position: relative;
+  width: 100%;
+  height: clamp(320px, 40vw, 470px);
+  overflow: hidden;
+  background: #02110f;
+  isolation: isolate;
+}
+
+.market3d canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.market3d::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.55) 0%,
+    rgba(0, 0, 0, 0) 22%,
+    rgba(0, 0, 0, 0) 74%,
+    rgba(0, 0, 0, 0.9) 100%
+  );
+}
+
+/* the old candle wallpaper is no longer used as a background */
+.section:not(.section-dark)::before {
+  content: none;
+}
+
+@media (max-width: 640px) {
+  .market3d {
+    height: 260px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .market3d canvas {
+    opacity: 0.9;
+  }
+}
+
+/* the admin "3D market scene" slider dims or brightens the candle wall */
+.market3d canvas {
+  opacity: var(--market-scene, 1);
+  transition: opacity 0.4s var(--ease-apple);
+}
+
+.market-preview {
+  background: linear-gradient(180deg, #041a16, #02110f);
+}
+
+.market-preview span {
+  background-image: url("/media/market-candles-big.svg");
+  background-size: 640px 300px;
+  background-position: 0 -60px;
+}
+
+/* the candle wall is the opening frame of the platforms section */
+.section-dark:has(> .market3d) {
+  padding-top: 0;
+}

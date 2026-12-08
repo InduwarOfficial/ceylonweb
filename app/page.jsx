@@ -11,6 +11,7 @@ import { SocialRow, YouTubeIcon } from '../components/SocialIcons';
 import SiteImage from '../components/SiteImage';
 import { platformUrl } from '../lib/platformLinks';
 import MarketTape from '../components/MarketTape';
+import MarketScene3D from '../components/MarketScene3D';
 
 const PLATFORMS = [
   {
@@ -304,6 +305,7 @@ export default function HomePage() {
 
       {/* ===================== PLATFORMS (dark) ===================== */}
       <section className="section section-dark" id="platforms">
+        <MarketScene3D />
         <MarketTape />
 
         <div className="container">

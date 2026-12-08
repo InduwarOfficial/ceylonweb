@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 // without each component fetching on its own.
 //   --market-alpha : how strongly the candlestick backdrop shows
 //   --market-speed : how fast it drifts
+//   --market-scene : how bright the 3D candle wall runs
 export default function MarketTint() {
   useEffect(() => {
     let alive = true;
@@ -17,6 +18,7 @@ export default function MarketTint() {
         const root = document.documentElement;
         root.style.setProperty('--market-alpha', String((value / 100) * 0.3));
         root.style.setProperty('--market-speed', `${Math.max(14, 62 - value * 0.42)}s`);
+        root.style.setProperty('--market-scene', String(0.45 + (value / 100) * 0.55));
         root.dataset.market = value > 0 ? 'on' : 'off';
       })
       .catch(() => {});
