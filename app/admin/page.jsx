@@ -910,6 +910,24 @@ export default function AdminPage() {
     else flash(null, data.error);
   }
 
+  async function testContactEmail() {
+    try {
+      const res = await adminFetch('/api/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'test',
+          to: settings.contact_email || settings.admin_email,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not send the test email.');
+      flash(data.message || 'Test email sent — check that inbox.');
+    } catch (err) {
+      flash(null, err.message);
+    }
+  }
+
   const totalMembers = members.length;
   const newCount = members.filter((m) => m.member_type === 'new').length;
   const existingCount = members.filter((m) => m.member_type === 'existing').length;
@@ -1844,19 +1862,29 @@ export default function AdminPage() {
                     </div>
 
                     <div className="form-group">
-                      <label>Contact form notifications</label>
+                      <label>Contact messages email</label>
                       <input
-                        type="email"
+                        type="text"
+                        inputMode="email"
                         value={settings.contact_email}
                         onChange={(e) =>
                           setSettings({ ...settings, contact_email: e.target.value })
                         }
-                        placeholder="Leave empty to use the address above"
+                        placeholder="orders@example.com, second@example.com"
                       />
                       <p className="field-hint">
-                        Every message sent from the contact page is emailed here (and kept in Admin →
-                        Messages). Leave it empty to use the notification email above.
+                        Name, email, subject and message from the contact page are emailed to this
+                        address as separate blocks. More than one address? Separate them with a
+                        comma. Leave it empty to use the notification email above.
                       </p>
+                      <button
+                        className="btn btn-glass btn-sm"
+                        type="button"
+                        onClick={testContactEmail}
+                        style={{ marginTop: 10 }}
+                      >
+                        Send test to this address
+                      </button>
                     </div>
 
                     <div className="form-row">
