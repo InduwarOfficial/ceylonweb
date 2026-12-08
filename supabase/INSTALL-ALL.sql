@@ -26,6 +26,7 @@
 --     site_settings.market_candle_speed  -> candle chart pace
 --     site_settings.approval_email       -> separate inbox for approval requests
 --     site_settings.stat_*               -> the hero numbers (1000+, 5, 24/7, Free)
+--     site_settings.home_bg_colors       -> separate colour wash for the home page
 -- ============================================================================
 
 
@@ -164,6 +165,10 @@ alter table public.site_settings add column if not exists stat_members   text de
 alter table public.site_settings add column if not exists stat_platforms text default '5';
 alter table public.site_settings add column if not exists stat_support   text default '24/7';
 alter table public.site_settings add column if not exists stat_join      text default 'Free';
+
+-- the home page gets its own background wash (empty = reuse the site colours)
+alter table public.site_settings add column if not exists home_bg_colors     text default '';
+alter table public.site_settings add column if not exists home_bg_brightness int  default 45;
 
 -- make sure nothing is left waiting on review
 update public.site_settings
@@ -390,7 +395,7 @@ union all select 'admins',                 count(*) from public.admins
 union all select 'guide_videos',           count(*) from public.guide_videos
 order by table_name;
 
--- every settings column the site expects (should be 35 rows)
+-- every settings column the site expects (should be 37 rows)
 select column_name, data_type
 from information_schema.columns
 where table_schema = 'public'
@@ -405,7 +410,8 @@ where table_schema = 'public'
     'feedback_review','hero_logo_opacity','hero_logo_url','ui_images','market_bg_intensity',
     'bg_colors','bg_brightness',
     'market_candle_size','market_candle_speed','approval_email',
-    'stat_members','stat_platforms','stat_support','stat_join'
+    'stat_members','stat_platforms','stat_support','stat_join',
+    'home_bg_colors','home_bg_brightness'
   )
 order by column_name;
 

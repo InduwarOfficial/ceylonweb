@@ -138,6 +138,114 @@ const BG_PALETTE = [
   { name: 'Graphite', hex: '#cfd2d8' },
 ];
 
+/* The colour range used by both the site wash and the home-page wash. */
+function BgColourPicker({ colors, onToggle, brightness, setBrightness, emptyNote }) {
+  return (
+    <>
+      <div className="bgc-grid">
+        {BG_PALETTE.map((c) => {
+          const on = colors.some((x) => String(x).toLowerCase() === c.hex.toLowerCase());
+          return (
+            <button
+              type="button"
+              key={c.hex}
+              title={c.name}
+              aria-label={c.name}
+              aria-pressed={on}
+              className={`bgc-swatch${on ? ' is-on' : ''}`}
+              style={{ background: c.hex }}
+              onClick={() => onToggle(c.hex)}
+            />
+          );
+        })}
+        <label className="bgc-custom">
+          <input
+            type="color"
+            value={colors[0] || '#cfe0ff'}
+            onChange={(e) => onToggle(e.target.value)}
+            aria-label="Pick any colour"
+          />
+          Any colour
+        </label>
+      </div>
+
+      <div className="bgc-picked">
+        {colors.length === 0 ? (
+          <span className="form-hint" style={{ margin: 0 }}>
+            {emptyNote}
+          </span>
+        ) : (
+          colors.map((c) => (
+            <span key={c} className="bgc-chip">
+              <i style={{ background: c }} />
+              {c}
+              <button type="button" onClick={() => onToggle(c)} aria-label={`Remove ${c}`}>
+                ✕
+              </button>
+            </span>
+          ))
+        )}
+      </div>
+
+      <div className="bgc-preview" aria-hidden="true">
+        {[0, 1, 2, 3].map((i) => {
+          const c = colors[i % Math.max(1, colors.length)] || '#cfe0ff';
+          const spots = [
+            { left: '-6%', top: '-40%' },
+            { right: '-4%', top: '-18%' },
+            { left: '18%', bottom: '-46%' },
+            { right: '10%', bottom: '-40%' },
+          ];
+          return (
+            <i
+              key={i}
+              style={{
+                width: '72%',
+                height: '190%',
+                background: `radial-gradient(circle at 50% 50%, ${c} 0%, transparent 72%)`,
+                opacity: Math.min(1, (Number(brightness) / 100) * 1.5),
+                ...spots[i],
+              }}
+            />
+          );
+        })}
+        <span>Live preview</span>
+      </div>
+
+      <div className="form-group" style={{ marginTop: 18 }}>
+        <label>Colour brightness</label>
+        <div className="slider-row">
+          <input
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            value={brightness}
+            onChange={(e) => setBrightness(e.target.value)}
+          />
+          <span className="slider-value">{brightness}%</span>
+        </div>
+        <p className="form-hint">
+          0% removes the colour wash · 45% is the soft default · 100% is the richest.
+        </p>
+      </div>
+
+      <div className="slider-presets">
+        {[0, 20, 35, 45, 60, 80, 100].map((v) => (
+          <button
+            key={v}
+            type="button"
+            className={`chip${String(brightness) === String(v) ? ' is-on' : ''}`}
+            onClick={() => setBrightness(v)}
+          >
+            {v === 0 ? 'Off' : `${v}%`}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
 const BOT_AVATARS = [
   { label: 'Robot', value: '/bots/bot-1.svg' },
   { label: 'Gradient', value: '/bots/bot-2.svg' },
@@ -169,6 +277,9 @@ export default function AdminPage() {
   const [marketIntensity, setMarketIntensity] = useState(30);
   const [bgColors, setBgColors] = useState(['#cfe0ff', '#e7d9ff', '#cdf2e6', '#ffdfeb']);
   const [bgBrightness, setBgBrightness] = useState(45);
+  // home page can carry its own wash (empty = same colours as the rest of the site)
+  const [homeBgColors, setHomeBgColors] = useState([]);
+  const [homeBgBrightness, setHomeBgBrightness] = useState(45);
   const [candleSize, setCandleSize] = useState(100);
   const [candleSpeed, setCandleSpeed] = useState(50);
   const [stats, setStats] = useState({
@@ -309,6 +420,9 @@ export default function AdminPage() {
           setCandleSize(s.settings.market_candle_size);
         if (s.settings.market_candle_speed !== undefined)
           setCandleSpeed(s.settings.market_candle_speed);
+        if (Array.isArray(s.settings.home_bg_colors)) setHomeBgColors(s.settings.home_bg_colors);
+        if (s.settings.home_bg_brightness !== undefined && s.settings.home_bg_brightness !== null)
+          setHomeBgBrightness(s.settings.home_bg_brightness);
         setStats({
           members: s.settings.stat_members || '1000+',
           platforms: s.settings.stat_platforms || '5',
@@ -903,6 +1017,20 @@ export default function AdminPage() {
     });
   }
 
+  function toggleHomeBgColor(hex) {
+    const clean = String(hex || '').toLowerCase();
+    if (!/^#([0-9a-f]{3}|[0-9a-f]{6})$/.test(clean)) return;
+    setHomeBgColors((prev) => {
+      const has = prev.some((c) => String(c).toLowerCase() === clean);
+      if (has) return prev.filter((c) => String(c).toLowerCase() !== clean);
+      if (prev.length >= 4) {
+        flash(null, 'Four colours is the maximum — remove one first.');
+        return prev;
+      }
+      return [...prev, clean];
+    });
+  }
+
   async function onPickLogo(e) {
     const file = e.target.files && e.target.files[0];
     e.target.value = '';
@@ -990,6 +1118,8 @@ export default function AdminPage() {
         market_candle_speed: candleSpeed,
         bg_colors: bgColors,
         bg_brightness: bgBrightness,
+        home_bg_colors: homeBgColors,
+        home_bg_brightness: homeBgBrightness,
         stat_members: stats.members,
         stat_platforms: stats.platforms,
         stat_support: stats.support,
@@ -3356,112 +3486,31 @@ export default function AdminPage() {
                       brightness when you want it fainter.
                     </p>
 
-                    <div className="bgc-grid">
-                      {BG_PALETTE.map((c) => {
-                        const on = bgColors.some(
-                          (x) => String(x).toLowerCase() === c.hex.toLowerCase()
-                        );
-                        return (
-                          <button
-                            type="button"
-                            key={c.hex}
-                            title={c.name}
-                            aria-label={c.name}
-                            aria-pressed={on}
-                            className={`bgc-swatch${on ? ' is-on' : ''}`}
-                            style={{ background: c.hex }}
-                            onClick={() => toggleBgColor(c.hex)}
-                          />
-                        );
-                      })}
-                      <label className="bgc-custom">
-                        <input
-                          type="color"
-                          value={bgColors[0] || '#cfe0ff'}
-                          onChange={(e) => toggleBgColor(e.target.value)}
-                          aria-label="Pick any colour"
-                        />
-                        Any colour
-                      </label>
+                    <BgColourPicker
+                      colors={bgColors}
+                      onToggle={toggleBgColor}
+                      brightness={bgBrightness}
+                      setBrightness={setBgBrightness}
+                      emptyNote="No colour picked — the site stays pure white."
+                    />
+
+                    <div className="form-section" style={{ marginTop: 34 }}>
+                      <span>Home page background colour</span>
                     </div>
 
-                    <div className="bgc-picked">
-                      {bgColors.length === 0 ? (
-                        <span className="form-hint" style={{ margin: 0 }}>
-                          No colour picked — the site stays pure white.
-                        </span>
-                      ) : (
-                        bgColors.map((c) => (
-                          <span key={c} className="bgc-chip">
-                            <i style={{ background: c }} />
-                            {c}
-                            <button
-                              type="button"
-                              onClick={() => toggleBgColor(c)}
-                              aria-label={`Remove ${c}`}
-                            >
-                              ✕
-                            </button>
-                          </span>
-                        ))
-                      )}
-                    </div>
+                    <p className="form-hint" style={{ marginTop: -4, marginBottom: 12 }}>
+                      A separate wash for the home page only — the other pages keep the colours
+                      above. Pick up to four colours and set its own brightness. Leave it empty to
+                      reuse the site colours.
+                    </p>
 
-                    <div className="bgc-preview" aria-hidden="true">
-                      {[0, 1, 2, 3].map((i) => {
-                        const c = bgColors[i % Math.max(1, bgColors.length)] || '#cfe0ff';
-                        const spots = [
-                          { left: '-6%', top: '-40%' },
-                          { right: '-4%', top: '-18%' },
-                          { left: '18%', bottom: '-46%' },
-                          { right: '10%', bottom: '-40%' },
-                        ];
-                        return (
-                          <i
-                            key={i}
-                            style={{
-                              width: '72%',
-                              height: '190%',
-                              background: `radial-gradient(circle at 50% 50%, ${c} 0%, transparent 72%)`,
-                              opacity: Math.min(1, (Number(bgBrightness) / 100) * 1.5),
-                              ...spots[i],
-                            }}
-                          />
-                        );
-                      })}
-                      <span>Live preview</span>
-                    </div>
-
-                    <div className="form-group" style={{ marginTop: 18 }}>
-                      <label>Colour brightness</label>
-                      <div className="slider-row">
-                        <input
-                          type="range"
-                          min="0"
-                          max="100"
-                          step="1"
-                          value={bgBrightness}
-                          onChange={(e) => setBgBrightness(e.target.value)}
-                        />
-                        <span className="slider-value">{bgBrightness}%</span>
-                      </div>
-                      <p className="form-hint">
-                        0% removes the colour wash · 45% is the soft default · 100% is the richest.
-                      </p>
-                    </div>
-
-                    <div className="slider-presets">
-                      {[0, 20, 35, 45, 60, 80, 100].map((v) => (
-                        <button
-                          key={v}
-                          type="button"
-                          className={`chip${String(bgBrightness) === String(v) ? ' is-on' : ''}`}
-                          onClick={() => setBgBrightness(v)}
-                        >
-                          {v === 0 ? 'Off' : `${v}%`}
-                        </button>
-                      ))}
-                    </div>
+                    <BgColourPicker
+                      colors={homeBgColors}
+                      onToggle={toggleHomeBgColor}
+                      brightness={homeBgBrightness}
+                      setBrightness={setHomeBgBrightness}
+                      emptyNote="No colour picked — the home page uses the site colours above."
+                    />
 
                     <div className="form-section" style={{ marginTop: 34 }}>
                       <span>Candle chart behind sections</span>

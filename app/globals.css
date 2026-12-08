@@ -11569,3 +11569,29 @@ html[data-sitebg="on"] .footer {
   transform: translateX(2px);
   opacity: 1;
 }
+
+/* ============================================================
+   Home page wash — Admin → Appearance → Home page background colour
+   The home page can carry its own colours; the sections there are
+   tinted from those colours so the difference is visible, while
+   every other page keeps the site-wide wash.
+   ============================================================ */
+
+@supports (background: color-mix(in srgb, red 10%, white)) {
+  html[data-homebg="on"] {
+    --tint-teal: color-mix(in srgb, var(--site-bg-1, #cfe0ff) 24%, #ffffff);
+    --tint-mint: color-mix(in srgb, var(--site-bg-2, #e7d9ff) 24%, #ffffff);
+    --tint-sky: color-mix(in srgb, var(--site-bg-3, #cdf2e6) 24%, #ffffff);
+    --tint-lilac: color-mix(in srgb, var(--site-bg-4, #ffdfeb) 24%, #ffffff);
+    --tint-lime: color-mix(in srgb, var(--site-bg-1, #cfe0ff) 15%, #ffffff);
+    --tint-sand: color-mix(in srgb, var(--site-bg-2, #e7d9ff) 15%, #ffffff);
+  }
+
+  /* the footer follows the home colours too */
+  html[data-homebg="on"] .footer {
+    background-image:
+      radial-gradient(80% 120% at 8% 0%, color-mix(in srgb, var(--site-bg-1, #cfe0ff) 30%, #ffffff) 0%, transparent 70%),
+      radial-gradient(80% 120% at 92% 20%, color-mix(in srgb, var(--site-bg-2, #e7d9ff) 30%, #ffffff) 0%, transparent 70%),
+      linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, var(--site-bg-3, #cdf2e6) 22%, #ffffff) 100%);
+  }
+}

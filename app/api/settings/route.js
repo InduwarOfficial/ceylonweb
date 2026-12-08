@@ -30,7 +30,9 @@ export async function GET() {
     stat_members: '1000+',
     stat_platforms: '5',
     stat_support: '24/7',
-    stat_join: 'Free'
+    stat_join: 'Free',
+    home_bg_colors: [],
+    home_bg_brightness: 45
   };
   const BASE = 'hero_logo_opacity, hero_logo_url, ui_images, market_bg_intensity';
   try {
@@ -38,7 +40,7 @@ export async function GET() {
     let { data, error } = await supabase
       .from('site_settings')
       .select(
-        `${BASE}, bg_colors, bg_brightness, market_candle_size, market_candle_speed, stat_members, stat_platforms, stat_support, stat_join`
+        `${BASE}, bg_colors, bg_brightness, market_candle_size, market_candle_speed, stat_members, stat_platforms, stat_support, stat_join, home_bg_colors, home_bg_brightness`
       )
       .eq('id', 1)
       .single();
@@ -86,6 +88,10 @@ export async function GET() {
         stat_platforms: data.stat_platforms || '5',
         stat_support: data.stat_support || '24/7',
         stat_join: data.stat_join || 'Free',
+        home_bg_colors: parseColours(data.home_bg_colors || ''),
+        home_bg_brightness: Number.isFinite(Number(data.home_bg_brightness))
+          ? Math.min(100, Math.max(0, Number(data.home_bg_brightness)))
+          : 45,
       },
     });
   } catch {
