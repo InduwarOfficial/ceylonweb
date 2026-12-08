@@ -1,5 +1,6 @@
 import './globals.css';
 import MarketTint from '../components/MarketTint';
+import CardTapFX from '../components/CardTapFX';
 
 export const metadata = {
   title: 'CeylonTraders — Forex & Crypto Trading Community',
@@ -45,6 +46,7 @@ export default function RootLayout({ children }) {
       </head>
       <body>
         <MarketTint />
+        <CardTapFX />
         {children}
       </body>
     </html>

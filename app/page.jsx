@@ -359,7 +359,7 @@ export default function HomePage() {
           <Reveal>
             <div className="section-head">
               <SectionBar label="Why us" meta="Verified members · Real support" />
-              <h2 className="section-title">Why CeylonTraders.</h2>
+              <h2 className="section-title">Why ceylon Traders</h2>
               <p className="section-sub">
                 A community built on verification, not volume. Here is what makes the difference.
               </p>
@@ -392,7 +392,7 @@ export default function HomePage() {
           <Reveal>
             <div className="section-head">
               <SectionBar label="How it works" meta="Under five minutes" />
-              <h2 className="section-title">Three steps in.</h2>
+              <h2 className="section-title">Three steps in</h2>
               <p className="section-sub">From the homepage to the private group.</p>
             </div>
           </Reveal>
@@ -452,7 +452,7 @@ export default function HomePage() {
                 label="Account creation guidance"
                 meta={guides.length ? `${guides.length} video${guides.length > 1 ? 's' : ''}` : 'Step by step'}
               />
-              <h2 className="section-title">Open your account, with us.</h2>
+              <h2 className="section-title">Open Your Account With Us</h2>
               <p className="section-sub">
                 A short walkthrough for each of the five platforms we support. Tap a thumbnail,
                 then tap the YouTube button to watch.
@@ -543,7 +543,7 @@ export default function HomePage() {
           <Reveal>
             <div className="section-head">
               <SectionBar label="Feedback" meta="From verified existing members" />
-              <h2 className="section-title">In their words.</h2>
+              <h2 className="section-title">In Their Words</h2>
               <p className="section-sub">
                 Every review below comes from a verified member account. Anyone can read them —
                 only existing members can post.
