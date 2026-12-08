@@ -17,6 +17,15 @@ function parseColours(raw) {
   return clean.length ? clean : ['#cfe0ff', '#e7d9ff', '#cdf2e6', '#ffdfeb'];
 }
 
+// Same, but an empty value stays empty — the home page uses this so that no
+// pick means "reuse the site colours" instead of "reset to the palette".
+function parseColoursRaw(raw) {
+  return (Array.isArray(raw) ? raw : String(raw || '').split(','))
+    .map((c) => String(c || '').trim())
+    .filter((c) => HEX.test(c))
+    .slice(0, 4);
+}
+
 export async function GET() {
   const fallback = {
     hero_logo_opacity: 8,
@@ -88,7 +97,7 @@ export async function GET() {
         stat_platforms: data.stat_platforms || '5',
         stat_support: data.stat_support || '24/7',
         stat_join: data.stat_join || 'Free',
-        home_bg_colors: parseColours(data.home_bg_colors || ''),
+        home_bg_colors: parseColoursRaw(data.home_bg_colors),
         home_bg_brightness: Number.isFinite(Number(data.home_bg_brightness))
           ? Math.min(100, Math.max(0, Number(data.home_bg_brightness)))
           : 45,
