@@ -10999,9 +10999,9 @@ html[data-sitebg="on"] .section:not(.section-dark)::after {
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(72% 92% at 6% 0%, var(--site-bg-1, #cfe0ff) 0%, transparent 72%),
-    radial-gradient(66% 88% at 94% 10%, var(--site-bg-2, #e7d9ff) 0%, transparent 70%),
-    radial-gradient(74% 94% at 52% 108%, var(--site-bg-3, #cdf2e6) 0%, transparent 74%);
+    radial-gradient(72% 92% at 6% 0%, var(--site-bg-soft-1, var(--site-bg-1, #cfe0ff)) 0%, transparent 72%),
+    radial-gradient(66% 88% at 94% 10%, var(--site-bg-soft-2, var(--site-bg-2, #e7d9ff)) 0%, transparent 70%),
+    radial-gradient(74% 94% at 52% 108%, var(--site-bg-soft-3, var(--site-bg-3, #cdf2e6)) 0%, transparent 74%);
   opacity: calc(var(--site-bg-strength, 0.36) * 0.9);
   mix-blend-mode: multiply;
 }
@@ -11579,20 +11579,20 @@ html[data-sitebg="on"] .footer {
 
 @supports (background: color-mix(in srgb, red 10%, white)) {
   html[data-homebg="on"] {
-    --tint-teal: color-mix(in srgb, var(--site-bg-1, #cfe0ff) 24%, #ffffff);
-    --tint-mint: color-mix(in srgb, var(--site-bg-2, #e7d9ff) 24%, #ffffff);
-    --tint-sky: color-mix(in srgb, var(--site-bg-3, #cdf2e6) 24%, #ffffff);
-    --tint-lilac: color-mix(in srgb, var(--site-bg-4, #ffdfeb) 24%, #ffffff);
-    --tint-lime: color-mix(in srgb, var(--site-bg-1, #cfe0ff) 15%, #ffffff);
-    --tint-sand: color-mix(in srgb, var(--site-bg-2, #e7d9ff) 15%, #ffffff);
+    --tint-teal: color-mix(in srgb, var(--site-bg-soft-1, #cfe0ff) 34%, #ffffff);
+    --tint-mint: color-mix(in srgb, var(--site-bg-soft-2, #e7d9ff) 34%, #ffffff);
+    --tint-sky: color-mix(in srgb, var(--site-bg-soft-3, #cdf2e6) 34%, #ffffff);
+    --tint-lilac: color-mix(in srgb, var(--site-bg-soft-4, #ffdfeb) 34%, #ffffff);
+    --tint-lime: color-mix(in srgb, var(--site-bg-soft-1, #cfe0ff) 22%, #ffffff);
+    --tint-sand: color-mix(in srgb, var(--site-bg-soft-2, #e7d9ff) 22%, #ffffff);
   }
 
   /* the footer follows the home colours too */
   html[data-homebg="on"] .footer {
     background-image:
-      radial-gradient(80% 120% at 8% 0%, color-mix(in srgb, var(--site-bg-1, #cfe0ff) 30%, #ffffff) 0%, transparent 70%),
-      radial-gradient(80% 120% at 92% 20%, color-mix(in srgb, var(--site-bg-2, #e7d9ff) 30%, #ffffff) 0%, transparent 70%),
-      linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, var(--site-bg-3, #cdf2e6) 22%, #ffffff) 100%);
+      radial-gradient(80% 120% at 8% 0%, color-mix(in srgb, var(--site-bg-soft-1, #cfe0ff) 40%, #ffffff) 0%, transparent 70%),
+      radial-gradient(80% 120% at 92% 20%, color-mix(in srgb, var(--site-bg-soft-2, #e7d9ff) 40%, #ffffff) 0%, transparent 70%),
+      linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, var(--site-bg-soft-3, #cdf2e6) 30%, #ffffff) 100%);
   }
 }
 
@@ -11773,4 +11773,16 @@ html[data-sitebg="on"] .footer {
   box-shadow: none;
   padding: 0;
   backdrop-filter: none;
+}
+
+/* the home hero takes the home colours too, so the top of the page matches
+   the sections below it (the aurora rings and the waterfall logo sit on top) */
+@supports (background: color-mix(in srgb, red 10%, white)) {
+  html[data-homebg="on"] .hero {
+    background:
+      radial-gradient(66% 84% at 6% -4%, color-mix(in srgb, var(--site-bg-soft-1, #cfe0ff) 92%, #ffffff) 0%, transparent 72%),
+      radial-gradient(62% 78% at 94% 6%, color-mix(in srgb, var(--site-bg-soft-2, #e7d9ff) 86%, #ffffff) 0%, transparent 70%),
+      radial-gradient(74% 88% at 50% 112%, color-mix(in srgb, var(--site-bg-soft-3, #cdf2e6) 70%, #ffffff) 0%, transparent 74%),
+      radial-gradient(1100px 480px at 50% -12%, #f7f7f9 0%, #ffffff 62%);
+  }
 }

@@ -50,11 +50,67 @@ export default function MarketTint() {
         const useHome = isHome && homeList.length > 0;
 
         const list = useHome ? homeList : siteList;
+        // A very dark pick multiplied over a pale section turns into grey sludge,
+        // so the veil gradients use a lightened copy of every colour.
+        const lighten = (hex, f) => {
+          const raw = String(hex).replace('#', '');
+          const full =
+            raw.length === 3
+              ? raw.split('').map((c) => c + c).join('')
+              : raw.padEnd(6, '0').slice(0, 6);
+          const n = parseInt(full, 16);
+          if (!Number.isFinite(n)) return hex;
+          const mix = (c) => Math.round(c + (255 - c) * f).toString(16).padStart(2, '0');
+          return `#${mix((n >> 16) & 255)}${mix((n >> 8) & 255)}${mix(n & 255)}`;
+        };
+
+        // Lift every colour until it is light enough to veil a pale section.
+        // A near-black pick would otherwise multiply the page into grey mud.
+        const liftForVeil = (hex, target = 0.92) => {
+          const raw = String(hex).replace('#', '');
+          const full =
+            raw.length === 3
+              ? raw.split('').map((c) => c + c).join('')
+              : raw.padEnd(6, '0').slice(0, 6);
+          const n = parseInt(full, 16);
+          if (!Number.isFinite(n)) return hex;
+          const r = (n >> 16) & 255;
+          const g = (n >> 8) & 255;
+          const b = n & 255;
+          const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+          const f = lum >= target ? 0 : (target - lum) / (1 - lum);
+          return lighten(hex, f);
+        };
         const colours = list.length ? list : ['#cfe0ff', '#e7d9ff', '#cdf2e6', '#ffdfeb'];
         colours.forEach((c, i) => root.style.setProperty(`--site-bg-${i + 1}`, c));
         // any slot the admin left empty reuses the previous colour so the wash stays even
         for (let i = colours.length; i < 4; i += 1) {
           root.style.setProperty(`--site-bg-${i + 1}`, colours[i % colours.length]);
+        }
+        for (let i = 0; i < 4; i += 1) {
+          root.style.setProperty(`--site-bg-soft-${i + 1}`, liftForVeil(colours[i % colours.length]));
+        }
+
+        // The hero aurora rings follow the home colours too, so the top of the
+        // page does not stay lilac while the sections below turn pink.
+        const auroraHex = (i) => liftForVeil(colours[i % colours.length], 0.84);
+        const toRgb = (hex) => {
+          const raw = String(hex).replace('#', '');
+          const full =
+            raw.length === 3
+              ? raw.split('').map((c) => c + c).join('')
+              : raw.padEnd(6, '0').slice(0, 6);
+          const n = parseInt(full, 16);
+          if (!Number.isFinite(n)) return null;
+          return `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`;
+        };
+        if (useHome) {
+          for (let i = 0; i < 4; i += 1) {
+            const rgb = toRgb(auroraHex(i));
+            if (rgb) root.style.setProperty(`--aurora-${i + 1}`, rgb);
+          }
+        } else {
+          for (let i = 1; i <= 4; i += 1) root.style.removeProperty(`--aurora-${i}`);
         }
 
         const brightSrc = useHome
