@@ -37,6 +37,7 @@ function shape(data) {
     bot_instructions: data.bot_instructions || '',
     livechat_email: data.livechat_email || '',
     contact_email: data.contact_email || '',
+    approval_email: data.approval_email || '',
     livechat_online: data.livechat_online !== false,
     // Analysis
     analysis_enabled: data.analysis_enabled !== false,
@@ -72,6 +73,14 @@ function shape(data) {
       data.bg_brightness === null || data.bg_brightness === undefined
         ? 45
         : Math.min(100, Math.max(0, Number(data.bg_brightness))),
+    market_candle_size:
+      data.market_candle_size === null || data.market_candle_size === undefined
+        ? 100
+        : Math.min(200, Math.max(40, Number(data.market_candle_size))),
+    market_candle_speed:
+      data.market_candle_speed === null || data.market_candle_speed === undefined
+        ? 50
+        : Math.min(100, Math.max(0, Number(data.market_candle_speed))),
   };
 }
 
@@ -213,6 +222,8 @@ export async function POST(request) {
   if (body.gemini_model !== undefined) updateData.gemini_model = String(body.gemini_model || '').trim();
   if (body.contact_email !== undefined)
     updateData.contact_email = String(body.contact_email || '').trim();
+  if (body.approval_email !== undefined)
+    updateData.approval_email = String(body.approval_email || '').trim();
   if (body.livechat_email !== undefined)
     updateData.livechat_email = String(body.livechat_email || '').trim();
   if (body.livechat_online !== undefined) updateData.livechat_online = !!body.livechat_online;
@@ -265,6 +276,18 @@ export async function POST(request) {
       .filter((c) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(c))
       .slice(0, 4);
     updateData.bg_colors = clean.join(',');
+  }
+  if (body.market_candle_size !== undefined) {
+    updateData.market_candle_size = Math.min(
+      200,
+      Math.max(40, parseInt(body.market_candle_size ?? '100', 10) || 100)
+    );
+  }
+  if (body.market_candle_speed !== undefined) {
+    updateData.market_candle_speed = Math.min(
+      100,
+      Math.max(0, parseInt(body.market_candle_speed ?? '50', 10) || 0)
+    );
   }
   if (body.bg_brightness !== undefined) {
     updateData.bg_brightness = Math.min(
@@ -355,6 +378,31 @@ export async function POST(request) {
 
   if (error && /market_bg_intensity/i.test(error.message || '')) {
     delete updateData.market_bg_intensity;
+    const retry = await supabase
+      .from('site_settings')
+      .update(updateData)
+      .eq('id', 1)
+      .select('*')
+      .single();
+    data = retry.data;
+    error = retry.error;
+  }
+
+  if (error && /approval_email/i.test(error.message || '')) {
+    delete updateData.approval_email;
+    const retry = await supabase
+      .from('site_settings')
+      .update(updateData)
+      .eq('id', 1)
+      .select('*')
+      .single();
+    data = retry.data;
+    error = retry.error;
+  }
+
+  if (error && /market_candle_size|market_candle_speed/i.test(error.message || '')) {
+    delete updateData.market_candle_size;
+    delete updateData.market_candle_speed;
     const retry = await supabase
       .from('site_settings')
       .update(updateData)

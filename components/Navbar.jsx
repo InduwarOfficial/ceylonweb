@@ -22,6 +22,7 @@ export default function Navbar({ onRegister, onSignIn }) {
   const [hover, setHover] = useState(-1);
   const [pill, setPill] = useState({ left: 0, width: 0, ready: false });
   const [member, setMember] = useState(null);
+  const [admin, setAdmin] = useState(null);
 
   const close = () => setOpen(false);
 
@@ -32,7 +33,24 @@ export default function Navbar({ onRegister, onSignIn }) {
         if (d?.member) setMember(d.member);
       })
       .catch(() => {});
+    // an admin looking at the live site gets one button: sign out
+    fetch('/api/admin/me')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.admin) setAdmin(d.admin);
+      })
+      .catch(() => {});
   }, []);
+
+  async function adminSignOut() {
+    try {
+      await fetch('/api/admin/logout', { method: 'POST' });
+    } catch {
+      /* ignore */
+    }
+    setAdmin(null);
+    window.location.href = '/admin/login';
+  }
 
   // which pill is lit: the hovered link, otherwise the current section
   const lit = hover >= 0 ? hover : active;
@@ -111,7 +129,11 @@ export default function Navbar({ onRegister, onSignIn }) {
         ))}
 
         <div className="nav-mobile-actions">
-          {member ? (
+          {admin ? (
+            <button className="btn btn-glass btn-sm" onClick={adminSignOut}>
+              Sign out
+            </button>
+          ) : member ? (
             <>
               <span className="nav-member">{member.name.split(' ')[0]}</span>
               <Link href="/dashboard" className="btn btn-primary btn-sm" onClick={close}>
@@ -144,7 +166,21 @@ export default function Navbar({ onRegister, onSignIn }) {
       </nav>
 
       <div className="nav-actions">
-        {member ? (
+        {admin ? (
+          <button className="btn btn-glass btn-sm nav-admin-out" onClick={adminSignOut}>
+            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+              <path
+                d="M15 17.5V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v1.5M10.5 12H21m-3.5-3.5L21 12l-3.5 3.5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            Sign out
+          </button>
+        ) : member ? (
           <>
             <span className="nav-member">
               <i />

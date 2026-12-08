@@ -24,23 +24,35 @@ export async function GET() {
     ui_images: {},
     market_bg_intensity: 30,
     bg_colors: ['#cfe0ff', '#e7d9ff', '#cdf2e6', '#ffdfeb'],
-    bg_brightness: 45
+    bg_brightness: 45,
+    market_candle_size: 100,
+    market_candle_speed: 50
   };
   const BASE = 'hero_logo_opacity, hero_logo_url, ui_images, market_bg_intensity';
   try {
     const supabase = getSupabaseAdmin();
     let { data, error } = await supabase
       .from('site_settings')
-      .select(`${BASE}, bg_colors, bg_brightness`)
+      .select(`${BASE}, bg_colors, bg_brightness, market_candle_size, market_candle_speed`)
       .eq('id', 1)
       .single();
 
-    // The two background columns arrive with supabase/INSTALL-ALL.sql — until
-    // then read the older columns so the rest of the settings still work.
-    if (error && /bg_colors|bg_brightness/i.test(error.message || '')) {
-      const retry = await supabase.from('site_settings').select(BASE).eq('id', 1).single();
-      data = retry.data;
-      error = retry.error;
+    // The newer columns arrive with supabase/INSTALL-ALL.sql — until then read
+    // the older ones so the rest of the settings still work.
+    if (error) {
+      const withBg = await supabase
+        .from('site_settings')
+        .select(`${BASE}, bg_colors, bg_brightness`)
+        .eq('id', 1)
+        .single();
+      if (!withBg.error) {
+        data = withBg.data;
+        error = null;
+      } else {
+        const retry = await supabase.from('site_settings').select(BASE).eq('id', 1).single();
+        data = retry.data;
+        error = retry.error;
+      }
     }
 
     if (error || !data) return NextResponse.json({ settings: fallback });
@@ -58,6 +70,12 @@ export async function GET() {
         bg_brightness: Number.isFinite(Number(data.bg_brightness))
           ? Math.min(100, Math.max(0, Number(data.bg_brightness)))
           : 45,
+        market_candle_size: Number.isFinite(Number(data.market_candle_size))
+          ? Math.min(200, Math.max(40, Number(data.market_candle_size)))
+          : 100,
+        market_candle_speed: Number.isFinite(Number(data.market_candle_speed))
+          ? Math.min(100, Math.max(0, Number(data.market_candle_speed)))
+          : 50,
       },
     });
   } catch {

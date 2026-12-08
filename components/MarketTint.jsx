@@ -18,10 +18,20 @@ export default function MarketTint() {
         const raw = Number(d?.settings?.market_bg_intensity);
         const value = Number.isFinite(raw) ? Math.min(100, Math.max(0, raw)) : 30;
         const root = document.documentElement;
-        root.style.setProperty('--market-alpha', String((value / 100) * 0.3));
+        root.style.setProperty('--market-alpha', String((value / 100) * 0.34));
         root.style.setProperty('--market-speed', `${Math.max(14, 62 - value * 0.42)}s`);
         root.style.setProperty('--tape-speed', `${Math.max(26, 104 - value * 0.78)}s`);
         root.dataset.market = value > 0 ? 'on' : 'off';
+
+        /* candle chart behind the sections: size + pace */
+        const rawSize = Number(d?.settings?.market_candle_size);
+        const candleSize = Number.isFinite(rawSize) ? Math.min(200, Math.max(40, rawSize)) : 100;
+        root.style.setProperty('--candle-scale', String(candleSize / 100));
+        const rawPace = Number(d?.settings?.market_candle_speed);
+        const candlePace = Number.isFinite(rawPace) ? Math.min(100, Math.max(0, rawPace)) : 50;
+        // 0 = slow (2.4x longer), 50 = default, 100 = fast (0.4x)
+        root.style.setProperty('--candle-pace', String(2.4 - (candlePace / 100) * 2));
+        root.dataset.candles = candlePace >= 0 && value > 0 ? 'on' : 'off';
 
         /* ---- site background wash ---- */
         const rawColours = d?.settings?.bg_colors;

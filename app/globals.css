@@ -10294,10 +10294,10 @@ code {
   }
 }
 
-/* the old candle wallpaper stays retired — the candles live on the
-   black market tape now, not behind the pastel sections */
+/* The candle chart behind the pastel sections is back (Round 31) and is now
+   fully controlled from Admin → Appearance: strength (0% = off), size, pace. */
 .section:not(.section-dark)::before {
-  content: none;
+  content: "";
 }
 
 /* a little more punch on the card tap */
@@ -11511,4 +11511,61 @@ html[data-sitebg="on"] {
     flex: 0 0 100%;
     font-size: 11px;
   }
+}
+
+/* ============================================================
+   Candle chart behind the sections — admin controlled
+   (Admin → Appearance: strength · size · pace)
+   ============================================================ */
+
+.section:not(.section-dark)::before {
+  background-size: calc(1260px * var(--candle-scale, 1)) calc(320px * var(--candle-scale, 1)),
+    calc(1680px * var(--candle-scale, 1)) calc(460px * var(--candle-scale, 1));
+  animation-name: marketRunScaled, marketSway;
+  animation-duration: calc(var(--market-speed, 46s) * var(--candle-pace, 1)),
+    calc(var(--market-speed, 46s) * 0.9 * var(--candle-pace, 1));
+  animation-timing-function: linear, ease-in-out;
+  animation-iteration-count: infinite, infinite;
+  animation-direction: normal, alternate;
+}
+
+@keyframes marketRunScaled {
+  from {
+    background-position-x: 0, -320px;
+  }
+  to {
+    background-position-x: calc(-1260px * var(--candle-scale, 1)),
+      calc(-2000px * var(--candle-scale, 1));
+  }
+}
+
+/* the wash sits under the candles so the chart always stays visible */
+html[data-sitebg="on"] .section:not(.section-dark)::before {
+  z-index: 1;
+}
+
+/* the footer picks up the same colours as the rest of the page */
+html[data-sitebg="on"] .footer {
+  background-color: rgba(245, 245, 247, 0.72);
+  background-image:
+    radial-gradient(60% 120% at 8% 0%, var(--site-bg-1, #cfe0ff) 0%, transparent 70%),
+    radial-gradient(55% 110% at 92% 100%, var(--site-bg-2, #e7d9ff) 0%, transparent 72%);
+  background-blend-mode: multiply;
+}
+
+/* admin viewing the live site — the one action is sign out */
+.nav-admin-out {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.nav-admin-out svg {
+  opacity: 0.7;
+  transition: transform 0.24s var(--ease);
+}
+
+.nav-admin-out:hover svg {
+  transform: translateX(2px);
+  opacity: 1;
 }

@@ -165,6 +165,8 @@ export default function AdminPage() {
   const [marketIntensity, setMarketIntensity] = useState(30);
   const [bgColors, setBgColors] = useState(['#cfe0ff', '#e7d9ff', '#cdf2e6', '#ffdfeb']);
   const [bgBrightness, setBgBrightness] = useState(45);
+  const [candleSize, setCandleSize] = useState(100);
+  const [candleSpeed, setCandleSpeed] = useState(50);
   const [memberQuery, setMemberQuery] = useState('');
   const [memberFilter, setMemberFilter] = useState('all');
 
@@ -293,6 +295,10 @@ export default function AdminPage() {
         if (Array.isArray(s.settings.bg_colors) && s.settings.bg_colors.length)
           setBgColors(s.settings.bg_colors.slice(0, 4));
         if (s.settings.bg_brightness !== undefined) setBgBrightness(s.settings.bg_brightness);
+        if (s.settings.market_candle_size !== undefined)
+          setCandleSize(s.settings.market_candle_size);
+        if (s.settings.market_candle_speed !== undefined)
+          setCandleSpeed(s.settings.market_candle_speed);
         setUiImages(
           s.settings.ui_images && typeof s.settings.ui_images === 'object'
             ? s.settings.ui_images
@@ -953,22 +959,44 @@ export default function AdminPage() {
     else flash(null, data.error);
   }
 
-  async function testContactEmail() {
-    try {
-      const res = await adminFetch('/api/admin/settings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'test',
-          to: settings.contact_email || settings.admin_email,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Could not send the test email.');
-      flash(data.message || 'Test email sent — check that inbox.');
-    } catch (err) {
-      flash(null, err.message);
+  /* ---------------- Appearance save (its own message) ---------------- */
+  async function saveAppearance(e) {
+    e.preventDefault();
+    const res = await adminFetch('/api/admin/settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ...settings,
+        hero_logo_opacity: heroOpacity,
+        hero_logo_url: heroLogoUrl,
+        market_bg_intensity: marketIntensity,
+        market_candle_size: candleSize,
+        market_candle_speed: candleSpeed,
+        bg_colors: bgColors,
+        bg_brightness: bgBrightness,
+      }),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      setSettings(data.settings);
+      flash('Appearance saved — the live site has the new look.');
+    } else flash(null, data.error || 'Could not save the appearance.');
+  }
+
+  async function testEmailTo(address) {
+    const to = String(address || '').split(/[,;]/)[0].trim() || settings.admin_email;
+    if (!to) {
+      flash(null, 'Add the address first, then send the test.');
+      return;
     }
+    const res = await adminFetch('/api/admin/settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'test', to }),
+    });
+    const data = await res.json();
+    if (res.ok) flash(`Test email sent to ${to}.`);
+    else flash(null, data.error || 'Could not send the test email.');
   }
 
   const totalMembers = members.length;
@@ -2014,11 +2042,22 @@ export default function AdminPage() {
                 <div className="admin-panel">
                   <h2>Email</h2>
                   <p className="panel-sub">
-                    Notification emails are sent here through SMTP: ID approval requests and every
-                    message sent from the contact page.
+                    Every notification the site sends leaves through this SMTP account. Choose a
+                    separate inbox for approvals, contact messages and live chat below — or keep one
+                    address for everything.
                   </p>
 
                   <form onSubmit={saveSettings} style={{ maxWidth: 620 }}>
+                    <div className="form-section">
+                      <span>Where each email goes</span>
+                    </div>
+
+                    <p className="form-hint" style={{ marginTop: -4, marginBottom: 16 }}>
+                      Four kinds of email leave this site. Give each one its own inbox, or leave a
+                      field empty to fall back to the notification address. More than one address?
+                      Separate them with a comma.
+                    </p>
+
                     <div className="form-group">
                       <label>Notification email</label>
                       <input
@@ -2030,11 +2069,44 @@ export default function AdminPage() {
                         placeholder="ceylontraders379@gmail.com"
                       />
                       <p className="field-hint">
-                        Approval requests are delivered to this address.
+                        The default inbox — used by any type below that is left empty.
                       </p>
+                      <button
+                        className="btn btn-glass btn-sm"
+                        type="button"
+                        onClick={() => testEmailTo(settings.admin_email)}
+                        style={{ marginTop: 10 }}
+                      >
+                        Send test
+                      </button>
                     </div>
 
-                    <div className="form-group">
+                    <div className="form-group" style={{ marginTop: 22 }}>
+                      <label>New member / ID approval email</label>
+                      <input
+                        type="text"
+                        inputMode="email"
+                        value={settings.approval_email || ''}
+                        onChange={(e) =>
+                          setSettings({ ...settings, approval_email: e.target.value })
+                        }
+                        placeholder="approvals@example.com"
+                      />
+                      <p className="field-hint">
+                        “Waiting To Approve Id Access CeylonTraders” goes here. Empty = notification
+                        email.
+                      </p>
+                      <button
+                        className="btn btn-glass btn-sm"
+                        type="button"
+                        onClick={() => testEmailTo(settings.approval_email)}
+                        style={{ marginTop: 10 }}
+                      >
+                        Send test
+                      </button>
+                    </div>
+
+                    <div className="form-group" style={{ marginTop: 22 }}>
                       <label>Contact messages email</label>
                       <input
                         type="text"
@@ -2046,18 +2118,45 @@ export default function AdminPage() {
                         placeholder="orders@example.com, second@example.com"
                       />
                       <p className="field-hint">
-                        Name, email, subject and message from the contact page are emailed to this
-                        address as separate blocks. More than one address? Separate them with a
-                        comma. Leave it empty to use the notification email above.
+                        Name, email, subject and message from the contact page arrive as separate
+                        blocks at this address. Empty = notification email.
                       </p>
                       <button
                         className="btn btn-glass btn-sm"
                         type="button"
-                        onClick={testContactEmail}
+                        onClick={() => testEmailTo(settings.contact_email)}
                         style={{ marginTop: 10 }}
                       >
-                        Send test to this address
+                        Send test
                       </button>
+                    </div>
+
+                    <div className="form-group" style={{ marginTop: 22 }}>
+                      <label>Live chat email</label>
+                      <input
+                        type="text"
+                        inputMode="email"
+                        value={settings.livechat_email || ''}
+                        onChange={(e) =>
+                          setSettings({ ...settings, livechat_email: e.target.value })
+                        }
+                        placeholder="support@example.com"
+                      />
+                      <p className="field-hint">
+                        “New Live Chat Request CeylonTraders” goes here. Empty = notification email.
+                      </p>
+                      <button
+                        className="btn btn-glass btn-sm"
+                        type="button"
+                        onClick={() => testEmailTo(settings.livechat_email)}
+                        style={{ marginTop: 10 }}
+                      >
+                        Send test
+                      </button>
+                    </div>
+
+                    <div className="form-section" style={{ marginTop: 30 }}>
+                      <span>SMTP server</span>
                     </div>
 
                     <div className="form-row">
@@ -3091,7 +3190,7 @@ export default function AdminPage() {
                     The look of the home page. Changes apply to the live site as soon as you save.
                   </p>
 
-                  <form onSubmit={saveSettings} style={{ maxWidth: 680 }}>
+                  <form onSubmit={saveAppearance} style={{ maxWidth: 680 }}>
                     <div className="form-section">
                       <span>Home page background logo</span>
                     </div>
@@ -3294,11 +3393,16 @@ export default function AdminPage() {
                     </div>
 
                     <div className="form-section" style={{ marginTop: 34 }}>
-                      <span>Live market tape</span>
+                      <span>Candle chart behind sections</span>
                     </div>
 
+                    <p className="form-hint" style={{ marginTop: -4, marginBottom: 12 }}>
+                      The moving candlestick chart that drifts behind every light section. Strength
+                      0 turns it off completely.
+                    </p>
+
                     <div className="form-group">
-                      <label>Market tape speed</label>
+                      <label>Candle strength</label>
                       <div className="slider-row">
                         <input
                           type="range"
@@ -3311,8 +3415,7 @@ export default function AdminPage() {
                         <span className="slider-value">{marketIntensity}%</span>
                       </div>
                       <p className="form-hint">
-                        How fast the black price strip crawls above the Platforms section.
-                        30% is the default · 100% is the fastest.
+                        0% hides the chart · 30% is the soft default · 100% is the strongest.
                       </p>
                     </div>
 
@@ -3329,10 +3432,95 @@ export default function AdminPage() {
                       ))}
                     </div>
 
+                    <div className="form-row" style={{ marginTop: 18 }}>
+                      <div className="form-group">
+                        <label>Candle size</label>
+                        <div className="slider-row">
+                          <input
+                            type="range"
+                            min="40"
+                            max="200"
+                            step="5"
+                            value={candleSize}
+                            onChange={(e) => setCandleSize(e.target.value)}
+                          />
+                          <span className="slider-value">{candleSize}%</span>
+                        </div>
+                      </div>
+                      <div className="form-group">
+                        <label>Movement speed</label>
+                        <div className="slider-row">
+                          <input
+                            type="range"
+                            min="0"
+                            max="100"
+                            step="1"
+                            value={candleSpeed}
+                            onChange={(e) => setCandleSpeed(e.target.value)}
+                          />
+                          <span className="slider-value">{candleSpeed}%</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="slider-presets">
+                      {[60, 80, 100, 130, 160].map((v) => (
+                        <button
+                          key={`size-${v}`}
+                          type="button"
+                          className={`chip${String(candleSize) === String(v) ? ' is-on' : ''}`}
+                          onClick={() => setCandleSize(v)}
+                        >
+                          {v}% size
+                        </button>
+                      ))}
+                    </div>
+
                     <div className="market-preview" aria-hidden="true">
                       <span
-                        style={{ opacity: (Number(marketIntensity) / 100) * 0.9 }}
+                        style={{
+                          opacity: (Number(marketIntensity) / 100) * 0.9,
+                          backgroundSize: `${Math.round(1260 * (Number(candleSize) / 100))}px ${Math.round(
+                            320 * (Number(candleSize) / 100)
+                          )}px`,
+                        }}
                       />
+                    </div>
+
+                    <div className="form-section" style={{ marginTop: 34 }}>
+                      <span>Live market tape</span>
+                    </div>
+
+                    <div className="form-group">
+                      <label>Price tape speed</label>
+                      <div className="slider-row">
+                        <input
+                          type="range"
+                          min="0"
+                          max="100"
+                          step="1"
+                          value={marketIntensity}
+                          onChange={(e) => setMarketIntensity(e.target.value)}
+                        />
+                        <span className="slider-value">{marketIntensity}%</span>
+                      </div>
+                      <p className="form-hint">
+                        How fast the black price strip crawls between sections. It shares this
+                        control with the candle chart strength.
+                      </p>
+                    </div>
+
+                    <div className="slider-presets">
+                      {[0, 15, 30, 50, 75, 100].map((v) => (
+                        <button
+                          key={v}
+                          type="button"
+                          className={`chip${String(marketIntensity) === String(v) ? ' is-on' : ''}`}
+                          onClick={() => setMarketIntensity(v)}
+                        >
+                          {v === 0 ? 'Off' : `${v}%`}
+                        </button>
+                      ))}
                     </div>
 
                     <div style={{ marginTop: 22 }}>

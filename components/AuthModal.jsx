@@ -384,7 +384,6 @@ export default function AuthModal({ open, initialMode, onClose }) {
                   >
                     Message us on WhatsApp
                   </a>
-                  <em>{SOCIALS.whatsappNumber}</em>
                 </div>
 
                 <button

@@ -20,6 +20,11 @@
 --     site_settings.contact_email  -> Admin → Email, contact messages address
 --     site_settings.market_bg_intensity -> Admin → Appearance, candle backdrop
 --     helpers for the analyze discussion (image expiry function + indexes)
+--
+--  ROUND 31 ADDITIONS (inside this file):
+--     site_settings.market_candle_size   -> candle chart size
+--     site_settings.market_candle_speed  -> candle chart pace
+--     site_settings.approval_email       -> separate inbox for approval requests
 -- ============================================================================
 
 
@@ -145,6 +150,13 @@ alter table public.site_settings add column if not exists ui_images jsonb not nu
 -- site background wash (Admin -> Appearance)
 alter table public.site_settings add column if not exists bg_colors     text default '#cfe0ff,#e7d9ff,#cdf2e6,#ffdfeb';
 alter table public.site_settings add column if not exists bg_brightness int  default 45;
+
+-- candle chart behind the sections (Admin -> Appearance)
+alter table public.site_settings add column if not exists market_candle_size  int default 100;
+alter table public.site_settings add column if not exists market_candle_speed int default 50;
+
+-- one inbox per email type (Admin -> Email)
+alter table public.site_settings add column if not exists approval_email text default '';
 
 -- make sure nothing is left waiting on review
 update public.site_settings
@@ -371,7 +383,7 @@ union all select 'admins',                 count(*) from public.admins
 union all select 'guide_videos',           count(*) from public.guide_videos
 order by table_name;
 
--- every settings column the site expects (should be 28 rows)
+-- every settings column the site expects (should be 31 rows)
 select column_name, data_type
 from information_schema.columns
 where table_schema = 'public'
@@ -384,7 +396,8 @@ where table_schema = 'public'
     'analysis_enabled','analysis_review','analysis_auto_approve',
     'analysis_image_days','analysis_enabled_roles',
     'feedback_review','hero_logo_opacity','hero_logo_url','ui_images','market_bg_intensity',
-    'bg_colors','bg_brightness'
+    'bg_colors','bg_brightness',
+    'market_candle_size','market_candle_speed','approval_email'
   )
 order by column_name;
 
