@@ -10,6 +10,7 @@ import SectionBar from '../components/SectionBar';
 import { SocialRow, YouTubeIcon } from '../components/SocialIcons';
 import SiteImage from '../components/SiteImage';
 import { platformUrl } from '../lib/platformLinks';
+import MarketTape from '../components/MarketTape';
 
 const PLATFORMS = [
   {
@@ -303,6 +304,8 @@ export default function HomePage() {
 
       {/* ===================== PLATFORMS (dark) ===================== */}
       <section className="section section-dark" id="platforms">
+        <MarketTape />
+
         <div className="container">
           <Reveal>
             <div className="section-head">
