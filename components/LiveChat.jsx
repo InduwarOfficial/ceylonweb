@@ -330,9 +330,9 @@ export default function LiveChat() {
                 type="button"
                 className="lc-human"
                 onClick={() => setView('handoff')}
-                title="Talk to a human instead"
+                title="Contact an admin instead"
               >
-                Human
+                Contact Admin
               </button>
             )}
 

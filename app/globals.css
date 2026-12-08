@@ -9811,3 +9811,68 @@ code {
   );
   mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
 }
+
+/* the handoff chip is wider now that it says "Contact Admin" */
+.lc-human {
+  white-space: nowrap;
+  flex: 0 0 auto;
+  letter-spacing: -0.01em;
+}
+
+/* keep the header title readable next to the wider handoff chip */
+.lc-human {
+  padding: 0 10px;
+  font-size: 11px;
+}
+
+.lc-head-text b {
+  letter-spacing: -0.02em;
+}
+
+.lc-human {
+  padding: 0 8px;
+  font-size: 10.8px;
+}
+
+.lc-head {
+  gap: 9px;
+}
+
+@media (max-width: 430px) {
+  .lc-head {
+    gap: 8px;
+  }
+
+  .lc-avatar {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+  }
+
+  .lc-human {
+    padding: 0 7px;
+    font-size: 10.4px;
+  }
+}
+
+@media (max-width: 380px) {
+  .lc-head-text b {
+    font-size: 13px;
+  }
+
+  .lc-avatar {
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+  }
+
+  .lc-human {
+    padding: 0 6px;
+    font-size: 9.8px;
+  }
+
+  .lc-head {
+    gap: 6px;
+    padding: 11px 11px;
+  }
+}
