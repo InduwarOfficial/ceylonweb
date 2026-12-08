@@ -346,7 +346,7 @@ export default function HomePage() {
       </section>
 
       {/* ===================== WHY US ===================== */}
-      <section className="section section-soft" id="why">
+      <section className="section section-soft tint-teal" id="why">
         <div className="container">
           <Reveal>
             <div className="section-head">
@@ -379,7 +379,7 @@ export default function HomePage() {
       <div className="glass-rule" aria-hidden="true" />
 
       {/* ===================== HOW IT WORKS ===================== */}
-      <section className="section">
+      <section className="section tint-mint">
         <div className="container">
           <Reveal>
             <div className="section-head">
@@ -436,7 +436,7 @@ export default function HomePage() {
       {/* ===================== ACCOUNT CREATION GUIDANCE ===================== */}
       <div className="glass-rule" aria-hidden="true" />
 
-      <section className="section guide-section" id="guides">
+      <section className="section guide-section tint-sky" id="guides">
         <div className="container">
           <Reveal>
             <div className="section-head">
@@ -530,7 +530,7 @@ export default function HomePage() {
       </section>
 
       {/* ===================== FEEDBACK ===================== */}
-      <section className="section section-soft" id="feedback">
+      <section className="section section-soft tint-lilac" id="feedback">
         <div className="container">
           <Reveal>
             <div className="section-head">
@@ -684,7 +684,7 @@ export default function HomePage() {
       <div className="glass-rule" aria-hidden="true" />
 
       {/* ===================== FAQ ===================== */}
-      <section className="section" id="faq">
+      <section className="section tint-sand" id="faq">
         <div className="container" style={{ maxWidth: 820 }}>
           <Reveal>
             <div className="section-head">

@@ -1,4 +1,5 @@
 import './globals.css';
+import MarketTint from '../components/MarketTint';
 
 export const metadata = {
   title: 'CeylonTraders — Forex & Crypto Trading Community',
@@ -42,7 +43,10 @@ export default function RootLayout({ children }) {
           rel="stylesheet"
         />
       </head>
-      <body>{children}</body>
+      <body>
+        <MarketTint />
+        {children}
+      </body>
     </html>
   );
 }

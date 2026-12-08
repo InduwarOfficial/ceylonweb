@@ -129,6 +129,9 @@ alter table public.site_settings add column if not exists feedback_review boolea
 alter table public.site_settings add column if not exists hero_logo_opacity int  default 8;
 alter table public.site_settings add column if not exists hero_logo_url     text default '';
 
+-- market candlestick backdrop (Admin -> Appearance)
+alter table public.site_settings add column if not exists market_bg_intensity int default 30;
+
 -- replaceable pictures (Admin -> Images)
 alter table public.site_settings add column if not exists ui_images jsonb not null default '{}'::jsonb;
 
@@ -356,7 +359,7 @@ where table_schema = 'public'
     'bot_instructions','livechat_online',
     'analysis_enabled','analysis_review','analysis_auto_approve',
     'analysis_image_days','analysis_enabled_roles',
-    'feedback_review','hero_logo_opacity','hero_logo_url','ui_images'
+    'feedback_review','hero_logo_opacity','hero_logo_url','ui_images','market_bg_intensity'
   )
 order by column_name;
 

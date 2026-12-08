@@ -9383,3 +9383,215 @@ code {
   object-fit: cover;
   display: block;
 }
+
+/* ============================================================
+   Market backdrop — buy candles in black, sell candles in blue,
+   drifting across a soft tinted section. Strength comes from
+   Admin → Appearance (--market-alpha).
+   ============================================================ */
+
+:root {
+  --market-alpha: 0.126;
+  --market-speed: 48s;
+
+  /* pastel section washes — each section gets its own */
+  --tint-mint: rgba(233, 249, 240, 0.86);
+  --tint-sky: rgba(230, 245, 255, 0.86);
+  --tint-lime: rgba(242, 251, 230, 0.86);
+  --tint-teal: rgba(230, 248, 246, 0.86);
+  --tint-lilac: rgba(238, 240, 255, 0.86);
+  --tint-sand: rgba(255, 250, 236, 0.86);
+}
+
+/* the candle layer itself */
+.section:not(.section-dark) {
+  position: relative;
+  isolation: isolate;
+  background: var(--tint-mint);
+  overflow: hidden;
+}
+
+.section:not(.section-dark)::before {
+  content: "";
+  position: absolute;
+  inset: -10% 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: url("/media/market-candles.svg");
+  background-repeat: repeat;
+  background-size: 420px 300px;
+  opacity: var(--market-alpha);
+  animation: marketRun var(--market-speed) linear infinite;
+  will-change: background-position;
+}
+
+/* the content always sits above the candles */
+.section:not(.section-dark) > .container {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes marketRun {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: -840px 0;
+  }
+}
+
+/* each white/soft section gets a different light colour */
+.section.tint-mint,
+.section-soft.tint-mint {
+  background: var(--tint-mint);
+}
+
+.section.tint-sky {
+  background: var(--tint-sky);
+}
+
+.section.tint-lime {
+  background: var(--tint-lime);
+}
+
+.section.tint-teal {
+  background: var(--tint-teal);
+}
+
+.section.tint-lilac {
+  background: var(--tint-lilac);
+}
+
+.section.tint-sand {
+  background: var(--tint-sand);
+}
+
+/* a little more life in the cards over the tinted ground */
+.section:not(.section-dark) .why-card,
+.section:not(.section-dark) .step-card,
+.section:not(.section-dark) .fb-card,
+.section:not(.section-dark) .guide-card {
+  background: rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: blur(6px) saturate(140%);
+  backdrop-filter: blur(6px) saturate(140%);
+}
+
+/* the dark platform band keeps its own look */
+.section-dark::before {
+  display: none;
+}
+
+/* softer ground for the pages that are not split into sections */
+.page-tinted {
+  background: var(--tint-mint);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section:not(.section-dark)::before {
+    animation: none;
+  }
+}
+
+/* ============================================================
+   "Live Assistant" label above the chat button
+   ============================================================ */
+
+.lc-fab-wrap {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px; /* keeps the label clear of the button */
+  pointer-events: none;
+}
+
+.lc-fab-wrap .lc-fab {
+  position: static;
+  right: auto;
+  bottom: auto;
+  pointer-events: auto;
+}
+
+.lc-fab-label {
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 11px;
+  border-radius: 980px;
+  background: rgba(255, 255, 255, 0.78);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  backdrop-filter: blur(14px) saturate(180%);
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  white-space: nowrap;
+  animation: labelFloat 3.4s ease-in-out infinite;
+}
+
+.lc-fab-label i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #34c759;
+  margin-right: 6px;
+  box-shadow: 0 0 0 3px rgba(52, 199, 89, 0.16);
+}
+
+.lc-fab-wrap.is-open .lc-fab-label {
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.22s var(--ease-apple), transform 0.22s var(--ease-apple);
+}
+
+@keyframes labelFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@media (max-width: 560px) {
+  .lc-fab-wrap {
+    right: 16px;
+    bottom: 18px;
+    gap: 8px;
+  }
+
+  .lc-fab-label {
+    height: 22px;
+    padding: 0 9px;
+    font-size: 9.5px;
+  }
+}
+
+/* live preview of the candle strength inside Admin → Appearance */
+.market-preview {
+  position: relative;
+  height: 96px;
+  margin-top: 16px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--tint-mint);
+  border: 1px solid var(--line-soft);
+}
+
+.market-preview span {
+  position: absolute;
+  inset: 0;
+  background-image: url("/media/market-candles.svg");
+  background-repeat: repeat;
+  background-size: 420px 300px;
+  background-position: 0 -104px;
+  transition: opacity 0.3s var(--ease-apple);
+}

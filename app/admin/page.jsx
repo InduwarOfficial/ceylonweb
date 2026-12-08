@@ -113,6 +113,7 @@ const EMPTY_SETTINGS = {
   analysis_auto_approve: true,
   analysis_image_days: 7,
   feedback_review: true,
+  market_bg_intensity: 30,
 };
 
 const BOT_AVATARS = [
@@ -141,6 +142,9 @@ export default function AdminPage() {
   const [adminForm, setAdminForm] = useState({ name: '', email: '', password: '', sections: [] });
   const [adminBusy, setAdminBusy] = useState(false);
   const [adminsNote, setAdminsNote] = useState('');
+
+  // market candlestick backdrop strength
+  const [marketIntensity, setMarketIntensity] = useState(30);
 
   // replaceable site pictures
   const [uiImages, setUiImages] = useState({});
@@ -262,6 +266,8 @@ export default function AdminPage() {
         if (s.settings.hero_logo_opacity !== undefined)
           setHeroOpacity(s.settings.hero_logo_opacity);
         setHeroLogoUrl(s.settings.hero_logo_url || '');
+        if (s.settings.market_bg_intensity !== undefined)
+          setMarketIntensity(s.settings.market_bg_intensity);
         setUiImages(
           s.settings.ui_images && typeof s.settings.ui_images === 'object'
             ? s.settings.ui_images
@@ -597,7 +603,13 @@ export default function AdminPage() {
       const res = await adminFetch('/api/admin/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...settings, hero_logo_opacity: heroOpacity, hero_logo_url: heroLogoUrl, smtp_pass: smtpPass }),
+        body: JSON.stringify({
+        ...settings,
+        hero_logo_opacity: heroOpacity,
+        hero_logo_url: heroLogoUrl,
+        market_bg_intensity: marketIntensity,
+        smtp_pass: smtpPass,
+      }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Could not save.');
@@ -871,7 +883,13 @@ export default function AdminPage() {
     const res = await adminFetch('/api/admin/settings', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...settings, hero_logo_opacity: heroOpacity, hero_logo_url: heroLogoUrl, smtp_pass: smtpPass }),
+      body: JSON.stringify({
+        ...settings,
+        hero_logo_opacity: heroOpacity,
+        hero_logo_url: heroLogoUrl,
+        market_bg_intensity: marketIntensity,
+        smtp_pass: smtpPass,
+      }),
     });
     const data = await res.json();
     if (res.ok) {
@@ -2955,6 +2973,48 @@ export default function AdminPage() {
                           {v === 0 ? 'Off' : `${v}%`}
                         </button>
                       ))}
+                    </div>
+
+                    <div className="form-section" style={{ marginTop: 34 }}>
+                      <span>Market background</span>
+                    </div>
+
+                    <div className="form-group">
+                      <label>Candlestick animation</label>
+                      <div className="slider-row">
+                        <input
+                          type="range"
+                          min="0"
+                          max="100"
+                          step="1"
+                          value={marketIntensity}
+                          onChange={(e) => setMarketIntensity(e.target.value)}
+                        />
+                        <span className="slider-value">{marketIntensity}%</span>
+                      </div>
+                      <p className="form-hint">
+                        Buy candles run black, sell candles blue, drifting behind every section.
+                        0% turns it off · 30% is the default · 100% is strongest.
+                      </p>
+                    </div>
+
+                    <div className="slider-presets">
+                      {[0, 15, 30, 50, 75, 100].map((v) => (
+                        <button
+                          key={v}
+                          type="button"
+                          className={`chip${String(marketIntensity) === String(v) ? ' is-on' : ''}`}
+                          onClick={() => setMarketIntensity(v)}
+                        >
+                          {v === 0 ? 'Off' : `${v}%`}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="market-preview" aria-hidden="true">
+                      <span
+                        style={{ opacity: (Number(marketIntensity) / 100) * 0.9 }}
+                      />
                     </div>
 
                     <div style={{ marginTop: 22 }}>

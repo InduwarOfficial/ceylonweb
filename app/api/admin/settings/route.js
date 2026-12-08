@@ -50,6 +50,11 @@ function shape(data) {
     // hero background logo — 0 = hidden, 100 = full strength
     hero_logo_opacity: data.hero_logo_opacity ?? 8,
     hero_logo_url: data.hero_logo_url || '',
+    // market candle backdrop strength (Admin → Appearance)
+    market_bg_intensity:
+      data.market_bg_intensity === null || data.market_bg_intensity === undefined
+        ? 30
+        : Math.min(100, Math.max(0, Number(data.market_bg_intensity))),
     // replaceable pictures (Admin → Images)
     ui_images: data.ui_images && typeof data.ui_images === 'object' ? data.ui_images : {},
   };
@@ -228,6 +233,13 @@ export async function POST(request) {
     );
   }
 
+  if (body.market_bg_intensity !== undefined) {
+    updateData.market_bg_intensity = Math.min(
+      100,
+      Math.max(0, parseInt(body.market_bg_intensity ?? '30', 10) || 0)
+    );
+  }
+
   // custom background logo — a small image kept inline (empty string = default art)
   if (body.hero_logo_url !== undefined) {
     const url = String(body.hero_logo_url || '');
@@ -298,6 +310,18 @@ export async function POST(request) {
   // drop it and save the rest instead of failing the whole form.
   if (error && /hero_logo_url/i.test(error.message || '')) {
     delete updateData.hero_logo_url;
+    const retry = await supabase
+      .from('site_settings')
+      .update(updateData)
+      .eq('id', 1)
+      .select('*')
+      .single();
+    data = retry.data;
+    error = retry.error;
+  }
+
+  if (error && /market_bg_intensity/i.test(error.message || '')) {
+    delete updateData.market_bg_intensity;
     const retry = await supabase
       .from('site_settings')
       .update(updateData)

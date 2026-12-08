@@ -535,6 +535,11 @@ export default function LiveChat() {
         </div>
       )}
 
+      <div className={`lc-fab-wrap${open ? ' is-open' : ''}`}>
+        <span className="lc-fab-label" aria-hidden="true">
+          <i />
+          Live Assistant
+        </span>
       <button
         className={`lc-fab${open ? ' is-open' : ''}`}
         onClick={() => setOpen((v) => !v)}
@@ -559,6 +564,7 @@ export default function LiveChat() {
           </svg>
         )}
       </button>
+      </div>
     </>
   );
 }
