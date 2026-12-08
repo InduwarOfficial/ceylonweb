@@ -11595,3 +11595,182 @@ html[data-sitebg="on"] .footer {
       linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, var(--site-bg-3, #cdf2e6) 22%, #ffffff) 100%);
   }
 }
+
+/* ============================================================
+   Contact form — "message sent" card (Round 33)
+   ============================================================ */
+
+.sent-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 16px 18px;
+  padding: 22px 24px 20px;
+  margin-bottom: 6px;
+  border-radius: var(--r-lg, 18px);
+  border: 1px solid rgba(52, 199, 123, 0.28);
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(52, 199, 123, 0.12) 0%, transparent 62%),
+    linear-gradient(180deg, #ffffff 0%, #f7fdfa 100%);
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.04),
+    0 18px 40px -22px rgba(16, 24, 40, 0.28);
+  animation: sentIn 0.5s var(--ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  overflow: hidden;
+}
+
+.sent-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: linear-gradient(180deg, #42d392 0%, #2bb673 100%);
+}
+
+.sent-badge {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  color: #fff;
+  background: linear-gradient(145deg, #4ade9b 0%, #22a86c 100%);
+  box-shadow:
+    0 0 0 6px rgba(52, 199, 123, 0.12),
+    0 10px 22px -12px rgba(34, 168, 108, 0.85);
+  animation: sentPop 0.55s 0.12s var(--ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+.sent-badge svg {
+  animation: sentTick 0.5s 0.32s var(--ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+.sent-copy b {
+  display: block;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+
+.sent-copy p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #4b5563;
+  max-width: 46ch;
+}
+
+.sent-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--ink-4);
+  letter-spacing: -0.004em;
+}
+
+.sent-meta i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #34c77b;
+  box-shadow: 0 0 0 3px rgba(52, 199, 123, 0.18);
+}
+
+.sent-again {
+  grid-column: 2;
+  justify-self: start;
+  margin-top: 2px;
+  padding: 9px 15px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 0.18s var(--ease, ease), box-shadow 0.18s var(--ease, ease),
+    border-color 0.18s var(--ease, ease);
+}
+
+.sent-again:hover {
+  transform: translateY(-1px);
+  border-color: #c8cad0;
+  box-shadow: 0 8px 18px -12px rgba(16, 24, 40, 0.5);
+}
+
+.sent-again:active {
+  transform: translateY(0);
+}
+
+@keyframes sentIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.995);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sentPop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes sentTick {
+  from {
+    stroke-dasharray: 34;
+    stroke-dashoffset: 34;
+  }
+  to {
+    stroke-dasharray: 34;
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .sent-card {
+    grid-template-columns: 1fr;
+    padding: 20px 18px 18px;
+  }
+
+  .sent-badge {
+    width: 42px;
+    height: 42px;
+  }
+
+  .sent-again {
+    grid-column: 1;
+    justify-self: stretch;
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sent-card,
+  .sent-badge,
+  .sent-badge svg {
+    animation: none;
+  }
+}
+
+/* once the message is away the wrapper steps back and the green card stands alone */
+.card.card-flat {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  backdrop-filter: none;
+}

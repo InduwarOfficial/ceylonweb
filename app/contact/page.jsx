@@ -22,6 +22,7 @@ export default function ContactPage() {
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [sent, setSent] = useState(null); // { name, mailed } once the message is away
 
   function openAuth(mode) {
     setAuthMode(mode);
@@ -45,6 +46,7 @@ export default function ContactPage() {
         return;
       }
       setMsg(data.message);
+      setSent({ name: form.name.trim(), mailed: Boolean(data.mailed) });
       setForm({ name: '', email: '', subject: '', message: '' });
     } catch {
       setError('Network error. Please try again.');
@@ -127,16 +129,51 @@ export default function ContactPage() {
             </Reveal>
 
             <Reveal delay={80}>
-              <div className="card">
-                <h3 style={{ marginBottom: 6 }}>Send a message</h3>
-                <p style={{ marginBottom: 22 }}>
-                  Fill in the form and our team will get back to you.
-                </p>
+              <div className={`card${sent ? ' card-flat' : ''}`}>
+                {!sent && (
+                  <>
+                    <h3 style={{ marginBottom: 6 }}>Send a message</h3>
+                    <p style={{ marginBottom: 22 }}>
+                      Fill in the form and our team will get back to you.
+                    </p>
+                  </>
+                )}
 
                 {error && <div className="form-error">{error}</div>}
-                {msg && <div className="form-success">{msg}</div>}
 
-                <form onSubmit={submit}>
+                {sent ? (
+                  <div className="sent-card" role="status" aria-live="polite">
+                    <span className="sent-badge" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M4.5 12.6l4.6 4.6L19.6 6.8" />
+                      </svg>
+                    </span>
+
+                    <div className="sent-copy">
+                      <b>{sent.name ? `Thank you, ${sent.name}.` : 'Thank you.'}</b>
+                      <p>
+                        Your message has reached our team{sent.mailed ? ' and a copy is in our inbox' : ''}.
+                        We usually reply within a few hours — often much sooner.
+                      </p>
+                      <span className="sent-meta">
+                        <i aria-hidden="true" />
+                        Keep an eye on your inbox, and check the spam folder just in case.
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="sent-again"
+                      onClick={() => {
+                        setSent(null);
+                        setMsg('');
+                      }}
+                    >
+                      Send another message
+                    </button>
+                  </div>
+                ) : (
+                  <form onSubmit={submit}>
                   <div className="form-row">
                     <div className="form-group">
                       <label>Name</label>
@@ -182,7 +219,8 @@ export default function ContactPage() {
                   <button className="btn btn-primary btn-block" disabled={loading}>
                     {loading ? <span className="spinner" /> : 'Send message'}
                   </button>
-                </form>
+                  </form>
+                )}
               </div>
             </Reveal>
           </div>
