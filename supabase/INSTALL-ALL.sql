@@ -13,6 +13,13 @@
 --
 --  At the very end there is a CHECK section — it prints what actually
 --  exists, so you can see at a glance that everything landed.
+--
+--  ROUND 30 ADDITIONS (already inside this file, nothing else to run):
+--     site_settings.bg_colors      -> Admin → Appearance, site background colours
+--     site_settings.bg_brightness  -> Admin → Appearance, colour brightness
+--     site_settings.contact_email  -> Admin → Email, contact messages address
+--     site_settings.market_bg_intensity -> Admin → Appearance, candle backdrop
+--     helpers for the analyze discussion (image expiry function + indexes)
 -- ============================================================================
 
 
@@ -260,9 +267,22 @@ create table if not exists public.analysis_comment_likes (
   primary key (comment_id, member_id)
 );
 
+create index if not exists idx_analysis_status          on public.analysis_posts (status, created_at desc);
+create index if not exists idx_analysis_member          on public.analysis_posts (member_id);
 create index if not exists idx_analysis_comments_post   on public.analysis_comments (post_id, created_at);
 create index if not exists idx_analysis_comments_parent on public.analysis_comments (parent_id);
 create index if not exists idx_analysis_likes_comment   on public.analysis_comment_likes (comment_id);
+
+-- chart screenshots fade out after a few days even if nobody opens the page
+create or replace function public.ceylon_expire_analysis_images()
+returns void language sql as $$
+  update public.analysis_posts
+     set image = '',
+         image_expires_at = null
+   where image <> ''
+     and image_expires_at is not null
+     and image_expires_at < now();
+$$;
 
 -- publish anything still waiting from before
 update public.analysis_posts
@@ -351,7 +371,7 @@ union all select 'admins',                 count(*) from public.admins
 union all select 'guide_videos',           count(*) from public.guide_videos
 order by table_name;
 
--- every settings column the site expects (should be 20 rows)
+-- every settings column the site expects (should be 28 rows)
 select column_name, data_type
 from information_schema.columns
 where table_schema = 'public'
@@ -363,7 +383,8 @@ where table_schema = 'public'
     'bot_instructions','livechat_online',
     'analysis_enabled','analysis_review','analysis_auto_approve',
     'analysis_image_days','analysis_enabled_roles',
-    'feedback_review','hero_logo_opacity','hero_logo_url','ui_images','market_bg_intensity'
+    'feedback_review','hero_logo_opacity','hero_logo_url','ui_images','market_bg_intensity',
+    'bg_colors','bg_brightness'
   )
 order by column_name;
 

@@ -60,7 +60,7 @@ An admin clears the pending state in two ways:
 ### 1. Create the Supabase project
 
 1. Sign in at [supabase.com](https://supabase.com) and create a new project.
-2. Open **SQL Editor → New Query**, paste the contents of `supabase/schema.sql` and **Run** it.
+2. Open **SQL Editor → New Query**, paste the whole of `supabase/INSTALL-ALL.sql` and **Run** it once — that single file creates every table, column, index and permission the site needs.
 3. From **Project Settings → API**, copy:
    - Project URL
    - `anon` public key
@@ -149,7 +149,7 @@ The CeylonTraders lockup (`public/brand/logo.webp`, with `app/icon.png` as the f
 
 ## Database — one file to run
 
-`supabase/RUN-THIS-ALL.sql` contains every migration from every round (core tables, Binance, live chat, analyse discussion with replies + likes, feedback moderation, permissions) in the right order. Paste the whole file into Supabase → SQL Editor → Run once; every statement is idempotent, so running it again later is safe. The individual files are kept for reference.
+`supabase/INSTALL-ALL.sql` is the **only** SQL file in the project. It contains every migration from every round — members, saved IDs, site settings (including the hero logo, market backdrop, site background colours and contact address), feedback, contact messages, AI live chat, Analyse Discussion with replies + likes, admin accounts with per-section access, account-creation videos, replaceable images, indexes, helper functions, grants and row level security. Paste the whole file into Supabase → SQL Editor → **Run** once. Every statement is idempotent, so running it again after an update is harmless.
 
 ## Feedback
 
@@ -180,15 +180,19 @@ A members' chart-analysis board at **`/analysis`**.
 
 ### Setup
 
-Run `supabase/analysis.sql` once in the Supabase SQL editor. It adds the settings columns and the `analysis_posts` / `analysis_comments` tables.
+Run `supabase/INSTALL-ALL.sql` once in the Supabase SQL editor — it creates the settings columns and the `analysis_posts` / `analysis_comments` tables.
 
-## SQL files, in order
+## SQL — one file, one run
 
-1. `supabase/schema.sql` — members, saved IDs, settings, feedback, contact
-2. `supabase/fix-permissions.sql` — grants for the service role
-3. `supabase/add-binance.sql` — Binance in the platform lists
-4. `supabase/livechat.sql` — AI + live chat
-5. `supabase/analysis.sql` — Analyze Discussion
+`supabase/INSTALL-ALL.sql` — everything, in the right order, safe to re-run:
+
+1. Grants + default privileges for the API roles
+2. `members`, `saved_ids`, `site_settings` (all appearance / email / AI columns)
+3. `feedbacks`, `contact_messages`, live chat (`chat_sessions`, `chat_messages`)
+4. Analyse Discussion (`analysis_posts`, `analysis_comments`, `analysis_comment_likes`)
+5. `admins`, `guide_videos`, replaceable images
+6. Indexes, the image-expiry helper, row level security
+7. A CHECK block that prints what actually exists
 
 ## Project structure
 
@@ -204,7 +208,7 @@ ceylon-traders/
 │   └── api/                  # auth, admin, feedback, contact routes
 ├── components/               # Navbar, AuthModal, LiveChat, Footer, SocialIcons
 ├── lib/                      # Supabase client, session auth, SMTP mailer
-└── supabase/schema.sql       # Database schema
+└── supabase/INSTALL-ALL.sql  # The whole database — one file
 ```
 
 ---
