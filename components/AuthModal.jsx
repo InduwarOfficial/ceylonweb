@@ -211,7 +211,7 @@ export default function AuthModal({ open, initialMode, onClose }) {
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-shell">
       <div
-        className="modal-box"
+        className="modal-box auth-modal"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
@@ -225,7 +225,7 @@ export default function AuthModal({ open, initialMode, onClose }) {
           <div className="modal-head">
             <Logo size="modal" />
             <span className="mh-text">CeylonTraders</span>
-            <span className="mh-step">{stepIndex} / 2</span>
+            <span className="mh-step">Step {stepIndex} of 2</span>
           </div>
 
           <div className="step-track">
@@ -355,7 +355,8 @@ export default function AuthModal({ open, initialMode, onClose }) {
               </p>
 
               <div className="member-type-grid">
-                <div
+                <button
+                  type="button"
                   className="member-type-card"
                   onClick={() => {
                     setMemberType('new');
@@ -363,13 +364,37 @@ export default function AuthModal({ open, initialMode, onClose }) {
                     setError('');
                   }}
                 >
-                  <div className="big-icon">✦</div>
+                  <span className="mt-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="20" height="20">
+                      <path
+                        d="M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 1.8c-3 0-5.6 1.6-5.6 3.6V20h11.2v-2.6c0-2-2.6-3.6-5.6-3.6Z"
+                        fill="currentColor"
+                      />
+                      <path
+                        d="M18.4 7.2h1.6v2.4h2.4v1.6H20V13.6h-1.6V11.2H16V9.6h2.4V7.2Z"
+                        fill="currentColor"
+                      />
+                    </svg>
+                  </span>
                   <h4>New Member</h4>
                   <p>For traders joining us for the first time</p>
-                  <span className="mt-arrow">Continue →</span>
-                </div>
+                  <span className="mt-arrow">
+                    Continue
+                    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                      <path
+                        d="M9 6l6 6-6 6"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </span>
+                </button>
 
-                <div
+                <button
+                  type="button"
                   className="member-type-card"
                   onClick={() => {
                     setMemberType('existing');
@@ -377,11 +402,41 @@ export default function AuthModal({ open, initialMode, onClose }) {
                     setError('');
                   }}
                 >
-                  <div className="big-icon">◆</div>
+                  <span className="mt-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="20" height="20">
+                      <path
+                        d="M12 2.5 4.5 5.4v6.1c0 4.6 3.2 8.8 7.5 10 4.3-1.2 7.5-5.4 7.5-10V5.4L12 2.5Z"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.7"
+                        strokeLinejoin="round"
+                      />
+                      <path
+                        d="m8.6 11.8 2.4 2.4 4.4-4.6"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.9"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </span>
                   <h4>Existing Member</h4>
                   <p>For traders who already have a platform account</p>
-                  <span className="mt-arrow">Continue →</span>
-                </div>
+                  <span className="mt-arrow">
+                    Continue
+                    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                      <path
+                        d="M9 6l6 6-6 6"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </span>
+                </button>
               </div>
 
               <p className="modal-switch">
@@ -400,7 +455,17 @@ export default function AuthModal({ open, initialMode, onClose }) {
                   setError('');
                 }}
               >
-                ← Back
+                <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                  <path
+                    d="M15 6l-6 6 6 6"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                Back
               </button>
 
               <h3 className="modal-title">

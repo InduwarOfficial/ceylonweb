@@ -10325,3 +10325,421 @@ code {
     transform: perspective(1000px) translateY(0) scale(1) rotateX(0deg) rotateY(0deg);
   }
 }
+
+/* ============================================================
+   Auth modal — sharper, more professional register flow.
+   ============================================================ */
+
+.auth-modal {
+  max-width: 544px;
+  padding: 30px 30px 28px;
+  border-radius: 26px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(0, 0, 0, 0.03);
+}
+
+.auth-modal .modal-head {
+  margin-bottom: 14px;
+  padding-right: 46px;
+}
+
+.auth-modal .mh-text {
+  font-size: 13.5px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.auth-modal .mh-step {
+  margin-left: auto;
+  padding: 5px 10px;
+  border-radius: 980px;
+  background: var(--bg-grey);
+  color: var(--ink-3);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.auth-modal .step-track {
+  gap: 5px;
+  margin-bottom: 22px;
+}
+
+.auth-modal .step-track span {
+  height: 3px;
+  background: #ebebef;
+}
+
+.auth-modal .step-track span.done {
+  background: linear-gradient(90deg, #1d1d1f, #4a4a4f);
+}
+
+.auth-modal .modal-title {
+  font-size: 26px;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  padding-right: 0;
+}
+
+.auth-modal .modal-sub {
+  margin-top: 8px;
+  margin-bottom: 22px;
+  font-size: 13.8px;
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+
+.auth-modal .back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 14px;
+  padding: 6px 11px 6px 8px;
+  border-radius: 980px;
+  background: var(--bg-grey);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-3);
+  transition: all 0.3s var(--ease-apple);
+}
+
+.auth-modal .back-link:hover {
+  background: #ececf0;
+  color: var(--ink);
+}
+
+/* ---------- member type cards ---------- */
+
+.auth-modal .member-type-grid {
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.auth-modal .member-type-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  padding: 18px 18px 16px;
+  border-radius: 18px;
+  border: 1px solid #e8e8ed;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.32s var(--ease-apple), box-shadow 0.32s var(--ease-apple),
+    border-color 0.32s var(--ease-apple);
+}
+
+.auth-modal .member-type-card::after {
+  content: none;
+}
+
+.auth-modal .member-type-card:hover {
+  transform: translateY(-3px);
+  border-color: #d2d2d7;
+  box-shadow: 0 18px 34px -22px rgba(0, 0, 0, 0.4);
+}
+
+.auth-modal .member-type-card:active {
+  transform: translateY(-1px) scale(0.994);
+}
+
+.auth-modal .member-type-card:focus-visible {
+  outline: none;
+  border-color: #1d1d1f;
+  box-shadow: 0 0 0 3px rgba(29, 29, 31, 0.12);
+}
+
+.auth-modal .mt-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #ffffff, #f1f1f5);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.auth-modal .member-type-card h4 {
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.022em;
+  color: var(--ink);
+}
+
+.auth-modal .member-type-card p {
+  margin-top: 5px;
+  font-size: 12.8px;
+  line-height: 1.45;
+  color: var(--ink-4);
+}
+
+.auth-modal .mt-arrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 16px;
+  padding: 0;
+  border: 0;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.auth-modal .mt-arrow svg {
+  transition: transform 0.3s var(--ease-apple);
+}
+
+.auth-modal .member-type-card:hover .mt-arrow svg {
+  transform: translateX(3px);
+}
+
+/* ---------- form fields ---------- */
+
+.auth-modal .form-section {
+  margin: 22px 0 12px;
+}
+
+.auth-modal .form-section span {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--ink-4);
+}
+
+.auth-modal .form-group {
+  margin-bottom: 12px;
+}
+
+.auth-modal .form-group label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.005em;
+  color: var(--ink-2);
+}
+
+.auth-modal .form-row {
+  display: flex;
+  gap: 10px;
+}
+
+.auth-modal .form-row > .form-group {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.auth-modal .form-group input,
+.auth-modal .form-group input[type="text"],
+.auth-modal .form-group input[type="email"],
+.auth-modal .form-group input[type="tel"],
+.auth-modal .form-group input[type="password"],
+.auth-modal .form-group input[type="date"] {
+  height: 46px;
+  padding: 0 13px 0 38px;
+  border-radius: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  background-color: #f4f4f7;
+  background-repeat: no-repeat;
+  background-position: 12px center;
+  background-size: 16px 16px;
+  font-size: 13.8px;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+  transition: background-color 0.24s var(--ease-apple), border-color 0.24s var(--ease-apple),
+    box-shadow 0.24s var(--ease-apple);
+}
+
+.auth-modal .form-group input[type="text"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%238e8e93'%3E%3Cpath d='M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-3.3 0-6 1.9-6 4.2V20h12v-1.8c0-2.3-2.7-4.2-6-4.2Z'/%3E%3C/svg%3E");
+}
+
+.auth-modal .form-group input[type="email"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2.6'/%3E%3Cpath d='m4.5 7.5 7.5 5.6 7.5-5.6'/%3E%3C/svg%3E");
+}
+
+.auth-modal .form-group input[type="tel"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%238e8e93'%3E%3Cpath d='M7.2 3h2.6l1.7 4.1-2 1.4a12.6 12.6 0 0 0 5.9 5.9l1.4-2 4.1 1.7v2.6c0 1.2-1 2.2-2.2 2.2A17 17 0 0 1 5 5.2C5 4 6 3 7.2 3Z'/%3E%3C/svg%3E");
+}
+
+.auth-modal .form-group input[type="password"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4.5' y='10.2' width='15' height='9.8' rx='2.6'/%3E%3Cpath d='M8.2 10.2V7.8a3.8 3.8 0 0 1 7.6 0v2.4'/%3E%3C/svg%3E");
+}
+
+.auth-modal .form-group input[type="date"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.6' y='5.6' width='16.8' height='14.8' rx='2.6'/%3E%3Cpath d='M8.2 3.4v4M15.8 3.4v4M3.6 10.4h16.8'/%3E%3C/svg%3E");
+  padding-right: 34px;
+}
+
+.auth-modal .form-group input[placeholder^="Your city"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z'/%3E%3Ccircle cx='12' cy='10' r='2.6'/%3E%3C/svg%3E");
+}
+
+.auth-modal .form-group input:focus {
+  background-color: #fff;
+  border-color: rgba(29, 29, 31, 0.4);
+  box-shadow: 0 0 0 4px rgba(29, 29, 31, 0.07);
+}
+
+.auth-modal .form-group input::placeholder {
+  color: #9a9aa0;
+  font-size: 13.5px;
+}
+
+.auth-modal .field-hint,
+.auth-modal .pw-hint {
+  margin-top: 6px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ink-4);
+}
+
+.auth-modal .pw-meter {
+  margin-top: 8px;
+}
+
+/* ---------- photo row ---------- */
+
+.auth-modal .reg-photo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  margin-bottom: 6px;
+  border-radius: 16px;
+  border: 1px solid #ececf0;
+  background: #fafafb;
+}
+
+.auth-modal .reg-photo-frame {
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #e4e4e9;
+  color: var(--ink-4);
+}
+
+.auth-modal .reg-photo-text b {
+  font-size: 12.8px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.auth-modal .reg-photo-text em {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  font-style: normal;
+  line-height: 1.4;
+  color: var(--ink-4);
+}
+
+.auth-modal .reg-photo-btn {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 980px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+/* ---------- buttons ---------- */
+
+.auth-modal .btn-block,
+.auth-modal .btn-primary {
+  height: 48px;
+  border-radius: 13px;
+  font-size: 14.5px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.auth-modal .modal-switch {
+  margin-top: 16px;
+  font-size: 12.8px;
+  color: var(--ink-4);
+}
+
+.auth-modal .modal-switch button {
+  font-weight: 650;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (max-width: 520px) {
+  .auth-modal {
+    padding: 22px 18px 22px;
+    border-radius: 22px;
+  }
+
+  .auth-modal .modal-title {
+    font-size: 23px;
+  }
+
+  .auth-modal .member-type-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-modal .form-row {
+    flex-direction: column;
+    gap: 0;
+  }
+}
+
+/* auth modal polish pass 2 */
+.auth-modal .step-track span.active::after {
+  background: linear-gradient(90deg, var(--ink), #86868b);
+}
+
+.auth-modal .form-group input::placeholder {
+  font-size: 12.6px;
+  letter-spacing: -0.005em;
+}
+
+.auth-modal .form-group input {
+  text-overflow: ellipsis;
+}
+
+.auth-modal .mh-step {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 520px) {
+  .auth-modal .reg-photo {
+    flex-wrap: wrap;
+    gap: 10px 12px;
+  }
+
+  .auth-modal .reg-photo-text {
+    flex: 1 1 60%;
+    min-width: 0;
+  }
+
+  .auth-modal .reg-photo-btn {
+    order: 3;
+    width: 100%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .auth-modal .reg-photo-frame {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+  }
+}
