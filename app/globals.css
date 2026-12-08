@@ -12000,3 +12000,397 @@ label {
   border-bottom-color: rgba(0, 0, 0, 0.1);
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.03), 0 18px 40px -30px rgba(16, 24, 40, 0.55);
 }
+
+/* ============================================================
+   Dark home page — Admin → Appearance → Home page background colour
+   When every home colour is dark (near-black, deep navy…), the home
+   page flips to a dark theme built from those colours. A pastel pick
+   keeps the light wash instead. Only the home page is affected.
+   ============================================================ */
+
+html[data-homedark='on'] {
+  color-scheme: dark;
+
+  --home-ink: #f5f5f7;
+  --home-ink-2: #d6d6db;
+  --home-ink-3: #a6a6ad;
+  --home-ink-4: #86868d;
+  --home-line: rgba(255, 255, 255, 0.11);
+  --home-line-soft: rgba(255, 255, 255, 0.07);
+  --home-surface: rgba(255, 255, 255, 0.045);
+  --home-surface-2: rgba(255, 255, 255, 0.075);
+}
+
+/* the page itself */
+html[data-homedark='on'] body {
+  background: #08080a;
+  color: var(--home-ink);
+}
+
+html[data-homedark='on'] .site-backdrop {
+  opacity: 0.9;
+}
+
+html[data-homedark='on'] .sb-blob {
+  opacity: 0.5;
+  filter: blur(90px);
+}
+
+/* sections: one deep surface with a slow colour glow from the picks */
+html[data-homedark='on'] .section:not(.section-dark) {
+  background:
+    radial-gradient(60% 80% at 8% 0%, rgba(var(--home-glow-1, 255, 255, 255), 0.11) 0%, transparent 68%),
+    radial-gradient(56% 76% at 94% 12%, rgba(var(--home-glow-2, 255, 255, 255), 0.09) 0%, transparent 66%),
+    radial-gradient(70% 84% at 50% 110%, rgba(var(--home-glow-3, 255, 255, 255), 0.08) 0%, transparent 70%),
+    linear-gradient(180deg, #0b0b0f 0%, #08080b 100%);
+  color: var(--home-ink);
+}
+
+html[data-homedark='on'] .section:not(.section-dark)::after {
+  display: none;
+}
+
+/* headings + copy */
+html[data-homedark='on'] .section-title,
+html[data-homedark='on'] .section-title .accent,
+html[data-homedark='on'] .hero h1 {
+  color: var(--home-ink);
+}
+
+html[data-homedark='on'] .section-title .accent {
+  color: #6f6f78;
+}
+
+html[data-homedark='on'] .section-sub,
+html[data-homedark='on'] .hero p {
+  color: var(--home-ink-3);
+}
+
+/* cards, panels, tables */
+html[data-homedark='on'] .card,
+html[data-homedark='on'] .why-card,
+html[data-homedark='on'] .step-card,
+html[data-homedark='on'] .fb-card,
+html[data-homedark='on'] .guide-card,
+html[data-homedark='on'] .guide-thumb,
+html[data-homedark='on'] .guide-empty,
+html[data-homedark='on'] .hero-glass-row > *,
+html[data-homedark='on'] .stat-card,
+html[data-homedark='on'] .faq-item {
+  background: var(--home-surface);
+  border-color: var(--home-line-soft);
+  color: var(--home-ink);
+  box-shadow: none;
+}
+
+html[data-homedark='on'] .why-card h3,
+html[data-homedark='on'] .step-card h3,
+html[data-homedark='on'] .fb-card b,
+html[data-homedark='on'] .faq-item h4,
+html[data-homedark='on'] .card h3 {
+  color: var(--home-ink);
+}
+
+html[data-homedark='on'] .why-card p,
+html[data-homedark='on'] .step-card p,
+html[data-homedark='on'] .fb-text,
+html[data-homedark='on'] .faq-item p,
+html[data-homedark='on'] .copy,
+html[data-homedark='on'] .card p {
+  color: var(--home-ink-3);
+}
+
+html[data-homedark='on'] .stat-card {
+  border-right: 1px solid var(--home-line-soft);
+  background: transparent;
+}
+
+html[data-homedark='on'] .stat-card b {
+  color: var(--home-ink);
+}
+
+html[data-homedark='on'] .stat-card span {
+  color: var(--home-ink-4);
+}
+
+html[data-homedark='on'] .stat-card:hover {
+  background: var(--home-surface);
+}
+
+html[data-homedark='on'] .glass-rule {
+  background: var(--home-line-soft);
+}
+
+/* chips, pills, tags */
+html[data-homedark='on'] .glass-chip,
+html[data-homedark='on'] .hero-badge,
+html[data-homedark='on'] .guide-platform-chip,
+html[data-homedark='on'] .tag,
+html[data-homedark='on'] .rating-hint {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: var(--home-ink-2);
+}
+
+html[data-homedark='on'] .glass-chip small,
+html[data-homedark='on'] .glass-chip b {
+  color: var(--home-ink-2);
+}
+
+/* buttons */
+html[data-homedark='on'] .btn-primary {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #0a0a0c;
+}
+
+html[data-homedark='on'] .btn-primary:hover {
+  background: #ececf0;
+}
+
+html[data-homedark='on'] .btn-glass {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: var(--home-ink);
+}
+
+html[data-homedark='on'] .btn-glass:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* hero */
+html[data-homedark='on'] .hero {
+  background:
+    radial-gradient(64% 82% at 6% -4%, rgba(var(--home-glow-1, 255, 255, 255), 0.18) 0%, transparent 70%),
+    radial-gradient(60% 78% at 94% 6%, rgba(var(--home-glow-2, 255, 255, 255), 0.14) 0%, transparent 68%),
+    radial-gradient(1100px 520px at 50% -12%, #14141a 0%, #08080b 66%);
+  color: var(--home-ink);
+}
+
+html[data-homedark='on'] .hero::before {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+}
+
+/* navbar + footer on the home page */
+html[data-homedark='on'] .navbar {
+  background: rgba(10, 10, 13, 0.72);
+  border-bottom-color: rgba(255, 255, 255, 0.09);
+}
+
+html[data-homedark='on'] .navbar.is-scrolled {
+  background: rgba(10, 10, 13, 0.86);
+  border-bottom-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04), 0 18px 40px -30px rgba(0, 0, 0, 0.9);
+}
+
+html[data-homedark='on'] .navbar .nav-links a,
+html[data-homedark='on'] .navbar .logo {
+  color: var(--home-ink);
+}
+
+html[data-homedark='on'] .navbar .nav-links a:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+html[data-homedark='on'] .footer {
+  background-color: #08080b !important;
+  background-image:
+    radial-gradient(60% 120% at 8% 0%, rgba(var(--home-glow-1, 255, 255, 255), 0.1) 0%, transparent 70%),
+    radial-gradient(55% 110% at 92% 100%, rgba(var(--home-glow-2, 255, 255, 255), 0.08) 0%, transparent 72%) !important;
+  background-blend-mode: normal;
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+html[data-homedark='on'] .footer,
+html[data-homedark='on'] .footer a,
+html[data-homedark='on'] .footer h4 {
+  color: var(--home-ink-2);
+}
+
+/* the candle chart is already pale — lift it a touch so it still reads */
+html[data-homedark='on'] .section:not(.section-dark)::before {
+  opacity: calc(var(--market-alpha, 0.1) * 0.7);
+  filter: invert(1);
+}
+
+/* --- dark home, pass 2: rules that needed to out-specify the tint layer --- */
+
+html[data-homedark='on'] .section:not(.section-dark) .why-card,
+html[data-homedark='on'] .section:not(.section-dark) .step-card,
+html[data-homedark='on'] .section:not(.section-dark) .fb-card,
+html[data-homedark='on'] .section:not(.section-dark) .guide-card,
+html[data-homedark='on'] .section:not(.section-dark) .card {
+  background: rgba(255, 255, 255, 0.055);
+  border-color: rgba(255, 255, 255, 0.1);
+  -webkit-backdrop-filter: blur(10px) saturate(120%);
+  backdrop-filter: blur(10px) saturate(120%);
+  color: var(--home-ink);
+}
+
+html[data-homedark='on'] .section:not(.section-dark) .why-card:hover,
+html[data-homedark='on'] .section:not(.section-dark) .step-card:hover,
+html[data-homedark='on'] .section:not(.section-dark) .fb-card:hover,
+html[data-homedark='on'] .section:not(.section-dark) .guide-card:hover {
+  background: rgba(255, 255, 255, 0.085);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 30px 70px -40px rgba(0, 0, 0, 0.9);
+}
+
+/* the small icon tiles inside the cards */
+html[data-homedark='on'] .why-icon,
+html[data-homedark='on'] .feedback-locked .fl-icon,
+html[data-homedark='on'] .guide-thumb-fallback,
+html[data-homedark='on'] .guide-empty-icon,
+html[data-homedark='on'] .step-badge {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: var(--home-ink-2);
+}
+
+html[data-homedark='on'] .why-card h3,
+html[data-homedark='on'] .step-card h3,
+html[data-homedark='on'] .fb-who b,
+html[data-homedark='on'] .guide-platform,
+html[data-homedark='on'] .feedback-locked h3 {
+  color: var(--home-ink);
+}
+
+html[data-homedark='on'] .why-card p,
+html[data-homedark='on'] .step-card p,
+html[data-homedark='on'] .fb-quote,
+html[data-homedark='on'] .fb-meta,
+html[data-homedark='on'] .feedback-locked p,
+html[data-homedark='on'] .guide-hint,
+html[data-homedark='on'] .guide-meta {
+  color: var(--home-ink-3);
+}
+
+html[data-homedark='on'] .fb-stars,
+html[data-homedark='on'] .rating-hint {
+  color: #f0b429;
+}
+
+/* the section label pill and the hero glass chips were white on white */
+html[data-homedark='on'] .section-bar {
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: none;
+}
+
+html[data-homedark='on'] .section-bar::after {
+  background: rgba(16, 16, 20, 0.94);
+}
+
+html[data-homedark='on'] .section-bar .sb-label {
+  color: var(--home-ink);
+}
+
+html[data-homedark='on'] .section-bar .sb-meta,
+html[data-homedark='on'] .section-bar .sb-sep {
+  color: var(--home-ink-3);
+}
+
+html[data-homedark='on'] .glass-chip {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+html[data-homedark='on'] .glass-chip small {
+  color: var(--home-ink-3);
+}
+
+html[data-homedark='on'] .glass-chip b,
+html[data-homedark='on'] .hero-badge {
+  color: var(--home-ink);
+}
+
+html[data-homedark='on'] .hero-badge {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+/* the big logo watermark: white and faint on the dark hero */
+html[data-homedark='on'] .hero-logo-bg {
+  filter: grayscale(1) invert(1) brightness(1.6);
+  opacity: calc(var(--hero-logo-strength, 0.08) * 2.2) !important;
+  mix-blend-mode: screen;
+}
+
+/* the candle chart reads as a faint white ghost on dark */
+html[data-homedark='on'] .section:not(.section-dark)::before {
+  /* the artwork is drawn for a pale page — flip it to a cool ghost on dark */
+  filter: invert(1) hue-rotate(180deg) saturate(0.55) brightness(1.1);
+  opacity: calc(var(--market-alpha, 0.1) * 0.8);
+}
+
+/* keep the wrapper text readable where a colour is hard-coded */
+html[data-homedark='on'] .step-ghost {
+  color: rgba(255, 255, 255, 0.06);
+}
+
+/* dark home: the inner shield of the glass chips was painting them white */
+html[data-homedark='on'] .glass-chip::after {
+  background: rgba(16, 16, 21, 0.92);
+}
+
+html[data-homedark='on'] .glass-chip:hover::after {
+  background: rgba(26, 26, 33, 0.9);
+}
+
+html[data-homedark='on'] .glass-chip .dot {
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.12);
+}
+
+/* dark home, pass 3: the FAQ list stays flat and the footer links stay legible */
+html[data-homedark='on'] .section:not(.section-dark) .faq-item {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+html[data-homedark='on'] .faq-item h4 {
+  color: var(--home-ink);
+}
+
+html[data-homedark='on'] .faq-item p {
+  color: var(--home-ink-3);
+}
+
+html[data-homedark='on'] .footer a:not(.logo):not(.social-btn) {
+  color: var(--home-ink-3);
+}
+
+html[data-homedark='on'] .footer a:not(.logo):not(.social-btn):hover {
+  color: #ffffff;
+}
+
+html[data-homedark='on'] .footer-bottom,
+html[data-homedark='on'] .footer-bottom a {
+  color: var(--home-ink-4);
+}
+
+html[data-homedark='on'] .footer h4 {
+  color: var(--home-ink-4);
+}
+
+html[data-homedark='on'] .footer .social-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+html[data-homedark='on'] .credit-row,
+html[data-homedark='on'] .credit-made b,
+html[data-homedark='on'] .credit-name {
+  color: var(--home-ink-3);
+}
+
+html[data-homedark='on'] .credit-made b {
+  color: #ffffff;
+}
+
+html[data-homedark='on'] .credit-icon {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}

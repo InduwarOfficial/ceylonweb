@@ -3501,7 +3501,9 @@ export default function AdminPage() {
                     <p className="form-hint" style={{ marginTop: -4, marginBottom: 12 }}>
                       A separate wash for the home page only — the other pages keep the colours
                       above. Pick up to four colours and set its own brightness. Leave it empty to
-                      reuse the site colours.
+                      reuse the site colours.{' '}
+                      <b>Pick dark colours (near-black) and the home page switches to a full dark
+                      theme</b> — white text, dark cards, dark navbar.
                     </p>
 
                     <BgColourPicker

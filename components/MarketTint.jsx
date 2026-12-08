@@ -91,9 +91,26 @@ export default function MarketTint() {
           root.style.setProperty(`--site-bg-soft-${i + 1}`, liftForVeil(colours[i % colours.length]));
         }
 
+        // Is the home palette dark? If every pick is near-black the wash would
+        // just lift to white, so the home page switches to a dark theme instead.
+        const lumOf = (hex) => {
+          const raw = String(hex).replace('#', '');
+          const full =
+            raw.length === 3
+              ? raw.split('').map((c) => c + c).join('')
+              : raw.padEnd(6, '0').slice(0, 6);
+          const n = parseInt(full, 16);
+          if (!Number.isFinite(n)) return 0.8;
+          return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+        };
+        const avgLum = useHome ? colours.reduce((a, c) => a + lumOf(c), 0) / colours.length : 1;
+        const darkHome = useHome && avgLum < 0.42;
+        root.dataset.homedark = darkHome ? 'on' : 'off';
+
         // The hero aurora rings follow the home colours too, so the top of the
         // page does not stay lilac while the sections below turn pink.
-        const auroraHex = (i) => liftForVeil(colours[i % colours.length], 0.84);
+        const auroraHex = (i) =>
+          darkHome ? colours[i % colours.length] : liftForVeil(colours[i % colours.length], 0.84);
         const toRgb = (hex) => {
           const raw = String(hex).replace('#', '');
           const full =
@@ -108,6 +125,10 @@ export default function MarketTint() {
           for (let i = 0; i < 4; i += 1) {
             const rgb = toRgb(auroraHex(i));
             if (rgb) root.style.setProperty(`--aurora-${i + 1}`, rgb);
+          }
+          for (let i = 0; i < 4; i += 1) {
+            const rgb = toRgb(colours[i % colours.length]);
+            if (rgb) root.style.setProperty(`--home-glow-${i + 1}`, rgb);
           }
         } else {
           for (let i = 1; i <= 4; i += 1) root.style.removeProperty(`--aurora-${i}`);
