@@ -116,6 +116,24 @@ const EMPTY_SETTINGS = {
   market_bg_intensity: 30,
 };
 
+/* Admin → Appearance: the site background colour range */
+const BG_PALETTE = [
+  { name: 'Blue', hex: '#cfe0ff' },
+  { name: 'Sky', hex: '#d6f0ff' },
+  { name: 'Mint', hex: '#cdf2e6' },
+  { name: 'Teal', hex: '#c7eee9' },
+  { name: 'Lime', hex: '#e2f4cf' },
+  { name: 'Sand', hex: '#faedd2' },
+  { name: 'Lilac', hex: '#e7d9ff' },
+  { name: 'Violet', hex: '#ddd4ff' },
+  { name: 'Pink', hex: '#ffdfeb' },
+  { name: 'Rose', hex: '#ffd9d9' },
+  { name: 'Peach', hex: '#ffe3d1' },
+  { name: 'Gold', hex: '#fbecc6' },
+  { name: 'Stone', hex: '#e6e6ea' },
+  { name: 'Graphite', hex: '#cfd2d8' },
+];
+
 const BOT_AVATARS = [
   { label: 'Robot', value: '/bots/bot-1.svg' },
   { label: 'Gradient', value: '/bots/bot-2.svg' },
@@ -145,6 +163,10 @@ export default function AdminPage() {
 
   // market candlestick backdrop strength
   const [marketIntensity, setMarketIntensity] = useState(30);
+  const [bgColors, setBgColors] = useState(['#cfe0ff', '#e7d9ff', '#cdf2e6', '#ffdfeb']);
+  const [bgBrightness, setBgBrightness] = useState(45);
+  const [memberQuery, setMemberQuery] = useState('');
+  const [memberFilter, setMemberFilter] = useState('all');
 
   // replaceable site pictures
   const [uiImages, setUiImages] = useState({});
@@ -268,6 +290,9 @@ export default function AdminPage() {
         setHeroLogoUrl(s.settings.hero_logo_url || '');
         if (s.settings.market_bg_intensity !== undefined)
           setMarketIntensity(s.settings.market_bg_intensity);
+        if (Array.isArray(s.settings.bg_colors) && s.settings.bg_colors.length)
+          setBgColors(s.settings.bg_colors.slice(0, 4));
+        if (s.settings.bg_brightness !== undefined) setBgBrightness(s.settings.bg_brightness);
         setUiImages(
           s.settings.ui_images && typeof s.settings.ui_images === 'object'
             ? s.settings.ui_images
@@ -608,6 +633,8 @@ export default function AdminPage() {
         hero_logo_opacity: heroOpacity,
         hero_logo_url: heroLogoUrl,
         market_bg_intensity: marketIntensity,
+        bg_colors: bgColors,
+        bg_brightness: bgBrightness,
         smtp_pass: smtpPass,
       }),
       });
@@ -840,6 +867,20 @@ export default function AdminPage() {
   }
 
   /* ---------------- Appearance ---------------- */
+  function toggleBgColor(hex) {
+    const clean = String(hex || '').toLowerCase();
+    if (!/^#([0-9a-f]{3}|[0-9a-f]{6})$/.test(clean)) return;
+    setBgColors((prev) => {
+      const has = prev.some((c) => String(c).toLowerCase() === clean);
+      if (has) return prev.filter((c) => String(c).toLowerCase() !== clean);
+      if (prev.length >= 4) {
+        flash(null, 'Four colours is the maximum — remove one first.');
+        return prev;
+      }
+      return [...prev, clean];
+    });
+  }
+
   async function onPickLogo(e) {
     const file = e.target.files && e.target.files[0];
     e.target.value = '';
@@ -888,6 +929,8 @@ export default function AdminPage() {
         hero_logo_opacity: heroOpacity,
         hero_logo_url: heroLogoUrl,
         market_bg_intensity: marketIntensity,
+        bg_colors: bgColors,
+        bg_brightness: bgBrightness,
         smtp_pass: smtpPass,
       }),
     });
@@ -1512,90 +1555,220 @@ export default function AdminPage() {
                 <div className="admin-panel">
                   <h2>Members</h2>
                   <p className="panel-sub">
-                    Every new and existing member. Enable or disable access at any time.
+                    Every new and existing member. Search, filter, then enable or disable access at
+                    any time.
                   </p>
 
-                  {members.length === 0 ? (
-                    <div className="empty-state">
-                      <div className="big">◎</div>
-                      No members yet.
-                    </div>
-                  ) : (
-                    <div className="table-wrap">
-                      <table>
-                        <thead>
-                          <tr>
-                            <th>Name</th>
-                            <th>Email</th>
-                            <th>Phone</th>
-                            <th>Type</th>
-                            <th>Platform / ID</th>
-                            <th>Status</th>
-                            <th>Actions</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {members.map((m) => (
-                            <tr key={m.id}>
-                              <td>
-                                <b>{m.name}</b>
-                                <br />
-                                <small style={{ color: 'var(--ink-4)' }}>{m.city}</small>
-                              </td>
-                              <td>{m.email}</td>
-                              <td style={{ whiteSpace: 'nowrap' }}>{m.phone}</td>
-                              <td>
-                                <span className="badge badge-outline">
-                                  {m.member_type === 'new' ? 'New' : 'Existing'}
-                                </span>
-                              </td>
-                              <td>
-                                {m.platform ? (
-                                  <>
-                                    <b>{m.platform}</b>
-                                    <br />
-                                    <small style={{ color: 'var(--ink-4)' }}>{m.platform_id}</small>
-                                  </>
-                                ) : (
-                                  <span style={{ color: 'var(--ink-4)' }}>—</span>
-                                )}
-                              </td>
-                              <td>
-                                <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
-                                  <span
-                                    className={`badge ${m.is_enabled ? 'badge-green' : 'badge-outline'}`}
-                                  >
-                                    {m.is_enabled ? 'Enabled' : 'Disabled'}
-                                  </span>
-                                  <span
-                                    className={`badge ${m.approval_status === 'approved' ? 'badge-green' : 'badge-outline'}`}
-                                  >
-                                    {m.approval_status}
-                                  </span>
-                                </div>
-                              </td>
-                              <td>
-                                <div className="row-actions">
-                                  <button
-                                    className={`btn btn-sm ${m.is_enabled ? 'btn-glass' : 'btn-emerald'}`}
-                                    onClick={() => toggleMember(m.id, m.is_enabled)}
-                                  >
-                                    {m.is_enabled ? 'Disable' : 'Enable'}
-                                  </button>
-                                  <button
-                                    className="btn btn-danger btn-sm"
-                                    onClick={() => deleteMember(m.id)}
-                                  >
-                                    Delete
-                                  </button>
-                                </div>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
+                  {(() => {
+                    const q = memberQuery.trim().toLowerCase();
+                    const matches = (m) => {
+                      if (memberFilter === 'new' && m.member_type !== 'new') return false;
+                      if (memberFilter === 'existing' && m.member_type !== 'existing') return false;
+                      if (memberFilter === 'pending' && m.approval_status === 'approved') return false;
+                      if (memberFilter === 'disabled' && m.is_enabled) return false;
+                      if (!q) return true;
+                      return [m.name, m.email, m.phone, m.city, m.platform, m.platform_id]
+                        .filter(Boolean)
+                        .some((v) => String(v).toLowerCase().includes(q));
+                    };
+                    const shown = members.filter(matches);
+
+                    return (
+                      <>
+                        <div className="members-toolbar">
+                          <label className="members-search">
+                            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                              <circle
+                                cx="11"
+                                cy="11"
+                                r="6.4"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.9"
+                              />
+                              <path
+                                d="m16 16 4.2 4.2"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.9"
+                                strokeLinecap="round"
+                              />
+                            </svg>
+                            <input
+                              type="search"
+                              value={memberQuery}
+                              onChange={(e) => setMemberQuery(e.target.value)}
+                              placeholder="Search name, email, phone or ID"
+                              aria-label="Search members"
+                            />
+                            {memberQuery && (
+                              <button
+                                type="button"
+                                className="m-clear"
+                                onClick={() => setMemberQuery('')}
+                                aria-label="Clear search"
+                              >
+                                ✕
+                              </button>
+                            )}
+                          </label>
+
+                          <div className="members-filters">
+                            {[
+                              { id: 'all', label: 'All', count: members.length },
+                              {
+                                id: 'new',
+                                label: 'New',
+                                count: members.filter((m) => m.member_type === 'new').length,
+                              },
+                              {
+                                id: 'existing',
+                                label: 'Existing',
+                                count: members.filter((m) => m.member_type === 'existing').length,
+                              },
+                              {
+                                id: 'pending',
+                                label: 'Pending',
+                                count: members.filter((m) => m.approval_status !== 'approved').length,
+                              },
+                              {
+                                id: 'disabled',
+                                label: 'Disabled',
+                                count: members.filter((m) => !m.is_enabled).length,
+                              },
+                            ].map((f) => (
+                              <button
+                                key={f.id}
+                                type="button"
+                                className={`m-filter${memberFilter === f.id ? ' is-on' : ''}`}
+                                onClick={() => setMemberFilter(f.id)}
+                              >
+                                {f.label}
+                                <em>{f.count}</em>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {members.length === 0 ? (
+                          <div className="empty-state">
+                            <div className="big">◎</div>
+                            No members yet.
+                          </div>
+                        ) : shown.length === 0 ? (
+                          <div className="empty-state">
+                            <div className="big">⌕</div>
+                            No member matches “{memberQuery || memberFilter}”.
+                          </div>
+                        ) : (
+                          <div className="table-wrap members-table">
+                            <table>
+                              <thead>
+                                <tr>
+                                  <th>Member</th>
+                                  <th>Contact</th>
+                                  <th>Type</th>
+                                  <th>Trading account</th>
+                                  <th>Status</th>
+                                  <th>Actions</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {shown.map((m) => (
+                                  <tr key={m.id}>
+                                    <td data-label="Member">
+                                      <div className="m-person">
+                                        <span className="m-avatar">
+                                          {m.avatar ? (
+                                            <img src={m.avatar} alt="" />
+                                          ) : (
+                                            String(m.name || '?')
+                                              .trim()
+                                              .split(/\s+/)
+                                              .slice(0, 2)
+                                              .map((w) => w[0])
+                                              .join('')
+                                              .toUpperCase()
+                                          )}
+                                        </span>
+                                        <span className="m-person-text">
+                                          <b>{m.name || '—'}</b>
+                                          <em>{m.city || 'No city'}</em>
+                                        </span>
+                                      </div>
+                                    </td>
+                                    <td data-label="Contact">
+                                      <a className="m-mail" href={`mailto:${m.email}`}>
+                                        {m.email}
+                                      </a>
+                                      <em className="m-phone">{m.phone || '—'}</em>
+                                    </td>
+                                    <td data-label="Type">
+                                      <span className={`badge ${m.member_type === 'new' ? 'badge-blue' : 'badge-outline'}`}>
+                                        {m.member_type === 'new' ? 'New' : 'Existing'}
+                                      </span>
+                                    </td>
+                                    <td data-label="Trading account">
+                                      {m.platform ? (
+                                        <div className="m-platform">
+                                          <img
+                                            src={`/logos/${String(m.platform).toLowerCase()}.png`}
+                                            alt=""
+                                            aria-hidden="true"
+                                          />
+                                          <span>
+                                            <b>{m.platform}</b>
+                                            <em>{m.platform_id || '—'}</em>
+                                          </span>
+                                        </div>
+                                      ) : (
+                                        <span style={{ color: 'var(--ink-4)' }}>—</span>
+                                      )}
+                                    </td>
+                                    <td data-label="Status">
+                                      <div className="m-status">
+                                        <span
+                                          className={`badge ${m.is_enabled ? 'badge-green' : 'badge-outline'}`}
+                                        >
+                                          {m.is_enabled ? 'Enabled' : 'Disabled'}
+                                        </span>
+                                        <span
+                                          className={`badge ${m.approval_status === 'approved' ? 'badge-mint' : 'badge-amber'}`}
+                                        >
+                                          {m.approval_status || 'pending'}
+                                        </span>
+                                      </div>
+                                    </td>
+                                    <td data-label="Actions">
+                                      <div className="row-actions">
+                                        <button
+                                          className={`btn btn-sm ${m.is_enabled ? 'btn-glass' : 'btn-emerald'}`}
+                                          onClick={() => toggleMember(m.id, m.is_enabled)}
+                                        >
+                                          {m.is_enabled ? 'Disable' : 'Enable'}
+                                        </button>
+                                        <button
+                                          className="btn btn-danger btn-sm"
+                                          onClick={() => deleteMember(m.id)}
+                                        >
+                                          Delete
+                                        </button>
+                                      </div>
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
+
+                        <p className="members-count">
+                          Showing {shown.length} of {members.length} members
+                          {memberQuery ? ` · search “${memberQuery}”` : ''}
+                        </p>
+                      </>
+                    );
+                  })()}
                 </div>
               )}
 
@@ -2997,6 +3170,123 @@ export default function AdminPage() {
                           type="button"
                           className={`chip${String(heroOpacity) === String(v) ? ' is-on' : ''}`}
                           onClick={() => setHeroOpacity(v)}
+                        >
+                          {v === 0 ? 'Off' : `${v}%`}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="form-section" style={{ marginTop: 34 }}>
+                      <span>Site background colour</span>
+                    </div>
+
+                    <p className="form-hint" style={{ marginTop: -4, marginBottom: 12 }}>
+                      Pick up to four colours. They are blended into one soft wash that slowly
+                      drifts behind every section — no existing animation is changed. Lower the
+                      brightness when you want it fainter.
+                    </p>
+
+                    <div className="bgc-grid">
+                      {BG_PALETTE.map((c) => {
+                        const on = bgColors.some(
+                          (x) => String(x).toLowerCase() === c.hex.toLowerCase()
+                        );
+                        return (
+                          <button
+                            type="button"
+                            key={c.hex}
+                            title={c.name}
+                            aria-label={c.name}
+                            aria-pressed={on}
+                            className={`bgc-swatch${on ? ' is-on' : ''}`}
+                            style={{ background: c.hex }}
+                            onClick={() => toggleBgColor(c.hex)}
+                          />
+                        );
+                      })}
+                      <label className="bgc-custom">
+                        <input
+                          type="color"
+                          value={bgColors[0] || '#cfe0ff'}
+                          onChange={(e) => toggleBgColor(e.target.value)}
+                          aria-label="Pick any colour"
+                        />
+                        Any colour
+                      </label>
+                    </div>
+
+                    <div className="bgc-picked">
+                      {bgColors.length === 0 ? (
+                        <span className="form-hint" style={{ margin: 0 }}>
+                          No colour picked — the site stays pure white.
+                        </span>
+                      ) : (
+                        bgColors.map((c) => (
+                          <span key={c} className="bgc-chip">
+                            <i style={{ background: c }} />
+                            {c}
+                            <button
+                              type="button"
+                              onClick={() => toggleBgColor(c)}
+                              aria-label={`Remove ${c}`}
+                            >
+                              ✕
+                            </button>
+                          </span>
+                        ))
+                      )}
+                    </div>
+
+                    <div className="bgc-preview" aria-hidden="true">
+                      {[0, 1, 2, 3].map((i) => {
+                        const c = bgColors[i % Math.max(1, bgColors.length)] || '#cfe0ff';
+                        const spots = [
+                          { left: '-6%', top: '-40%' },
+                          { right: '-4%', top: '-18%' },
+                          { left: '18%', bottom: '-46%' },
+                          { right: '10%', bottom: '-40%' },
+                        ];
+                        return (
+                          <i
+                            key={i}
+                            style={{
+                              width: '72%',
+                              height: '190%',
+                              background: `radial-gradient(circle at 50% 50%, ${c} 0%, transparent 72%)`,
+                              opacity: Math.min(1, (Number(bgBrightness) / 100) * 1.5),
+                              ...spots[i],
+                            }}
+                          />
+                        );
+                      })}
+                      <span>Live preview</span>
+                    </div>
+
+                    <div className="form-group" style={{ marginTop: 18 }}>
+                      <label>Colour brightness</label>
+                      <div className="slider-row">
+                        <input
+                          type="range"
+                          min="0"
+                          max="100"
+                          step="1"
+                          value={bgBrightness}
+                          onChange={(e) => setBgBrightness(e.target.value)}
+                        />
+                        <span className="slider-value">{bgBrightness}%</span>
+                      </div>
+                      <p className="form-hint">
+                        0% removes the colour wash · 45% is the soft default · 100% is the richest.
+                      </p>
+                    </div>
+
+                    <div className="slider-presets">
+                      {[0, 20, 35, 45, 60, 80, 100].map((v) => (
+                        <button
+                          key={v}
+                          type="button"
+                          className={`chip${String(bgBrightness) === String(v) ? ' is-on' : ''}`}
+                          onClick={() => setBgBrightness(v)}
                         >
                           {v === 0 ? 'Off' : `${v}%`}
                         </button>

@@ -57,6 +57,21 @@ function shape(data) {
         : Math.min(100, Math.max(0, Number(data.market_bg_intensity))),
     // replaceable pictures (Admin → Images)
     ui_images: data.ui_images && typeof data.ui_images === 'object' ? data.ui_images : {},
+    // site background wash (Admin → Appearance)
+    bg_colors: (() => {
+      const list = Array.isArray(data.bg_colors)
+        ? data.bg_colors
+        : String(data.bg_colors || '').split(',');
+      const clean = list
+        .map((c) => String(c || '').trim())
+        .filter((c) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(c))
+        .slice(0, 4);
+      return clean.length ? clean : ['#cfe0ff', '#e7d9ff', '#cdf2e6', '#ffdfeb'];
+    })(),
+    bg_brightness:
+      data.bg_brightness === null || data.bg_brightness === undefined
+        ? 45
+        : Math.min(100, Math.max(0, Number(data.bg_brightness))),
   };
 }
 
@@ -240,6 +255,24 @@ export async function POST(request) {
     );
   }
 
+  // ---- site background wash (Admin → Appearance) ----
+  if (body.bg_colors !== undefined) {
+    const list = Array.isArray(body.bg_colors)
+      ? body.bg_colors
+      : String(body.bg_colors || '').split(',');
+    const clean = list
+      .map((c) => String(c || '').trim())
+      .filter((c) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(c))
+      .slice(0, 4);
+    updateData.bg_colors = clean.join(',');
+  }
+  if (body.bg_brightness !== undefined) {
+    updateData.bg_brightness = Math.min(
+      100,
+      Math.max(0, parseInt(body.bg_brightness ?? '45', 10) || 0)
+    );
+  }
+
   // custom background logo — a small image kept inline (empty string = default art)
   if (body.hero_logo_url !== undefined) {
     const url = String(body.hero_logo_url || '');
@@ -322,6 +355,19 @@ export async function POST(request) {
 
   if (error && /market_bg_intensity/i.test(error.message || '')) {
     delete updateData.market_bg_intensity;
+    const retry = await supabase
+      .from('site_settings')
+      .update(updateData)
+      .eq('id', 1)
+      .select('*')
+      .single();
+    data = retry.data;
+    error = retry.error;
+  }
+
+  if (error && /bg_colors|bg_brightness/i.test(error.message || '')) {
+    delete updateData.bg_colors;
+    delete updateData.bg_brightness;
     const retry = await supabase
       .from('site_settings')
       .update(updateData)

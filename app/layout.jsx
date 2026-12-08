@@ -45,9 +45,15 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body>
+        <div className="site-backdrop" aria-hidden="true">
+          <span className="sb-blob b1" />
+          <span className="sb-blob b2" />
+          <span className="sb-blob b3" />
+          <span className="sb-blob b4" />
+        </div>
         <MarketTint />
         <CardTapFX />
-        {children}
+        <div className="site-shell">{children}</div>
       </body>
     </html>
   );

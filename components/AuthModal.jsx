@@ -225,7 +225,9 @@ export default function AuthModal({ open, initialMode, onClose }) {
           <div className="modal-head">
             <Logo size="modal" />
             <span className="mh-text">CeylonTraders</span>
-            <span className="mh-step">Step {stepIndex} of 2</span>
+            <span className="mh-step">
+              {mode === 'signin' ? 'Secure sign in' : `Step ${stepIndex} of 2`}
+            </span>
           </div>
 
           <div className="step-track">
@@ -240,6 +242,10 @@ export default function AuthModal({ open, initialMode, onClose }) {
               <p className="modal-sub">
                 Sign in with the email and password you registered with.
               </p>
+
+              <div className="form-section">
+                <span>Your account</span>
+              </div>
 
               {waitingPlatform && (
                 <div className="wait-card">
@@ -306,29 +312,115 @@ export default function AuthModal({ open, initialMode, onClose }) {
 
                 <div className="form-group">
                   <label>Password</label>
-                  <div className="input-action">
+                  <div className="input-action pw-wrap">
                     <input
                       type={showPw ? 'text' : 'password'}
-                      placeholder="••••••••"
+                      placeholder="Your password"
                       value={loginForm.password}
                       onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
                       required
                       autoComplete="current-password"
                     />
-                    <button type="button" onClick={() => setShowPw(!showPw)} aria-label="Toggle password">
-                      {showPw ? 'HIDE' : 'SHOW'}
+                    <button
+                      type="button"
+                      className="pw-eye"
+                      onClick={() => setShowPw(!showPw)}
+                      aria-label={showPw ? 'Hide password' : 'Show password'}
+                      title={showPw ? 'Hide password' : 'Show password'}
+                    >
+                      {showPw ? (
+                        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+                          <path
+                            d="M3 3l18 18"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                          />
+                          <path
+                            d="M10.6 6.3A9.6 9.6 0 0 1 12 6.2c5 0 8.5 5.8 8.5 5.8a17 17 0 0 1-2.8 3.4M6.4 8.1A16.6 16.6 0 0 0 3.5 12s3.5 5.8 8.5 5.8c1.3 0 2.4-.4 3.4-.9"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      ) : (
+                        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+                          <path
+                            d="M3.5 12S7 6.2 12 6.2 20.5 12 20.5 12 17 17.8 12 17.8 3.5 12 3.5 12Z"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinejoin="round"
+                          />
+                          <circle
+                            cx="12"
+                            cy="12"
+                            r="2.8"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                          />
+                        </svg>
+                      )}
                     </button>
                   </div>
                 </div>
 
+                <div className="auth-help">
+                  <span>Trouble signing in?</span>
+                  <a href={SOCIALS.whatsapp1} target="_blank" rel="noreferrer">
+                    Message us on WhatsApp
+                  </a>
+                </div>
+
                 <button
                   className="btn btn-primary btn-block"
-                  style={{ marginTop: 12 }}
+                  style={{ marginTop: 14 }}
                   disabled={loading}
                 >
-                  {loading ? <span className="spinner" /> : 'Sign In'}
+                  {loading ? (
+                    <span className="spinner" />
+                  ) : (
+                    <>
+                      Sign In
+                      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                        <path
+                          d="M5 12h13m-5.5-5.5L18 12l-5.5 5.5"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </>
+                  )}
                 </button>
               </form>
+
+              <p className="auth-trust">
+                <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                  <path
+                    d="M12 3.2 19 6v5.6c0 4.3-3 7.4-7 9.2-4-1.8-7-4.9-7-9.2V6l7-2.8Z"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M8.8 12.1l2.2 2.2 4.2-4.3"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                Members sign in after an admin verifies their trading ID.
+              </p>
 
               <p className="modal-switch">
                 Don&apos;t have an account?{' '}
@@ -522,11 +614,10 @@ export default function AuthModal({ open, initialMode, onClose }) {
                   )}
                 </div>
 
-                {memberType === 'existing' && (
-                  <div className="form-section">
-                    <span>Personal details</span>
-                  </div>
-                )}
+                <div className="form-section">
+                  <span>Personal details</span>
+                </div>
+
                 <div className="form-group">
                   <label>Name</label>
                   <input
@@ -623,6 +714,10 @@ export default function AuthModal({ open, initialMode, onClose }) {
                   </>
                 )}
 
+                <div className="form-section">
+                  <span>Security</span>
+                </div>
+
                 <div className="form-row">
                   <div className="form-group">
                     <label>Password</label>
@@ -655,7 +750,7 @@ export default function AuthModal({ open, initialMode, onClose }) {
                     <label>Confirm Password</label>
                     <input
                       type="password"
-                      placeholder="Re-enter your password"
+                      placeholder="Repeat password"
                       value={form.confirmPassword}
                       onChange={(e) => set('confirmPassword', e.target.value)}
                       required
@@ -672,9 +767,48 @@ export default function AuthModal({ open, initialMode, onClose }) {
                   style={{ marginTop: 12 }}
                   disabled={loading}
                 >
-                  {loading ? <span className="spinner" /> : 'Create account'}
+                  {loading ? (
+                    <span className="spinner" />
+                  ) : (
+                    <>
+                      Create account
+                      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                        <path
+                          d="M5 12h13m-5.5-5.5L18 12l-5.5 5.5"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </>
+                  )}
                 </button>
               </form>
+
+              <p className="auth-trust">
+                <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                  <path
+                    d="M12 3.2 19 6v5.6c0 4.3-3 7.4-7 9.2-4-1.8-7-4.9-7-9.2V6l7-2.8Z"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M8.8 12.1l2.2 2.2 4.2-4.3"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                {memberType === 'existing'
+                  ? 'Your trading ID is checked by an admin — usually the same day.'
+                  : 'An admin reviews every new member before the group links open.'}
+              </p>
 
               <p className="modal-switch">
                 Already have an account? <button onClick={() => setMode('signin')}>Sign In</button>

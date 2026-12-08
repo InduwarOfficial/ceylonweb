@@ -10,6 +10,7 @@ import { useEffect, useMemo, useState } from 'react';
    ------------------------------------------------------------------ */
 
 const FALLBACK = [
+  { kind: 'metal', label: 'XAU/USD', icon: '/media/market/xau.png', price: 3777.72, change: 0.44, digits: 2 },
   { kind: 'crypto', label: 'BTC/USDT', icon: '/media/market/btc.png', price: 47374.0, change: -0.86, digits: 2 },
   { kind: 'fx', label: 'EUR/USD', flags: ['eu', 'us'], price: 1.0865, change: 0.14, digits: 5 },
   { kind: 'crypto', label: 'ETH/USDT', icon: '/media/market/eth.png', price: 1448.17, change: -2.88, digits: 2 },

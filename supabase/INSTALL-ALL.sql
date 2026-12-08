@@ -135,6 +135,10 @@ alter table public.site_settings add column if not exists market_bg_intensity in
 -- replaceable pictures (Admin -> Images)
 alter table public.site_settings add column if not exists ui_images jsonb not null default '{}'::jsonb;
 
+-- site background wash (Admin -> Appearance)
+alter table public.site_settings add column if not exists bg_colors     text default '#cfe0ff,#e7d9ff,#cdf2e6,#ffdfeb';
+alter table public.site_settings add column if not exists bg_brightness int  default 45;
+
 -- make sure nothing is left waiting on review
 update public.site_settings
    set analysis_review = false,

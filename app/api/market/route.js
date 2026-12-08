@@ -24,6 +24,20 @@ const FX = [
   { symbol: 'NZDUSD', label: 'NZD/USD', base: 'NZD', quote: 'USD', dec: 5, flags: ['nz', 'us'], fallback: 0.5401, fallbackChange: -0.17 }
 ];
 
+/* Gold spot — api.gold-api.com gives the XAU/USD price without a key.
+   It has no 24h change, so the PAXG token (1 PAXG ≈ 1 oz of gold) from
+   CoinGecko supplies the daily move. */
+const METALS = [
+  {
+    symbol: 'XAUUSD',
+    label: 'XAU/USD',
+    icon: 'xau',
+    dec: 2,
+    fallback: 3777.72,
+    fallbackChange: 0.44
+  }
+];
+
 const CRYPTO = [
   { symbol: 'BTCUSDT', label: 'BTC/USDT', id: 'bitcoin', icon: 'btc', dec: 2, fallback: 47374.0, fallbackChange: -0.86 },
   { symbol: 'ETHUSDT', label: 'ETH/USDT', id: 'ethereum', icon: 'eth', dec: 2, fallback: 1448.17, fallbackChange: -2.88 },
@@ -67,6 +81,31 @@ async function cryptoRows() {
       live: price !== null
     };
   });
+}
+
+/* ---------------- metals ---------------- */
+async function metalRows() {
+  const [spot, reference] = await Promise.allSettled([
+    getJson('https://api.gold-api.com/price/XAU'),
+    getJson(
+      'https://api.coingecko.com/api/v3/simple/price?ids=pax-gold&vs_currencies=usd&include_24hr_change=true'
+    )
+  ]);
+
+  const price = spot.status === 'fulfilled' ? num(spot.value?.price) : null;
+  const change =
+    reference.status === 'fulfilled' ? num(reference.value?.['pax-gold']?.usd_24h_change) : null;
+
+  return METALS.map((m) => ({
+    kind: 'metal',
+    symbol: m.symbol,
+    label: m.label,
+    icon: `/media/market/${m.icon}.png`,
+    price: price ?? m.fallback,
+    change: change ?? m.fallbackChange,
+    digits: m.dec,
+    live: price !== null
+  }));
 }
 
 /* ---------------- fx ---------------- */
@@ -119,6 +158,10 @@ function businessDaysAgo(days) {
 }
 
 const staticRows = () => [
+  ...METALS.map((m) => ({
+    kind: 'metal', symbol: m.symbol, label: m.label, icon: `/media/market/${m.icon}.png`,
+    price: m.fallback, change: m.fallbackChange, digits: m.dec, live: false
+  })),
   ...CRYPTO.map((c) => ({
     kind: 'crypto', symbol: c.symbol, label: c.label, icon: `/media/market/${c.icon}.png`,
     price: c.fallback, change: c.fallbackChange, digits: c.dec, live: false
@@ -130,8 +173,9 @@ const staticRows = () => [
 ];
 
 export async function GET() {
-  const [crypto, fx] = await Promise.allSettled([cryptoRows(), fxRows()]);
+  const [metals, crypto, fx] = await Promise.allSettled([metalRows(), cryptoRows(), fxRows()]);
   const rows = [
+    ...(metals.status === 'fulfilled' ? metals.value : []),
     ...(crypto.status === 'fulfilled' ? crypto.value : []),
     ...(fx.status === 'fulfilled' ? fx.value : [])
   ];

@@ -6,15 +6,42 @@ import { getSupabaseAdmin } from '../../../lib/supabase';
 
 // Public appearance settings — only the harmless look-and-feel values.
 // Everything else (SMTP, API keys) stays behind /api/admin/settings.
+const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
+
+function parseColours(raw) {
+  const list = Array.isArray(raw) ? raw : String(raw || '').split(',');
+  const clean = list
+    .map((c) => String(c || '').trim())
+    .filter((c) => HEX.test(c))
+    .slice(0, 4);
+  return clean.length ? clean : ['#cfe0ff', '#e7d9ff', '#cdf2e6', '#ffdfeb'];
+}
+
 export async function GET() {
-  const fallback = { hero_logo_opacity: 8, hero_logo_url: '', ui_images: {}, market_bg_intensity: 30 };
+  const fallback = {
+    hero_logo_opacity: 8,
+    hero_logo_url: '',
+    ui_images: {},
+    market_bg_intensity: 30,
+    bg_colors: ['#cfe0ff', '#e7d9ff', '#cdf2e6', '#ffdfeb'],
+    bg_brightness: 45
+  };
+  const BASE = 'hero_logo_opacity, hero_logo_url, ui_images, market_bg_intensity';
   try {
     const supabase = getSupabaseAdmin();
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from('site_settings')
-      .select('hero_logo_opacity, hero_logo_url, ui_images, market_bg_intensity')
+      .select(`${BASE}, bg_colors, bg_brightness`)
       .eq('id', 1)
       .single();
+
+    // The two background columns arrive with supabase/INSTALL-ALL.sql — until
+    // then read the older columns so the rest of the settings still work.
+    if (error && /bg_colors|bg_brightness/i.test(error.message || '')) {
+      const retry = await supabase.from('site_settings').select(BASE).eq('id', 1).single();
+      data = retry.data;
+      error = retry.error;
+    }
 
     if (error || !data) return NextResponse.json({ settings: fallback });
 
@@ -27,6 +54,10 @@ export async function GET() {
         market_bg_intensity: Number.isFinite(Number(data.market_bg_intensity))
           ? Math.min(100, Math.max(0, Number(data.market_bg_intensity)))
           : 30,
+        bg_colors: parseColours(data.bg_colors),
+        bg_brightness: Number.isFinite(Number(data.bg_brightness))
+          ? Math.min(100, Math.max(0, Number(data.bg_brightness)))
+          : 45,
       },
     });
   } catch {
