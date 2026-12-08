@@ -114,6 +114,10 @@ const EMPTY_SETTINGS = {
   analysis_image_days: 7,
   feedback_review: true,
   market_bg_intensity: 30,
+  stat_members: '1000+',
+  stat_platforms: '5',
+  stat_support: '24/7',
+  stat_join: 'Free',
 };
 
 /* Admin → Appearance: the site background colour range */
@@ -167,6 +171,12 @@ export default function AdminPage() {
   const [bgBrightness, setBgBrightness] = useState(45);
   const [candleSize, setCandleSize] = useState(100);
   const [candleSpeed, setCandleSpeed] = useState(50);
+  const [stats, setStats] = useState({
+    members: '1000+',
+    platforms: '5',
+    support: '24/7',
+    join: 'Free',
+  });
   const [memberQuery, setMemberQuery] = useState('');
   const [memberFilter, setMemberFilter] = useState('all');
 
@@ -299,6 +309,12 @@ export default function AdminPage() {
           setCandleSize(s.settings.market_candle_size);
         if (s.settings.market_candle_speed !== undefined)
           setCandleSpeed(s.settings.market_candle_speed);
+        setStats({
+          members: s.settings.stat_members || '1000+',
+          platforms: s.settings.stat_platforms || '5',
+          support: s.settings.stat_support || '24/7',
+          join: s.settings.stat_join || 'Free',
+        });
         setUiImages(
           s.settings.ui_images && typeof s.settings.ui_images === 'object'
             ? s.settings.ui_images
@@ -974,6 +990,10 @@ export default function AdminPage() {
         market_candle_speed: candleSpeed,
         bg_colors: bgColors,
         bg_brightness: bgBrightness,
+        stat_members: stats.members,
+        stat_platforms: stats.platforms,
+        stat_support: stats.support,
+        stat_join: stats.join,
       }),
     });
     const data = await res.json();
@@ -3191,6 +3211,57 @@ export default function AdminPage() {
                   </p>
 
                   <form onSubmit={saveAppearance} style={{ maxWidth: 680 }}>
+                    <div className="form-section">
+                      <span>Home page numbers</span>
+                    </div>
+
+                    <p className="form-hint" style={{ marginTop: -4, marginBottom: 12 }}>
+                      The four numbers under the hero headline. Type anything — “1200+”, “8”, “24/7”,
+                      “Free”.
+                    </p>
+
+                    <div className="form-row">
+                      <div className="form-group">
+                        <label>Members</label>
+                        <input
+                          value={stats.members}
+                          maxLength={12}
+                          onChange={(e) => setStats({ ...stats, members: e.target.value })}
+                          placeholder="1000+"
+                        />
+                      </div>
+                      <div className="form-group">
+                        <label>Platforms</label>
+                        <input
+                          value={stats.platforms}
+                          maxLength={12}
+                          onChange={(e) => setStats({ ...stats, platforms: e.target.value })}
+                          placeholder="5"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="form-row">
+                      <div className="form-group">
+                        <label>Support</label>
+                        <input
+                          value={stats.support}
+                          maxLength={12}
+                          onChange={(e) => setStats({ ...stats, support: e.target.value })}
+                          placeholder="24/7"
+                        />
+                      </div>
+                      <div className="form-group">
+                        <label>To join</label>
+                        <input
+                          value={stats.join}
+                          maxLength={12}
+                          onChange={(e) => setStats({ ...stats, join: e.target.value })}
+                          placeholder="Free"
+                        />
+                      </div>
+                    </div>
+
                     <div className="form-section">
                       <span>Home page background logo</span>
                     </div>

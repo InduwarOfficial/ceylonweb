@@ -26,14 +26,20 @@ export async function GET() {
     bg_colors: ['#cfe0ff', '#e7d9ff', '#cdf2e6', '#ffdfeb'],
     bg_brightness: 45,
     market_candle_size: 100,
-    market_candle_speed: 50
+    market_candle_speed: 50,
+    stat_members: '1000+',
+    stat_platforms: '5',
+    stat_support: '24/7',
+    stat_join: 'Free'
   };
   const BASE = 'hero_logo_opacity, hero_logo_url, ui_images, market_bg_intensity';
   try {
     const supabase = getSupabaseAdmin();
     let { data, error } = await supabase
       .from('site_settings')
-      .select(`${BASE}, bg_colors, bg_brightness, market_candle_size, market_candle_speed`)
+      .select(
+        `${BASE}, bg_colors, bg_brightness, market_candle_size, market_candle_speed, stat_members, stat_platforms, stat_support, stat_join`
+      )
       .eq('id', 1)
       .single();
 
@@ -76,6 +82,10 @@ export async function GET() {
         market_candle_speed: Number.isFinite(Number(data.market_candle_speed))
           ? Math.min(100, Math.max(0, Number(data.market_candle_speed)))
           : 50,
+        stat_members: data.stat_members || '1000+',
+        stat_platforms: data.stat_platforms || '5',
+        stat_support: data.stat_support || '24/7',
+        stat_join: data.stat_join || 'Free',
       },
     });
   } catch {

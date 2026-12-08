@@ -120,6 +120,22 @@ export default function HomePage() {
   const canLeaveFeedback = !!member && member.member_type === 'existing';
 
   useEffect(() => {
+    // the four hero numbers — Admin → Appearance → Home page numbers
+    fetch('/api/settings')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const st = d?.settings || {};
+        setStats({
+          members: String(st.stat_members || '1000+'),
+          platforms: String(st.stat_platforms || '5'),
+          support: String(st.stat_support || '24/7'),
+          join: String(st.stat_join || 'Free'),
+        });
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
     fetch('/api/feedback')
       .then((r) => r.json())
       .then((data) => {
@@ -169,6 +185,12 @@ export default function HomePage() {
 
   // account-creation videos (Admin → Guides)
   const [guides, setGuides] = useState([]);
+  const [stats, setStats] = useState({
+    members: '1000+',
+    platforms: '5',
+    support: '24/7',
+    join: 'Free',
+  });
   const [armedGuide, setArmedGuide] = useState(null); // thumbnail tapped, YouTube icon showing
 
   // hero watermark strength — set from Admin → Appearance
@@ -283,19 +305,19 @@ export default function HomePage() {
 
           <div className="hero-stats">
             <div className="stat-card">
-              <b>1000+</b>
+              <b>{stats.members}</b>
               <span>Members</span>
             </div>
             <div className="stat-card">
-              <b>5</b>
+              <b>{stats.platforms}</b>
               <span>Platforms</span>
             </div>
             <div className="stat-card">
-              <b>24/7</b>
+              <b>{stats.support}</b>
               <span>Support</span>
             </div>
             <div className="stat-card">
-              <b>Free</b>
+              <b>{stats.join}</b>
               <span>To join</span>
             </div>
           </div>
@@ -319,10 +341,6 @@ export default function HomePage() {
                 Five platforms.
                 <span className="accent"> One community.</span>
               </h2>
-              <p className="section-sub">
-                Trade on the platform that suits you. Every member is verified, so the group stays
-                clean and the quality holds.
-              </p>
             </div>
           </Reveal>
 
@@ -360,9 +378,6 @@ export default function HomePage() {
             <div className="section-head">
               <SectionBar label="Why us" meta="Verified members · Real support" />
               <h2 className="section-title">Why ceylon Traders</h2>
-              <p className="section-sub">
-                A community built on verification, not volume. Here is what makes the difference.
-              </p>
             </div>
           </Reveal>
 
@@ -393,7 +408,6 @@ export default function HomePage() {
             <div className="section-head">
               <SectionBar label="How it works" meta="Under five minutes" />
               <h2 className="section-title">Three steps in</h2>
-              <p className="section-sub">From the homepage to the private group.</p>
             </div>
           </Reveal>
 
@@ -453,10 +467,6 @@ export default function HomePage() {
                 meta={guides.length ? `${guides.length} video${guides.length > 1 ? 's' : ''}` : 'Step by step'}
               />
               <h2 className="section-title">Open Your Account With Us</h2>
-              <p className="section-sub">
-                A short walkthrough for each of the five platforms we support. Tap a thumbnail,
-                then tap the YouTube button to watch.
-              </p>
             </div>
           </Reveal>
 
@@ -544,10 +554,6 @@ export default function HomePage() {
             <div className="section-head">
               <SectionBar label="Feedback" meta="From verified existing members" />
               <h2 className="section-title">In Their Words</h2>
-              <p className="section-sub">
-                Every review below comes from a verified member account. Anyone can read them —
-                only existing members can post.
-              </p>
             </div>
           </Reveal>
 

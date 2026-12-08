@@ -38,6 +38,10 @@ function shape(data) {
     livechat_email: data.livechat_email || '',
     contact_email: data.contact_email || '',
     approval_email: data.approval_email || '',
+    stat_members: data.stat_members || '1000+',
+    stat_platforms: data.stat_platforms || '5',
+    stat_support: data.stat_support || '24/7',
+    stat_join: data.stat_join || 'Free',
     livechat_online: data.livechat_online !== false,
     // Analysis
     analysis_enabled: data.analysis_enabled !== false,
@@ -224,6 +228,14 @@ export async function POST(request) {
     updateData.contact_email = String(body.contact_email || '').trim();
   if (body.approval_email !== undefined)
     updateData.approval_email = String(body.approval_email || '').trim();
+
+  // hero stat strip numbers
+  ['stat_members', 'stat_platforms', 'stat_support', 'stat_join'].forEach((key) => {
+    if (body[key] !== undefined) {
+      const v = String(body[key] || '').trim().slice(0, 12);
+      if (v) updateData[key] = v;
+    }
+  });
   if (body.livechat_email !== undefined)
     updateData.livechat_email = String(body.livechat_email || '').trim();
   if (body.livechat_online !== undefined) updateData.livechat_online = !!body.livechat_online;
@@ -378,6 +390,18 @@ export async function POST(request) {
 
   if (error && /market_bg_intensity/i.test(error.message || '')) {
     delete updateData.market_bg_intensity;
+    const retry = await supabase
+      .from('site_settings')
+      .update(updateData)
+      .eq('id', 1)
+      .select('*')
+      .single();
+    data = retry.data;
+    error = retry.error;
+  }
+
+  if (error && /stat_members|stat_platforms|stat_support|stat_join/i.test(error.message || '')) {
+    ['stat_members', 'stat_platforms', 'stat_support', 'stat_join'].forEach((k) => delete updateData[k]);
     const retry = await supabase
       .from('site_settings')
       .update(updateData)
