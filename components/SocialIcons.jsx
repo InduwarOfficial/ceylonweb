@@ -9,6 +9,13 @@ export const SOCIALS = {
   whatsapp1: 'https://chat.whatsapp.com/IUArtw6y3rjJQJ4MVXG8tm?s=cl&p=i&iam=2',
   // direct chat with the main support number — used by every WhatsApp icon
   whatsappDirect: waLink('94722660999'),
+  // sign-in help + "waiting for approval" — always the number, never a group
+  whatsappHelp: waLink('94722660999', 'Hi CeylonTraders, I need help signing in to my account'),
+  whatsappApproval: waLink(
+    '94722660999',
+    'Hi CeylonTraders, my trading ID is still waiting for approval'
+  ),
+  whatsappNumber: '+94 72 266 0999',
   whatsapp2: waLink('94767369158'),
   telegram: 'https://t.me/ceylonTraderssl',
   facebook: 'https://www.facebook.com/share/1E8ZQ3AC7v/?mibextid=wwXIfr',

@@ -11496,3 +11496,19 @@ html[data-sitebg="on"] {
     flex: 1 1 auto;
   }
 }
+
+/* the support number beside the WhatsApp help link */
+.auth-modal .auth-help em {
+  font-style: normal;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-4);
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .auth-modal .auth-help em {
+    flex: 0 0 100%;
+    font-size: 11px;
+  }
+}

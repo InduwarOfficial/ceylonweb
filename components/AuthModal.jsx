@@ -281,7 +281,12 @@ export default function AuthModal({ open, initialMode, onClose }) {
                     </ul>
 
                     <div className="wait-actions">
-                      <a href={SOCIALS.whatsapp1} target="_blank" rel="noreferrer">
+                      <a
+                        href={SOCIALS.whatsappApproval}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        title={`Chat with us on WhatsApp · ${SOCIALS.whatsappNumber}`}
+                      >
                         WhatsApp us
                       </a>
                       <a href={SOCIALS.telegram} target="_blank" rel="noreferrer">
@@ -371,9 +376,15 @@ export default function AuthModal({ open, initialMode, onClose }) {
 
                 <div className="auth-help">
                   <span>Trouble signing in?</span>
-                  <a href={SOCIALS.whatsapp1} target="_blank" rel="noreferrer">
+                  <a
+                    href={SOCIALS.whatsappHelp}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    title={`Chat with us on WhatsApp · ${SOCIALS.whatsappNumber}`}
+                  >
                     Message us on WhatsApp
                   </a>
+                  <em>{SOCIALS.whatsappNumber}</em>
                 </div>
 
                 <button
