@@ -9595,3 +9595,127 @@ code {
   background-position: 0 -104px;
   transition: opacity 0.3s var(--ease-apple);
 }
+
+/* ============================================================
+   Stronger iridescent animation — every rotating colour ring
+   on the site (hero chips, section bars, modals, waiting card)
+   reads richer and moves a touch faster.
+   ============================================================ */
+
+:root {
+  --aurora-1: 56, 96, 255; /* vivid blue */
+  --aurora-2: 148, 78, 255; /* violet */
+  --aurora-3: 14, 208, 170; /* bright teal */
+  --aurora-4: 255, 84, 176; /* rose */
+}
+
+/* ambient light behind the hero */
+.aurora {
+  opacity: 0.78;
+}
+
+.aurora-a {
+  background: radial-gradient(circle, rgba(var(--aurora-1), 0.5), transparent 68%);
+}
+
+.aurora-b {
+  background: radial-gradient(circle, rgba(var(--aurora-2), 0.42), transparent 68%);
+}
+
+.aurora-c {
+  background: radial-gradient(circle, rgba(var(--aurora-3), 0.38), transparent 70%);
+}
+
+/* hero chips — the ring the eye actually sees */
+.glass-chip::before {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(var(--aurora-1), 0.98) 58deg,
+    rgba(var(--aurora-2), 0.92) 126deg,
+    rgba(var(--aurora-4), 0.72) 172deg,
+    transparent 204deg,
+    rgba(var(--aurora-3), 0.9) 268deg,
+    transparent 340deg
+  );
+  filter: saturate(1.75) contrast(1.06);
+  animation-duration: 6.5s;
+}
+
+/* keep the pill readable, but let the rim glow with real colour */
+.glass-chip::after {
+  inset: 2.4px;
+  background: rgba(255, 255, 255, 0.9);
+}
+
+/* section bars */
+.section-bar::before {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(var(--aurora-1), 0.95) 45deg,
+    rgba(var(--aurora-2), 0.85) 110deg,
+    transparent 168deg,
+    rgba(var(--aurora-3), 0.8) 240deg,
+    rgba(var(--aurora-4), 0.72) 300deg,
+    transparent 360deg
+  );
+  filter: saturate(1.7) contrast(1.05);
+  animation-duration: 6.5s;
+}
+
+.section-bar::after {
+  inset: 2.4px;
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.section-bar-wrap::before {
+  opacity: 0.5;
+}
+
+.section-dark .section-bar-wrap::before {
+  opacity: 0.6;
+}
+
+/* modal rim */
+.modal-box::before {
+  filter: saturate(1.6) contrast(1.05);
+  animation-duration: 5.5s;
+}
+
+/* register modal cards */
+.member-type-card::before {
+  filter: saturate(1.6) contrast(1.05);
+  animation-duration: 4.5s;
+}
+
+/* verification / waiting card */
+.wait-card {
+  filter: saturate(1.5);
+}
+
+.wait-card-inner::before {
+  filter: saturate(1.7);
+}
+
+/* the small glow dots stay crisp */
+.aurora,
+.glass-chip::before,
+.section-bar::before,
+.section-bar-wrap::before,
+.modal-box::before,
+.member-type-card::before,
+.wait-card-inner::before {
+  will-change: transform, filter;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-chip::before,
+  .section-bar::before,
+  .modal-box::before,
+  .member-type-card::before,
+  .wait-card,
+  .wait-card-inner::before {
+    animation: none;
+  }
+}
