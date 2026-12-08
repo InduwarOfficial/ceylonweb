@@ -9719,3 +9719,95 @@ code {
     animation: none;
   }
 }
+
+/* ============================================================
+   Market backdrop v2 — a continuous, up-and-down chart.
+   Two layers (fine + bold candles) scroll at different speeds,
+   the whole chart sways, and every section runs its own variant.
+   ============================================================ */
+
+.section:not(.section-dark)::before {
+  background-image: url("/media/market-candles.svg"), url("/media/market-candles-big.svg");
+  background-repeat: repeat, repeat;
+  background-size: 1260px 320px, 1680px 460px;
+  background-position: 0 var(--market-y, 0px), -320px calc(var(--market-y, 0px) + 48px);
+  animation: marketRun var(--market-speed, 46s) linear infinite,
+    marketSway calc(var(--market-speed, 46s) * 0.9) ease-in-out infinite alternate;
+  will-change: background-position, transform;
+}
+
+@keyframes marketRun {
+  from {
+    background-position-x: 0, -320px;
+  }
+  to {
+    background-position-x: -1260px, -2000px;
+  }
+}
+
+@keyframes marketSway {
+  from {
+    transform: translateY(-18px);
+  }
+  to {
+    transform: translateY(18px);
+  }
+}
+
+/* each section gets its own pace and its own part of the chart,
+   so the pages never repeat the same picture */
+.section.tint-mint {
+  --market-speed: 44s;
+  --market-y: -28px;
+}
+
+.section.tint-teal {
+  --market-speed: 60s;
+  --market-y: -118px;
+}
+
+.section.tint-sky {
+  --market-speed: 37s;
+  --market-y: -62px;
+}
+
+.section.tint-lilac {
+  --market-speed: 53s;
+  --market-y: -152px;
+}
+
+.section.tint-sand {
+  --market-speed: 68s;
+  --market-y: -18px;
+}
+
+/* sections without a tint class still get a variation of their own */
+.section:not(.section-dark):not([class*="tint-"]) {
+  --market-speed: 50s;
+  --market-y: -80px;
+}
+
+/* the admin preview follows the same artwork */
+.market-preview span {
+  background-image: url("/media/market-candles.svg");
+  background-size: 1260px 320px;
+  background-position: 0 -120px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section:not(.section-dark)::before {
+    animation: none;
+  }
+}
+
+/* soften the top and bottom edge so one section's chart melts into the next */
+.section:not(.section-dark)::before {
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    transparent 0%,
+    #000 14%,
+    #000 86%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+}

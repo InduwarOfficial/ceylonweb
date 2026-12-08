@@ -15,7 +15,7 @@ export default function MarketTint() {
         const raw = Number(d?.settings?.market_bg_intensity);
         const value = Number.isFinite(raw) ? Math.min(100, Math.max(0, raw)) : 30;
         const root = document.documentElement;
-        root.style.setProperty('--market-alpha', String((value / 100) * 0.42));
+        root.style.setProperty('--market-alpha', String((value / 100) * 0.3));
         root.style.setProperty('--market-speed', `${Math.max(14, 62 - value * 0.42)}s`);
         root.dataset.market = value > 0 ? 'on' : 'off';
       })
