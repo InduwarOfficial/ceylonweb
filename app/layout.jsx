@@ -1,6 +1,7 @@
 import './globals.css';
 import MarketTint from '../components/MarketTint';
 import CardTapFX from '../components/CardTapFX';
+import RouteFade from '../components/RouteFade';
 
 export const metadata = {
   title: 'CeylonTraders — Forex & Crypto Trading Community',
@@ -53,7 +54,9 @@ export default function RootLayout({ children }) {
         </div>
         <MarketTint />
         <CardTapFX />
-        <div className="site-shell">{children}</div>
+        <div className="site-shell">
+          <RouteFade>{children}</RouteFade>
+        </div>
       </body>
     </html>
   );

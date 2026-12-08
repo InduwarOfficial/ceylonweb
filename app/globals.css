@@ -11786,3 +11786,217 @@ html[data-sitebg="on"] .footer {
       radial-gradient(1100px 480px at 50% -12%, #f7f7f9 0%, #ffffff 62%);
   }
 }
+
+/* ============================================================
+   R36 — sitewide smoothness & polish pass
+   Typography rhythm, motion consistency, focus rings, image
+   fading, GPU hints and a proper reduced-motion fallback.
+   Additive only — nothing above this line changes shape.
+   ============================================================ */
+
+:root {
+  --polish-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --polish-fast: 0.18s;
+  --polish-mid: 0.3s;
+  --ring: 0 0 0 3px rgba(29, 29, 31, 0.14);
+}
+
+/* --- typography: no more awkward line breaks ------------------ */
+.hero h1,
+.section-title,
+.page-title,
+.auth-modal h2,
+.admin-panel h2 {
+  text-wrap: balance;
+}
+
+.section-sub,
+.hero p,
+.auth-modal p {
+  text-wrap: pretty;
+}
+
+.section-sub {
+  max-width: 66ch;
+  margin-inline: auto;
+  line-height: 1.62;
+}
+
+/* a steadier vertical rhythm on large screens */
+@media (min-width: 900px) {
+  .section {
+    padding-block: clamp(88px, 7.4vw, 112px);
+  }
+}
+
+/* --- motion: one easing curve for every interaction ----------- */
+a,
+button,
+.btn,
+.chip,
+.bgc-swatch,
+.nav-links a,
+input,
+textarea,
+select {
+  transition-timing-function: var(--polish-ease);
+}
+
+.btn {
+  transition: transform var(--polish-mid) var(--polish-ease),
+    background-color 0.25s var(--polish-ease), color 0.25s var(--polish-ease),
+    border-color 0.25s var(--polish-ease), box-shadow 0.3s var(--polish-ease),
+    opacity 0.25s var(--polish-ease);
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* --- keyboard focus that is visible but not shouty ------------ */
+:where(a, button, [role='button'], [tabindex]):focus-visible {
+  outline: 2px solid rgba(29, 29, 31, 0.45);
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+
+.section-dark :where(a, button):focus-visible,
+.nav :where(a, button):focus-visible {
+  outline-color: rgba(255, 255, 255, 0.55);
+}
+
+/* form fields: soft ring, no jump */
+.form-group input,
+.form-group textarea,
+.form-group select {
+  transition: border-color 0.2s var(--polish-ease), box-shadow 0.25s var(--polish-ease),
+    background-color 0.2s var(--polish-ease);
+}
+
+.form-group input:focus-visible,
+.form-group textarea:focus-visible,
+.form-group select:focus-visible {
+  outline: none;
+  border-color: rgba(29, 29, 31, 0.3);
+  box-shadow: var(--ring);
+}
+
+/* --- pictures fade in instead of popping --------------------- */
+img.polish-fade {
+  opacity: 0;
+  transition: opacity 0.5s var(--polish-ease);
+}
+
+img.polish-fade.is-in {
+  opacity: 1;
+}
+
+/* --- a few GPU hints on the long-running layers -------------- */
+.aurora,
+.tape-track {
+  will-change: transform;
+}
+
+.section:not(.section-dark)::before {
+  will-change: transform;
+}
+
+.nav {
+  transform: translateZ(0);
+}
+
+/* mobile: no grey flash when tapping */
+a,
+button,
+[role='button'],
+label {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* --- accessibility: honour reduced motion -------------------- */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* a short, calm fade between pages (opacity only — fixed pieces stay put) */
+.route-fade {
+  animation: routeFade 0.28s var(--polish-ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+@keyframes routeFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* branded 404 */
+.notfound .section-sub {
+  max-width: 46ch;
+}
+
+.notfound-code {
+  font-size: clamp(5rem, 18vw, 11rem);
+  font-weight: 600;
+  letter-spacing: -0.06em;
+  line-height: 0.9;
+  margin: 18px 0 10px;
+  background: linear-gradient(180deg, var(--ink) 0%, rgba(29, 29, 31, 0.18) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+.notfound .section-title {
+  font-size: clamp(1.5rem, 3.4vw, 2.2rem);
+  font-weight: 600;
+}
+
+.notfound-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 28px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-fade {
+    animation: none;
+  }
+}
+
+/* navbar: soft elevation once you scroll, so it reads as a separate layer */
+.navbar {
+  transition: background 0.4s var(--ease-apple), border-color 0.4s var(--ease-apple),
+    box-shadow 0.4s var(--ease-apple);
+}
+
+.navbar.is-scrolled {
+  background: rgba(255, 255, 255, 0.84);
+  border-bottom-color: rgba(0, 0, 0, 0.1);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.03), 0 18px 40px -30px rgba(16, 24, 40, 0.55);
+}

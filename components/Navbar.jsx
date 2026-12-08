@@ -15,6 +15,7 @@ const NAV_ITEMS = [
 
 export default function Navbar({ onRegister, onSignIn }) {
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
   const rowRef = useRef(null);
   const linkRefs = useRef([]);
@@ -92,8 +93,16 @@ export default function Navbar({ onRegister, onSignIn }) {
     return () => observer.disconnect();
   }, [pathname]);
 
+  // a little elevation once the page moves, so the bar reads as a layer above
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 6);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   return (
-    <header className="navbar">
+    <header className={`navbar${scrolled ? ' is-scrolled' : ''}`}>
       <Link href="/" className="logo" onClick={close}>
         <Logo size="nav" />
       </Link>
