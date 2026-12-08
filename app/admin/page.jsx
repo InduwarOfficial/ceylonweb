@@ -2976,11 +2976,11 @@ export default function AdminPage() {
                     </div>
 
                     <div className="form-section" style={{ marginTop: 34 }}>
-                      <span>Market scene</span>
+                      <span>Live market tape</span>
                     </div>
 
                     <div className="form-group">
-                      <label>3D market scene</label>
+                      <label>Market tape speed</label>
                       <div className="slider-row">
                         <input
                           type="range"
@@ -2993,8 +2993,8 @@ export default function AdminPage() {
                         <span className="slider-value">{marketIntensity}%</span>
                       </div>
                       <p className="form-hint">
-                        The three dimensional candlestick wall that opens the Platforms section.
-                        White candles rise, black candles fall. 30% is the default · 100% is brightest.
+                        How fast the black price strip crawls above the Platforms section.
+                        30% is the default · 100% is the fastest.
                       </p>
                     </div>
 

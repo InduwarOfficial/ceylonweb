@@ -10131,75 +10131,56 @@ code {
   }
 }
 
+
 /* ============================================================
-   3D market scene — the candle wall from the reference clip.
-   It is a real, visible block at the top of the platforms section,
-   so the faint candle wallpaper is retired.
+   The live market tape now sits in the middle: a black and white
+   strip on the white background, right above the black platforms
+   section.
    ============================================================ */
 
-.market3d {
+.tape-band {
   position: relative;
   width: 100%;
-  height: clamp(320px, 40vw, 470px);
-  overflow: hidden;
-  background: #02110f;
-  isolation: isolate;
+  padding: clamp(26px, 4vw, 46px) clamp(14px, 3.4vw, 44px);
+  background: #fff;
 }
 
-.market3d canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
+.tape-band .market-tape {
+  margin: 0 auto;
+  padding: 0;
+  max-width: 1400px;
 }
 
-.market3d::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    rgba(0, 0, 0, 0.55) 0%,
-    rgba(0, 0, 0, 0) 22%,
-    rgba(0, 0, 0, 0) 74%,
-    rgba(0, 0, 0, 0.9) 100%
-  );
+.tape-band .mt-badge {
+  color: #6e6e73;
+  border-color: rgba(0, 0, 0, 0.12);
+  background: #fff;
 }
 
-/* the old candle wallpaper is no longer used as a background */
-.section:not(.section-dark)::before {
-  content: none;
+.tape-band .mt-badge i {
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.14);
 }
 
 @media (max-width: 640px) {
-  .market3d {
-    height: 260px;
+  .tape-band {
+    padding: 20px 12px 22px;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .market3d canvas {
-    opacity: 0.9;
-  }
+/* on the white band the strip itself becomes solid black, so the
+   white prices read exactly like a market ticker */
+.tape-band .mt-viewport {
+  background: #0a0f0e;
+  border-color: #0a0f0e;
+  box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.55);
 }
 
-/* the admin "3D market scene" slider dims or brightens the candle wall */
-.market3d canvas {
-  opacity: var(--market-scene, 1);
-  transition: opacity 0.4s var(--ease-apple);
+.tape-band .mt-item {
+  padding: 11px 20px;
+  border-right-color: rgba(255, 255, 255, 0.09);
 }
 
-.market-preview {
-  background: linear-gradient(180deg, #041a16, #02110f);
-}
-
-.market-preview span {
-  background-image: url("/media/market-candles-big.svg");
-  background-size: 640px 300px;
-  background-position: 0 -60px;
-}
-
-/* the candle wall is the opening frame of the platforms section */
-.section-dark:has(> .market3d) {
-  padding-top: 0;
+/* the admin slider now drives the tape speed */
+.mt-track {
+  animation-duration: var(--tape-speed, 72s);
 }
