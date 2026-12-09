@@ -5,7 +5,7 @@ export const revalidate = 0;
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '../../../../lib/supabase';
 import { adminDenied } from '../../../../lib/auth';
-import { sendTestEmail, sendLiveChatNotification } from '../../../../lib/mailer';
+import { sendTestEmail, sendLiveChatNotification, checkSmtp } from '../../../../lib/mailer';
 import {
   askGemini,
   buildSystemPrompt,
@@ -121,6 +121,11 @@ export async function POST(request) {
   if (adminDenied(request, ['appearance', 'images', 'email', 'ai'])) return adminDenied(request, ['appearance', 'images', 'email', 'ai']);
   const body = await request.json();
   const supabase = getSupabaseAdmin();
+
+  if (body.action === 'smtp-check') {
+    const result = await checkSmtp();
+    return NextResponse.json(result, { status: result.ok ? 200 : 400 });
+  }
 
   if (body.action === 'test') {
     try {

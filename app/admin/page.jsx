@@ -1263,6 +1263,28 @@ export default function AdminPage() {
     } else flash(null, data.error);
   }
 
+  /* ROUND 53 — log in to the SMTP server and report exactly what it says */
+  const [smtpCheck, setSmtpCheck] = useState({ busy: false, ok: null, text: '', facts: null });
+  async function checkSmtpLogin() {
+    setSmtpCheck({ busy: true, ok: null, text: '', facts: null });
+    try {
+      const res = await adminFetch('/api/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'smtp-check' }),
+      });
+      const data = await res.json();
+      setSmtpCheck({
+        busy: false,
+        ok: !!data.ok,
+        text: data.message || data.error || 'No answer from the server.',
+        facts: data.facts || null,
+      });
+    } catch (err) {
+      setSmtpCheck({ busy: false, ok: false, text: err.message || 'Could not reach the server.' });
+    }
+  }
+
   async function testEmail() {
     const res = await adminFetch('/api/admin/settings', {
       method: 'POST',
@@ -3513,7 +3535,42 @@ export default function AdminPage() {
                       <button className="btn btn-glass" type="button" onClick={testEmail}>
                         Send test email
                       </button>
+                      <button
+                        className="btn btn-glass"
+                        type="button"
+                        onClick={checkSmtpLogin}
+                        disabled={smtpCheck.busy}
+                      >
+                        {smtpCheck.busy ? <span className="spinner" /> : 'Check login'}
+                      </button>
                     </div>
+
+                    {(smtpCheck.text || smtpCheck.facts) && (
+                      <div className={`smtp-check ${smtpCheck.ok ? 'is-ok' : 'is-bad'}`}>
+                        <b>
+                          {smtpCheck.ok
+                            ? 'Login works — the site can send email.'
+                            : 'Login did not work.'}
+                        </b>
+                        {smtpCheck.text && <p>{smtpCheck.text}</p>}
+                        {smtpCheck.facts && (
+                          <ul>
+                            <li>
+                              Host <code>{smtpCheck.facts.host}</code> · port{' '}
+                              <code>{smtpCheck.facts.port}</code>
+                              {smtpCheck.facts.secure ? ' · SSL' : ' · STARTTLS'}
+                            </li>
+                            <li>
+                              User <code>{smtpCheck.facts.user || '(empty)'}</code>
+                            </li>
+                            <li>
+                              Password <b>{smtpCheck.facts.password}</b>
+                              {smtpCheck.facts.spacesStripped ? ' — the spaces were removed' : ''}
+                            </li>
+                          </ul>
+                        )}
+                      </div>
+                    )}
                   </form>
 
                   <div
@@ -3531,10 +3588,20 @@ export default function AdminPage() {
                   >
                     <b style={{ color: 'var(--ink)' }}>Gmail setup</b>
                     <br />
-                    Host <code>smtp.gmail.com</code> · Port <code>587</code> · User: your Gmail
-                    address · Password: a Gmail{' '}
-                    <b style={{ color: 'var(--ink)' }}>App Password</b> (Google Account → Security →
-                    2-Step Verification → App passwords).
+                    Host <code>smtp.gmail.com</code> · Port <code>587</code> · User: the full Gmail
+                    address · Password: a 16 character{' '}
+                    <b style={{ color: 'var(--ink)' }}>App Password</b>, not the password you use to
+                    sign in to Gmail.
+                    <br />
+                    <br />
+                    <b style={{ color: 'var(--ink)' }}>The App passwords page stays hidden until
+                    2-Step Verification is on.</b>{' '}
+                    Google Account → Security → 2-Step Verification → turn it on, then come back to
+                    Security → App passwords → create one called “CeylonTraders” → copy the 16
+                    characters (the spaces Google shows are not part of it — paste them anyway, we
+                    remove the spaces). A Workspace account can have App passwords blocked by its
+                    admin; if the page is missing after turning 2-Step Verification on, that is why
+                    — use another mailbox or a mail service such as Brevo instead.
                   </div>
                 </div>
               )}

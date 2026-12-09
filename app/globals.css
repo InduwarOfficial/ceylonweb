@@ -16789,3 +16789,60 @@ html[data-homedark='on'] .navbar .nav-strip {
   margin-bottom: 14px;
   max-width: 560px;
 }
+
+/* R53 — the SMTP login check result */
+.smtp-check {
+  margin-top: 16px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--line-soft);
+  background: var(--bg-soft);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-3);
+  max-width: 620px;
+}
+
+.smtp-check.is-ok {
+  background: rgba(34, 168, 96, 0.07);
+  border-color: rgba(34, 168, 96, 0.3);
+}
+
+.smtp-check.is-bad {
+  background: rgba(220, 60, 60, 0.06);
+  border-color: rgba(220, 60, 60, 0.28);
+}
+
+.smtp-check b {
+  display: block;
+  color: var(--ink);
+  font-size: 13.5px;
+  margin-bottom: 6px;
+}
+
+.smtp-check.is-ok b {
+  color: #1d9e5b;
+}
+
+.smtp-check.is-bad b {
+  color: #c93a3a;
+}
+
+.smtp-check p {
+  margin: 0 0 8px;
+  color: var(--ink-2);
+}
+
+.smtp-check ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
+
+.smtp-check code {
+  background: rgba(0, 0, 0, 0.05);
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-size: 12px;
+}
