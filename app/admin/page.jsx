@@ -611,8 +611,14 @@ export default function AdminPage() {
   }
 
   async function logout() {
-    await adminFetch('/api/admin/logout', { method: 'POST' });
-    router.push('/admin/login');
+    // sign out lands on the site itself, not on the admin login screen
+    try {
+      await fetch('/api/admin/logout', { method: 'POST' });
+    } catch {
+      /* the cookie is cleared either way */
+    }
+    // a clean load so the cookie state is applied everywhere
+    window.location.href = '/';
   }
 
   /* ---------------- AI & Bot ---------------- */

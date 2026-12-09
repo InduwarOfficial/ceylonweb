@@ -50,7 +50,7 @@ export default function Navbar({ onRegister, onSignIn }) {
       /* ignore */
     }
     setAdmin(null);
-    window.location.href = '/admin/login';
+    window.location.href = '/';
   }
 
   // which pill is lit: the hovered link, otherwise the current section
