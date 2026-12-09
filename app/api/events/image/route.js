@@ -40,7 +40,9 @@ export async function GET(request) {
     });
   } catch (e) {
     // a missing table/row should read as "not found", not as a crash
-    const missing = /does not exist|invalid input syntax|PGRST/i.test(String(e?.message || e));
+    const missing = /does not exist|could not find the table|schema cache|invalid input syntax|PGRST/i.test(
+      String(e?.message || e)
+    );
     console.error('[events/image] GET error:', e?.message || e);
     return NextResponse.json(
       { error: missing ? 'Not found.' : 'Could not load that photo.' },
