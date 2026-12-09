@@ -107,7 +107,6 @@ export default function DashboardPage() {
   const [askNote, setAskNote] = useState('');
   const [replyDraft, setReplyDraft] = useState({});
   const [replyBusy, setReplyBusy] = useState(null);
-  const [lessonsLit, setLessonsLit] = useState(false);
 
   /* ---- educational PDFs ---- */
   const [pdfs, setPdfs] = useState([]);
@@ -228,21 +227,6 @@ export default function DashboardPage() {
     }
   }
 
-  function jumpToPdfs() {
-    const el = document.getElementById('pdfs');
-    if (!el) return;
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    setLessonsLit(false);
-  }
-
-  function jumpToLessons() {
-    const el = document.getElementById('lessons');
-    if (!el) return;
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    setLessonsLit(true);
-    setTimeout(() => setLessonsLit(false), 2200);
-  }
-
   async function changePhoto(e) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -299,23 +283,15 @@ export default function DashboardPage() {
               <Link href="/analysis" className="btn-signout dash-ghost">
                 <span>Analysis</span>
               </Link>
-              <button
-                type="button"
-                className="btn-signout dash-ghost dash-ghost-lessons"
-                onClick={jumpToLessons}
-              >
+              <Link href="/lessons" className="btn-signout dash-ghost dash-ghost-lessons">
                 <span>Lessons</span>
                 {lessons.length > 0 && <i className="dash-ghost-count">{lessons.length}</i>}
-              </button>
+              </Link>
               {pdfs.length > 0 && (
-                <button
-                  type="button"
-                  className="btn-signout dash-ghost dash-ghost-pdfs"
-                  onClick={jumpToPdfs}
-                >
+                <Link href="/pdfs" className="btn-signout dash-ghost dash-ghost-pdfs">
                   <span>PDFs</span>
                   <i className="dash-ghost-count">{pdfs.length}</i>
-                </button>
+                </Link>
               )}
               <Link href="/" className="btn-signout dash-ghost">
                 <span>View site</span>
@@ -486,16 +462,17 @@ export default function DashboardPage() {
         </section>
 
         {/* ---------- lessons ---------- */}
-        <section
-          id="lessons"
-          className={`dash-section lessons-section${lessonsLit ? ' is-lit' : ''}`}
-        >
+        <section id="lessons" className="dash-section lessons-section">
           <SectionBar label="Lessons" meta={`${lessons.length} video${lessons.length === 1 ? '' : 's'}`} />
           <h2 className="dash-h2">Learn with us.</h2>
           <p className="dash-sub">
             Short video lessons from our team. Tap a card to watch it, then ask anything about it —
             your question goes straight to the admin and the answer appears under the video.
           </p>
+          <Link href="/lessons" className="dash-viewall">
+            Open the lesson library
+            <span aria-hidden="true">→</span>
+          </Link>
 
           {lessons.length === 0 ? (
             <div className="lessons-empty">
@@ -552,6 +529,10 @@ export default function DashboardPage() {
             Guides our team put together — open one here in the site, or download it and keep it
             next to your charts.
           </p>
+          <Link href="/pdfs" className="dash-viewall">
+            Open the PDF library
+            <span aria-hidden="true">→</span>
+          </Link>
 
           {pdfs.length === 0 ? (
             <div className="pdfs-empty">

@@ -13883,3 +13883,122 @@ html[data-homedark='on'] .credit-icon {
     animation: none;
   }
 }
+
+/* ============================================================
+   LESSONS + PDF LIBRARY PAGES — full pages, same hero as
+   Analyze Discussion, and the "open the library" links on the
+   dashboard sections
+   ============================================================ */
+
+.les-hero h1,
+.pdfs-hero h1 {
+  margin-top: 18px;
+}
+
+.les-body,
+.pdfs-body {
+  padding-top: 34px;
+  padding-bottom: 90px;
+}
+
+.les-body .lesson-grid,
+.pdfs-body .pdf-grid {
+  margin-top: 0;
+}
+
+.les-loading {
+  padding: 40px 0;
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--ink-4);
+}
+
+.les-lock {
+  max-width: 460px;
+  margin: 10px auto 0;
+  padding: 34px 28px;
+  text-align: center;
+  border-radius: 22px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  background: #fff;
+  box-shadow: 0 24px 60px -46px rgba(16, 24, 40, 0.5);
+  animation: pdfIn 0.5s var(--polish-ease) both;
+}
+
+.les-lock-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 14px;
+  border-radius: 15px;
+  background: var(--bg-grey);
+  color: var(--ink-3);
+}
+
+.les-lock b {
+  display: block;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  margin-bottom: 7px;
+}
+
+.les-lock p {
+  margin: 0 0 16px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--ink-4);
+}
+
+.pdf-search {
+  min-width: 240px;
+  padding: 11px 18px;
+  font: inherit;
+  font-size: 13.5px;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 999px;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  transition: border-color 0.25s var(--polish-ease), box-shadow 0.25s var(--polish-ease);
+}
+
+.pdf-search:focus-visible {
+  outline: none;
+  border-color: rgba(29, 29, 31, 0.32);
+  box-shadow: var(--ring);
+}
+
+/* the quiet "open the library" link under each dashboard section */
+.dash-viewall {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  text-decoration: none;
+  transition: gap 0.3s var(--polish-ease), opacity 0.3s var(--polish-ease);
+}
+
+.dash-viewall span {
+  transition: transform 0.3s var(--polish-ease);
+}
+
+.dash-viewall:hover span {
+  transform: translateX(3px);
+}
+
+@media (max-width: 620px) {
+  .pdfs-hero .an-hero-cta {
+    width: 100%;
+  }
+
+  .pdf-search {
+    width: 100%;
+  }
+}

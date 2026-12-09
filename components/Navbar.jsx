@@ -8,6 +8,8 @@ const NAV_ITEMS = [
   { label: 'Home', href: '/#home', id: 'home' },
   { label: 'Platforms', href: '/#platforms', id: 'platforms' },
   { label: 'Analysis', href: '/analysis', id: null },
+  { label: 'Lessons', href: '/lessons', id: null },
+  { label: 'PDFs', href: '/pdfs', id: null },
   { label: 'Why Us', href: '/#why', id: 'why' },
   { label: 'Feedback', href: '/#feedback', id: 'feedback' },
   { label: 'Contact', href: '/contact', id: null },
