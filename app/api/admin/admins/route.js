@@ -38,10 +38,20 @@ export async function GET(request) {
 
   try {
     const supabase = getSupabaseAdmin();
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from('admins')
-      .select('id, name, email, sections, is_owner, created_at')
+      .select('id, name, email, sections, is_owner, is_disabled, created_at')
       .order('created_at', { ascending: true });
+
+    // an older database has no is_disabled column yet
+    if (error && /is_disabled/i.test(error.message || '')) {
+      const retry = await supabase
+        .from('admins')
+        .select('id, name, email, sections, is_owner, created_at')
+        .order('created_at', { ascending: true });
+      data = (retry.data || []).map((a) => ({ ...a, is_disabled: false }));
+      error = retry.error;
+    }
 
     if (error) {
       // Table not created yet — say so instead of failing silently.
@@ -57,7 +67,11 @@ export async function GET(request) {
     }
 
     return NextResponse.json({
-      admins: (data || []).map((a) => ({ ...a, sections: cleanSections(a.sections) })),
+      admins: (data || []).map((a) => ({
+        ...a,
+        sections: cleanSections(a.sections),
+        is_disabled: !!a.is_disabled,
+      })),
       ownerEmail: OWNER_EMAIL(),
     });
   } catch (e) {
@@ -134,9 +148,9 @@ export async function POST(request) {
     return NextResponse.json({
       success: true,
       admin: { ...data, sections: cleanSections(data.sections) },
-      message: `${name} can now sign in and open ${sections.length} section${
-        sections.length > 1 ? 's' : ''
-      }.`,
+      message: `${name} can now sign in at /admin/login with ${email} and open ${
+        sections.length
+      } section${sections.length > 1 ? 's' : ''}.`,
     });
   } catch (e) {
     console.error('[admin/admins] POST error:', e);
@@ -175,8 +189,92 @@ export async function DELETE(request) {
   }
 }
 
-/* Kept here so a freshly added admin never needs a second deploy:
-   the console can re-issue its own cookie with the right sections. */
-export async function PATCH() {
-  return NextResponse.json({ error: 'Not supported.' }, { status: 405 });
+/*
+  PATCH — the owner's two levers over another admin (R53):
+    { action: 'disable' | 'enable', id }          → switch the account off/on
+    { action: 'password', id, password }          → set a new password for them
+
+  There is no delete any more: a disabled admin keeps their history and can be
+  switched back on at any time.
+*/
+export async function PATCH(request) {
+  const guard = requiresOwner(request);
+  if (guard.error) return guard.error;
+
+  try {
+    const body = await request.json();
+    const action = String(body.action || '');
+    const id = String(body.id || '');
+    if (!id) return NextResponse.json({ error: 'Missing admin.' }, { status: 400 });
+
+    const supabase = getSupabaseAdmin();
+    const { data: row } = await supabase
+      .from('admins')
+      .select('id, name, email, is_owner, is_disabled')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (!row) return NextResponse.json({ error: 'Admin not found.' }, { status: 404 });
+
+    // the owner account must never be locked out by itself
+    if (action === 'disable' && (row.is_owner || row.email === OWNER_EMAIL())) {
+      return NextResponse.json(
+        { error: 'The owner account cannot be disabled.' },
+        { status: 400 }
+      );
+    }
+
+    if (action === 'disable' || action === 'enable') {
+      const { error } = await supabase
+        .from('admins')
+        .update({ is_disabled: action === 'disable' })
+        .eq('id', id);
+
+      if (error) {
+        if (/is_disabled/i.test(error.message || '')) {
+          return NextResponse.json(
+            { error: 'Run supabase/INSTALL-ALL.sql once to add the disabled switch.' },
+            { status: 500 }
+          );
+        }
+        throw error;
+      }
+
+      return NextResponse.json({
+        success: true,
+        is_disabled: action === 'disable',
+        message:
+          action === 'disable'
+            ? `${row.name || row.email} is disabled — they can no longer sign in.`
+            : `${row.name || row.email} can sign in again.`,
+      });
+    }
+
+    if (action === 'password') {
+      const password = String(body.password || '');
+      if (password.length < 6) {
+        return NextResponse.json(
+          { error: 'The password must be at least 6 characters.' },
+          { status: 400 }
+        );
+      }
+
+      const password_hash = await hashPassword(password);
+      const { error } = await supabase
+        .from('admins')
+        .update({ password_hash })
+        .eq('id', id);
+      if (error) throw error;
+
+      return NextResponse.json({
+        success: true,
+        message: `New password saved for ${row.name || row.email}. Send it to them — it is not shown again.`,
+      });
+    }
+
+    return NextResponse.json({ error: 'Unknown action.' }, { status: 400 });
+  } catch (e) {
+    console.error('[admin/admins] PATCH error:', e?.message || e);
+    return NextResponse.json({ error: 'Could not update that admin.' }, { status: 500 });
+  }
 }

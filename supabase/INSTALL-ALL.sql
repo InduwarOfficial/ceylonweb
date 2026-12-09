@@ -68,6 +68,14 @@ alter table public.members add column if not exists platform_id     text;
 alter table public.members add column if not exists approval_status text default 'approved';
 alter table public.members add column if not exists is_enabled      boolean default true;
 
+-- ROUND 53: where the member lives, and whether the email is confirmed
+alter table public.members add column if not exists country         text default 'Sri Lanka';
+alter table public.members add column if not exists province        text;
+-- default true: members who were already here are left alone, and a new
+-- registration explicitly writes false so it can be confirmed
+alter table public.members add column if not exists email_verified  boolean not null default true;
+alter table public.members add column if not exists email_verified_at timestamptz;
+
 -- the five platforms we support
 alter table public.members drop constraint if exists members_platform_check;
 alter table public.members
@@ -308,6 +316,10 @@ returns void language sql as $$
      and image_expires_at < now();
 $$;
 
+-- ROUND 53: "Do You Want Quickly Share?" — the member asks for a fast approval
+alter table public.analysis_posts add column if not exists quick_share boolean not null default false;
+alter table public.analysis_posts add column if not exists member_email text;
+
 -- publish anything still waiting from before
 update public.analysis_posts
    set status = 'approved',
@@ -328,6 +340,9 @@ create table if not exists public.admins (
   is_owner      boolean not null default false,
   created_at    timestamptz not null default now()
 );
+
+-- ROUND 53: admins are disabled instead of deleted
+alter table public.admins add column if not exists is_disabled boolean not null default false;
 
 create index if not exists admins_email_idx on public.admins (lower(email));
 
@@ -581,9 +596,39 @@ where table_schema = 'public'
     'bg_colors','bg_brightness',
     'market_candle_size','market_candle_speed','approval_email',
     'stat_members','stat_platforms','stat_support','stat_join',
-    'home_bg_colors','home_bg_brightness'
+    'home_bg_colors','home_bg_brightness',
+    'verify_email','verify_enabled','verify_minutes','quick_share_email','quick_share_enabled'
   )
 order by column_name;
+
+-- ============================================================================
+--  20. Email verification codes  (ROUND 53)
+--      A member registers, we email a 6 digit code, the dashboard asks for it.
+-- ============================================================================
+create table if not exists public.member_verifications (
+  id         uuid primary key default gen_random_uuid(),
+  member_id  uuid not null references public.members(id) on delete cascade,
+  code       text not null,
+  attempts   int  not null default 0,
+  used       boolean not null default false,
+  expires_at timestamptz not null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists member_verifications_member_idx
+  on public.member_verifications (member_id, created_at desc);
+
+alter table public.member_verifications enable row level security;
+
+-- settings for the verification + quick share emails
+alter table public.site_settings add column if not exists verify_email          text;
+alter table public.site_settings add column if not exists verify_enabled        boolean not null default true;
+alter table public.site_settings add column if not exists verify_minutes        int  not null default 30;
+alter table public.site_settings add column if not exists quick_share_email     text;
+alter table public.site_settings add column if not exists quick_share_enabled   boolean not null default true;
+
+-- count the new tables too
+select 'member_verifications', count(*) from public.member_verifications;
 
 -- ============================================================================
 --  Done. Nothing else to run.

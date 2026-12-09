@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '../../../lib/supabase';
 import { getMemberSession } from '../../../lib/auth';
+import { sendQuickShareNotification } from '../../../lib/mailer';
 
 const MAX_IMAGE_BYTES = 1_600_000; // ~1.6 MB data URL
 
@@ -10,7 +11,7 @@ async function requireExistingMember(request, supabase) {
 
   const { data: member } = await supabase
     .from('members')
-    .select('id, name, member_type, is_enabled, avatar')
+    .select('id, name, email, member_type, is_enabled, avatar')
     .eq('id', session.memberId)
     .maybeSingle();
 
@@ -117,14 +118,28 @@ export async function GET(request) {
 
       await expireImages(supabase);
 
-      const { data } = await supabase
+      const MINE_COLUMNS =
+        'id, member_id, member_name, member_avatar, title, platform, pair, timeframe, direction, body, image, status, admin_note, quick_share, created_at, approved_at';
+
+      let { data } = await supabase
         .from('analysis_posts')
-        .select(
-          'id, member_id, member_name, member_avatar, title, platform, pair, timeframe, direction, body, image, status, admin_note, created_at, approved_at'
-        )
+        .select(MINE_COLUMNS)
         .eq('member_id', session.memberId)
         .order('created_at', { ascending: false })
         .limit(30);
+
+      // an older database has no quick_share column yet
+      if (data === null) {
+        const retry = await supabase
+          .from('analysis_posts')
+          .select(
+            'id, member_id, member_name, member_avatar, title, platform, pair, timeframe, direction, body, image, status, admin_note, created_at, approved_at'
+          )
+          .eq('member_id', session.memberId)
+          .order('created_at', { ascending: false })
+          .limit(30);
+        data = (retry.data || []).map((p) => ({ ...p, quick_share: false }));
+      }
 
       const mine = await decorateComments(supabase, data || [], session.memberId);
       return NextResponse.json({ posts: mine });
@@ -173,7 +188,9 @@ export async function POST(request) {
       );
     }
 
-    const { title, platform, pair, timeframe, direction, body, image } = await request.json();
+    const payload = await request.json();
+    const { title, platform, pair, timeframe, direction, body, image } = payload;
+    const rawQuickShare = payload.quick_share;
 
     const cleanTitle = String(title || '').trim();
     const cleanBody = String(body || '').trim();
@@ -201,14 +218,13 @@ export async function POST(request) {
 
     const days = Math.min(30, Math.max(1, parseInt(settings?.analysis_image_days || '7', 10)));
     const expires = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
-    // New analyses are shared with every other existing member immediately.
-    // The admin can turn on "review first" (analysis_review) to hold them back;
-    // without that column the default is the open, auto-shared behaviour.
-    const review =
-      settings && Object.prototype.hasOwnProperty.call(settings, 'analysis_review')
-        ? settings.analysis_review === true
-        : false;
-    const autoApprove = !review;
+
+    /* ROUND 53 — every new analysis waits for an admin.
+       Pressing the normal "Publish analysis" button stores it as pending and
+       sends no email at all. Pressing "Click Now" (Do You Want Quickly
+       Share?) does the same thing and emails the admin so it is approved fast. */
+    const quickShare = rawQuickShare === true || rawQuickShare === 'true';
+    const autoApprove = false;
 
     const row = {
       member_id: check.member.id,
@@ -223,23 +239,49 @@ export async function POST(request) {
       image_expires_at: cleanImage ? expires : null,
       status: autoApprove ? 'approved' : 'pending',
       approved_at: autoApprove ? new Date().toISOString() : null,
+      quick_share: quickShare,
     };
+    if (check.member.email) row.member_email = check.member.email;
     if (check.member.avatar) row.member_avatar = check.member.avatar;
 
     let { error } = await supabase.from('analysis_posts').insert(row);
-    if (error && /member_avatar/i.test(error.message || '')) {
-      delete row.member_avatar;
-      const retry = await supabase.from('analysis_posts').insert(row);
-      error = retry.error;
+    // an older database may miss the newest columns — drop them and retry
+    for (const column of ['quick_share', 'member_email', 'member_avatar']) {
+      if (!error) break;
+      if (new RegExp(column, 'i').test(error.message || '')) {
+        delete row[column];
+        const retry = await supabase.from('analysis_posts').insert(row);
+        error = retry.error;
+      }
     }
     if (error) throw error;
+
+    // the quick-share alert goes out after the row is safely stored
+    let mailNote = '';
+    if (quickShare) {
+      try {
+        const sent = await sendQuickShareNotification({
+          name: check.member.name,
+          email: check.member.email || '',
+          title: cleanTitle,
+          platform: String(platform || '').trim(),
+          pair: String(pair || '').trim().toUpperCase(),
+          timeframe: String(timeframe || '').trim().toUpperCase(),
+          direction,
+        });
+        mailNote = sent.sent ? ' The admin has been emailed.' : '';
+      } catch (mailErr) {
+        console.error('[analysis] quick share email failed:', mailErr.message);
+      }
+    }
 
     return NextResponse.json({
       success: true,
       approved: autoApprove,
-      message: autoApprove
-        ? 'Published — every existing member can see it now.'
-        : 'Submitted — an admin will review it and it will appear here once approved.',
+      quick_share: quickShare,
+      message: quickShare
+        ? `Quick share sent — the admin has been emailed and will approve it soon.${mailNote}`
+        : 'Submitted — an admin will approve it and it will appear here once it is live.',
     });
   } catch (err) {
     console.error('[analysis] POST error:', err);

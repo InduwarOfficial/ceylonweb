@@ -79,9 +79,78 @@ const TAB_GROUPS = [
     label: 'Access',
     tabs: [{ id: 'admins', label: 'Admins' }],
   },
+  {
+    label: 'Account',
+    tabs: [{ id: 'account', label: 'My account' }],
+  },
 ];
 
 const TABS = TAB_GROUPS.flatMap((g) => g.tabs);
+
+/* ROUND 53 — the password card is shared by the Admins tab and the account
+   tab, so a restricted admin can always change their own password. */
+function MyPasswordCard({ me, form, setForm, busy, note, onSubmit }) {
+  return (
+    <form onSubmit={onSubmit} className="adm-pw-card">
+      <div className="adm-pw-head">
+        <span className="adm-pw-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <rect x="4.5" y="10.5" width="15" height="9.5" rx="2.6" />
+            <path d="M8.5 10.5V8a3.5 3.5 0 1 1 7 0v2.5" />
+          </svg>
+        </span>
+        <div>
+          <b>My password</b>
+          <em>
+            Signed in as {me?.email || 'admin'}
+            {me?.owner ? ' · owner' : ''}. Change it whenever you like.
+          </em>
+        </div>
+      </div>
+
+      <div className="form-row">
+        <div className="form-group">
+          <label>Current password</label>
+          <input
+            type="password"
+            autoComplete="current-password"
+            value={form.current_password}
+            onChange={(e) => setForm({ ...form, current_password: e.target.value })}
+            placeholder="The one you use now"
+          />
+        </div>
+        <div className="form-group">
+          <label>New password</label>
+          <input
+            type="password"
+            autoComplete="new-password"
+            value={form.new_password}
+            onChange={(e) => setForm({ ...form, new_password: e.target.value })}
+            placeholder="At least 6 characters"
+          />
+        </div>
+        <div className="form-group">
+          <label>Confirm new password</label>
+          <input
+            type="password"
+            autoComplete="new-password"
+            value={form.confirm_password}
+            onChange={(e) => setForm({ ...form, confirm_password: e.target.value })}
+            placeholder="Type it again"
+          />
+        </div>
+      </div>
+
+      {note.text && (
+        <div className={note.type === 'ok' ? 'form-success' : 'form-error'}>{note.text}</div>
+      )}
+
+      <button className="btn btn-primary btn-sm" disabled={busy}>
+        {busy ? <span className="spinner" /> : 'Change my password'}
+      </button>
+    </form>
+  );
+}
 
 function TabIcon({ id }) {
   return (
@@ -127,6 +196,13 @@ const EMPTY_SETTINGS = {
   stat_platforms: '5',
   stat_support: '24/7',
   stat_join: 'Free',
+  // ROUND 53
+  approval_email: '',
+  quick_share_email: '',
+  quick_share_enabled: true,
+  verify_email: '',
+  verify_enabled: true,
+  verify_minutes: 30,
 };
 
 /* Admin → Appearance: the site background colour range */
@@ -279,6 +355,12 @@ export default function AdminPage() {
   const [me, setMe] = useState(null);
   const [admins, setAdmins] = useState([]);
   const [adminForm, setAdminForm] = useState({ name: '', email: '', password: '', sections: [] });
+  // ROUND 53 — every admin can change their own password here
+  const [myPw, setMyPw] = useState({ current_password: '', new_password: '', confirm_password: '' });
+  const [myPwBusy, setMyPwBusy] = useState(false);
+  const [myPwNote, setMyPwNote] = useState({ type: '', text: '' });
+  const [pwTarget, setPwTarget] = useState(null); // the admin whose password the owner is setting
+  const [pwValue, setPwValue] = useState('');
   const [adminBusy, setAdminBusy] = useState(false);
   const [adminsNote, setAdminsNote] = useState('');
 
@@ -419,6 +501,8 @@ export default function AdminPage() {
   const allowed = useCallback(
     (section) => {
       if (!me) return false;
+      // changing your own password is never a permission
+      if (section === 'account') return true;
       if (me.owner) return true;
       const list = Array.isArray(me.sections) ? me.sections : [];
       return list.includes('all') || list.includes(section);
@@ -2220,26 +2304,100 @@ export default function AdminPage() {
     }
   }
 
-  async function deleteAdmin(a) {
-    if (!window.confirm(`Remove ${a.name || a.email}? They will not be able to sign in again.`))
+  // ROUND 53 — admins are switched off, never deleted
+  async function toggleAdminDisabled(a) {
+    const next = !a.is_disabled;
+    if (
+      next &&
+      !window.confirm(
+        `Disable ${a.name || a.email}? They keep their account but can no longer sign in until you switch it back on.`
+      )
+    ) {
       return;
+    }
     setAdminBusy(true);
     setAdminsNote('');
     try {
-      const res = await adminFetch(`/api/admin/admins?id=${encodeURIComponent(a.id)}`, {
-        method: 'DELETE',
+      const res = await adminFetch('/api/admin/admins', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: next ? 'disable' : 'enable', id: a.id }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setAdminsNote(data.error || 'Could not remove that admin.');
+        setAdminsNote(data.error || 'Could not update that admin.');
         return;
       }
-      setAdmins((list) => list.filter((x) => x.id !== a.id));
-      flash(data.message || 'Admin removed.');
+      setAdmins((list) =>
+        list.map((x) => (x.id === a.id ? { ...x, is_disabled: next } : x))
+      );
+      flash(data.message || (next ? 'Admin disabled.' : 'Admin enabled.'));
     } catch {
-      setAdminsNote('Could not remove that admin.');
+      setAdminsNote('Could not update that admin.');
     } finally {
       setAdminBusy(false);
+    }
+  }
+
+  async function setAdminPassword(a) {
+    const password = pwValue.trim();
+    if (password.length < 6) {
+      setAdminsNote('The new password must be at least 6 characters.');
+      return;
+    }
+    setAdminBusy(true);
+    setAdminsNote('');
+    try {
+      const res = await adminFetch('/api/admin/admins', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'password', id: a.id, password }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setAdminsNote(data.error || 'Could not change that password.');
+        return;
+      }
+      flash(data.message || 'Password changed.');
+      setPwTarget(null);
+      setPwValue('');
+    } catch {
+      setAdminsNote('Could not change that password.');
+    } finally {
+      setAdminBusy(false);
+    }
+  }
+
+  // the admin looking at this screen — owner or not
+  async function changeMyPassword(e) {
+    e?.preventDefault?.();
+    setMyPwNote({ type: '', text: '' });
+    if (!myPw.current_password || !myPw.new_password) {
+      setMyPwNote({ type: 'error', text: 'Fill in every field.' });
+      return;
+    }
+    if (myPw.new_password !== myPw.confirm_password) {
+      setMyPwNote({ type: 'error', text: 'The two new passwords do not match.' });
+      return;
+    }
+    setMyPwBusy(true);
+    try {
+      const res = await adminFetch('/api/admin/password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(myPw),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setMyPwNote({ type: 'error', text: data.error || 'Could not change the password.' });
+        return;
+      }
+      setMyPwNote({ type: 'ok', text: data.message || 'Password changed.' });
+      setMyPw({ current_password: '', new_password: '', confirm_password: '' });
+    } catch {
+      setMyPwNote({ type: 'error', text: 'Could not change the password.' });
+    } finally {
+      setMyPwBusy(false);
     }
   }
 
@@ -2256,7 +2414,7 @@ export default function AdminPage() {
   useEffect(() => {
     if (!me) return;
     const list = me.owner ? null : Array.isArray(me.sections) ? me.sections : [];
-    const ok = (id) => (me.owner ? true : list.includes('all') || list.includes(id));
+    const ok = (id) => (id === 'account' || me.owner ? true : list.includes('all') || list.includes(id));
     if (ok(tab)) return;
     const first = TABS.find((t) => ok(t.id));
     if (first) setTab(first.id);
@@ -3102,6 +3260,108 @@ export default function AdminPage() {
                         Send test
                       </button>
                     </div>
+
+                    <div className="form-section" style={{ marginTop: 32 }}>
+                      <span>Approval emails</span>
+                    </div>
+
+                    <div className="form-group">
+                      <label>Quick share email</label>
+                      <input
+                        type="text"
+                        inputMode="email"
+                        value={settings.quick_share_email || ''}
+                        onChange={(e) =>
+                          setSettings({ ...settings, quick_share_email: e.target.value })
+                        }
+                        placeholder="quick@example.com"
+                      />
+                      <p className="field-hint">
+                        “Quickly Approved Received CeylonTraders” goes here the moment a member
+                        presses <b>Click Now</b> under Do You Want Quickly Share? on the Analysis
+                        page. Empty = approval email.
+                      </p>
+                      <label className="adm-check">
+                        <input
+                          type="checkbox"
+                          checked={settings.quick_share_enabled !== false}
+                          onChange={(e) =>
+                            setSettings({ ...settings, quick_share_enabled: e.target.checked })
+                          }
+                        />
+                        Email me when a member asks for a quick approval
+                      </label>
+                      <button
+                        className="btn btn-glass btn-sm"
+                        type="button"
+                        onClick={() => testEmailTo(settings.quick_share_email || settings.approval_email)}
+                        style={{ marginTop: 10 }}
+                      >
+                        Send test
+                      </button>
+                    </div>
+
+                    <div className="form-section" style={{ marginTop: 32 }}>
+                      <span>Member email verification</span>
+                    </div>
+
+                    <p className="form-hint" style={{ marginTop: -4, marginBottom: 14 }}>
+                      After registering, the member is emailed a 6 digit code. They type it into
+                      their dashboard to confirm the address. This email is separate so it can
+                      leave from its own inbox.
+                    </p>
+
+                    <div className="form-group">
+                      <label>Verification email inbox</label>
+                      <input
+                        type="text"
+                        inputMode="email"
+                        value={settings.verify_email || ''}
+                        onChange={(e) => setSettings({ ...settings, verify_email: e.target.value })}
+                        placeholder="verify@example.com"
+                      />
+                      <p className="field-hint">
+                        “Verify Your Email CeylonTraders” is sent from this address. Empty =
+                        notification email.
+                      </p>
+                    </div>
+
+                    <div className="form-row">
+                      <div className="form-group">
+                        <label>Code lifetime (minutes)</label>
+                        <input
+                          type="number"
+                          min="5"
+                          max="180"
+                          value={settings.verify_minutes ?? 30}
+                          onChange={(e) =>
+                            setSettings({ ...settings, verify_minutes: e.target.value })
+                          }
+                        />
+                      </div>
+                      <div className="form-group">
+                        <label>Verification</label>
+                        <label className="adm-check is-block">
+                          <input
+                            type="checkbox"
+                            checked={settings.verify_enabled !== false}
+                            onChange={(e) =>
+                              setSettings({ ...settings, verify_enabled: e.target.checked })
+                            }
+                          />
+                          Ask new members to verify their email
+                        </label>
+                      </div>
+                    </div>
+
+                    <button
+                      className="btn btn-glass btn-sm"
+                      type="button"
+                      onClick={() => testEmailTo(settings.verify_email)}
+                      style={{ marginBottom: 8 }}
+                    >
+                      Send test
+                    </button>
 
                     <div className="form-section" style={{ marginTop: 30 }}>
                       <span>SMTP server</span>
@@ -5978,15 +6238,66 @@ export default function AdminPage() {
               )}
 
               {/* ================= ADMINS ================= */}
+              {tab === 'account' && (
+                <div className="admin-panel">
+                  <h2>My account</h2>
+                  <p className="panel-sub">
+                    You are signed in as <b>{me?.email || 'admin'}</b>
+                    {me?.owner ? ' — the owner account, so you can open every section.' : '.'} Pick
+                    a new password below; it replaces the one you signed in with straight away.
+                  </p>
+
+                  <MyPasswordCard
+                    me={me}
+                    form={myPw}
+                    setForm={setMyPw}
+                    busy={myPwBusy}
+                    note={myPwNote}
+                    onSubmit={changeMyPassword}
+                  />
+
+                  {!me?.owner && Array.isArray(me?.sections) && me.sections.length > 0 && (
+                    <>
+                      <div className="form-section" style={{ marginTop: 8 }}>
+                        <span>Sections you can open</span>
+                      </div>
+                      <div className="perm-tags">
+                        {me.sections.map((id) => (
+                          <span key={id} className="perm-tag is-owner">
+                            {ADMIN_SECTIONS.find((sec) => sec.id === id)?.label || id}
+                          </span>
+                        ))}
+                      </div>
+                      <p className="field-hint" style={{ marginTop: 12 }}>
+                        Need another section or a lost password? Ask the owner — they can reset it
+                        from Admin → Admins.
+                      </p>
+                    </>
+                  )}
+                </div>
+              )}
+
               {tab === 'admins' && allowed('admins') && (
                 <div className="admin-panel">
                   <h2>Admins</h2>
                   <p className="panel-sub">
                     Add a team member with their own email and password, then tick the sections
-                    they may open. They see only those sections when they sign in.
+                    they may open. They sign in at <b>/admin/login</b> with that email — or with
+                    the site’s own Sign In button. Give them a new password here at any time, and
+                    switch an account off instead of deleting it.
                   </p>
 
                   {adminsNote && <div className="form-error">{adminsNote}</div>}
+
+                  {/* ---- every admin: change my own password ---- */}
+                  <MyPasswordCard
+                    me={me}
+                    form={myPw}
+                    setForm={setMyPw}
+                    busy={myPwBusy}
+                    note={myPwNote}
+                    onSubmit={changeMyPassword}
+                  />
 
                   <form onSubmit={addAdmin} className="admin-add-form">
                     <div className="form-section">
@@ -6091,8 +6402,11 @@ export default function AdminPage() {
                           <td />
                         </tr>
                         {admins.map((a) => (
-                          <tr key={a.id}>
-                            <td>{a.name || '—'}</td>
+                          <tr key={a.id} className={a.is_disabled ? 'is-off' : ''}>
+                            <td>
+                              <b>{a.name || '—'}</b>
+                              {a.is_disabled && <span className="adm-off-tag">Disabled</span>}
+                            </td>
                             <td>{a.email}</td>
                             <td>
                               <div className="perm-tags">
@@ -6108,14 +6422,48 @@ export default function AdminPage() {
                               </div>
                             </td>
                             <td>
-                              <button
-                                type="button"
-                                className="btn btn-glass btn-sm"
-                                onClick={() => deleteAdmin(a)}
-                                disabled={adminBusy}
-                              >
-                                Delete
-                              </button>
+                              <div className="adm-row-actions">
+                                <button
+                                  type="button"
+                                  className="btn btn-glass btn-sm"
+                                  onClick={() => {
+                                    setPwTarget(pwTarget === a.id ? null : a.id);
+                                    setPwValue('');
+                                  }}
+                                  disabled={adminBusy}
+                                >
+                                  {pwTarget === a.id ? 'Close' : 'Password'}
+                                </button>
+                                <button
+                                  type="button"
+                                  className={`btn btn-sm ${
+                                    a.is_disabled ? 'btn-primary' : 'btn-glass'
+                                  }`}
+                                  onClick={() => toggleAdminDisabled(a)}
+                                  disabled={adminBusy}
+                                >
+                                  {a.is_disabled ? 'Enable' : 'Disable'}
+                                </button>
+                              </div>
+
+                              {pwTarget === a.id && (
+                                <div className="adm-pw-inline">
+                                  <input
+                                    type="text"
+                                    value={pwValue}
+                                    onChange={(e) => setPwValue(e.target.value)}
+                                    placeholder={`New password for ${a.name || a.email}`}
+                                  />
+                                  <button
+                                    type="button"
+                                    className="btn btn-primary btn-sm"
+                                    onClick={() => setAdminPassword(a)}
+                                    disabled={adminBusy}
+                                  >
+                                    {adminBusy ? <span className="spinner" /> : 'Save'}
+                                  </button>
+                                </div>
+                              )}
                             </td>
                           </tr>
                         ))}

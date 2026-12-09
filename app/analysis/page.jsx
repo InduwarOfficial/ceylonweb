@@ -8,7 +8,8 @@ import LiveChat from '../../components/LiveChat';
 import Reveal from '../../components/Reveal';
 import SectionBar from '../../components/SectionBar';
 
-const PLATFORMS = ['Exness', 'Neex', 'Binance', 'Mexc', 'Weex'];
+// ROUND 53 — the analysis composer asks for the market, not the broker
+const MARKETS = ['CFD', 'Crypto'];
 const TIMEFRAMES = ['M5', 'M15', 'M30', 'H1', 'H4', 'D1'];
 
 const EMPTY = {
@@ -144,16 +145,27 @@ export default function AnalysisPage() {
     }
   }
 
-  async function publish(e) {
-    e.preventDefault();
+  async function publish(e, quick = false) {
+    e?.preventDefault?.();
     setFormErr('');
     setFormMsg('');
-    setSubmitting(true);
+
+    // Click Now skips the browser's own validation, so check the basics here
+    if (String(form.title || '').trim().length < 4) {
+      setFormErr('Give your analysis a clear title first.');
+      return;
+    }
+    if (String(form.body || '').trim().length < 15) {
+      setFormErr('Write a little more in “Your reasoning” first.');
+      return;
+    }
+
+    setSubmitting(quick ? 'quick' : 'normal');
     try {
       const res = await fetch('/api/analysis', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, quick_share: quick }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -423,10 +435,18 @@ export default function AnalysisPage() {
             {own && (
               <span className={`an-status is-${p.status}`}>
                 {p.status === 'approved'
-                  ? 'Published'
+                  ? 'Approved · live for members'
                   : p.status === 'rejected'
                   ? 'Rejected'
-                  : 'Waiting for approval'}
+                  : 'Pending · waiting for admin'}
+              </span>
+            )}
+            {own && p.quick_share && (
+              <span className="an-status is-quick">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M13 2 4.5 13.2h6.1L10 22l8.6-11.4h-6.2L13 2Z" fill="currentColor" />
+                </svg>
+                Quick share
               </span>
             )}
             {p.direction && <span className={`an-chip is-${p.direction}`}>{p.direction}</span>}
@@ -470,15 +490,16 @@ export default function AnalysisPage() {
       <section className="an-hero">
         <div className="aurora aurora-a" aria-hidden="true" />
         <div className="container">
-          <SectionBar label="Analyze Discussion" meta="Existing members · shared instantly" />
+          <SectionBar label="Analyze Discussion" meta="Existing members · admin approved" />
           <h1>
             Chart analysis,
             <span className="accent"> shared.</span>
           </h1>
           <p className="an-hero-sub">
             Post your setup, explain the reasoning, and discuss it with the other verified members.
-            Your analysis goes live for every existing member the moment you publish it — like a
-            comment, reply to it, or open <b>My analysis</b> to follow your own posts.
+            An admin checks every post first. Press{' '}
+            <b>Click Now</b> if you want it approved quickly — that emails the admin. Follow your own
+            posts, and their pending or approved state, under <b>My analysis</b>.
           </p>
 
           <div className="an-hero-cta">
@@ -513,7 +534,8 @@ export default function AnalysisPage() {
           <section className="an-composer">
             <h2>New analysis</h2>
             <p className="an-composer-sub">
-              Chart screenshots are deleted automatically after a few days to keep the database light.
+              Every analysis is checked by an admin before other members see it. Chart screenshots
+              are deleted automatically after a few days to keep the database light.
             </p>
 
             <form onSubmit={publish}>
@@ -533,9 +555,10 @@ export default function AnalysisPage() {
                   <select
                     value={form.platform}
                     onChange={(e) => setForm({ ...form, platform: e.target.value })}
+                    required
                   >
-                    <option value="">Any</option>
-                    {PLATFORMS.map((p) => (
+                    <option value="">Select…</option>
+                    {MARKETS.map((p) => (
                       <option key={p} value={p}>
                         {p}
                       </option>
@@ -601,9 +624,36 @@ export default function AnalysisPage() {
               </div>
 
               <div className="an-composer-actions">
-                <button className="btn btn-primary btn-sm" disabled={submitting}>
-                  {submitting ? <span className="spinner" /> : 'Publish analysis'}
+                <button className="btn btn-primary btn-sm" disabled={!!submitting}>
+                  {submitting === 'normal' ? <span className="spinner" /> : 'Publish analysis'}
                 </button>
+
+                <div className="an-quick">
+                  <span className="an-quick-ask">Do You Want Quickly Share?</span>
+                  <button
+                    type="button"
+                    className={`an-quick-btn${submitting === 'quick' ? ' is-busy' : ''}`}
+                    onClick={(e) => publish(e, true)}
+                    disabled={!!submitting}
+                  >
+                    {submitting === 'quick' ? (
+                      <span className="spinner" />
+                    ) : (
+                      <>
+                        <span className="an-quick-spark" aria-hidden="true">
+                          <svg viewBox="0 0 24 24">
+                            <path
+                              d="M13 2 4.5 13.2h6.1L10 22l8.6-11.4h-6.2L13 2Z"
+                              fill="currentColor"
+                            />
+                          </svg>
+                        </span>
+                        Click Now
+                      </>
+                    )}
+                  </button>
+                </div>
+
                 <button
                   type="button"
                   className="btn btn-glass btn-sm"
@@ -615,6 +665,11 @@ export default function AnalysisPage() {
                   Cancel
                 </button>
               </div>
+
+              <p className="an-quick-hint">
+                <b>Publish</b> sends it for approval quietly — no email. <b>Click Now</b> emails the
+                admin so it is approved fast.
+              </p>
             </form>
           </section>
         )}

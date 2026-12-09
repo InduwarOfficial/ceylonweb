@@ -89,11 +89,11 @@ const FEATURES = [
 const FAQS = [
   {
     q: 'Is there a fee to join?',
-    a: 'No. CeylonTraders is free to join. Register on this site and you will be able to access our private group at no cost.',
+    a: 'Yes — joining is completely free, but the group is for our affiliates only. Everything we do here is free of charge: no monthly fee, no deposit, nothing to pay. The one condition is that you trade through our partners — Exness or Neex for CFD, Binance, Mexc or Weex for crypto. Register on this site, add your account ID and you get the private group at no cost.',
   },
   {
     q: 'I already have a trading account. How do I join?',
-    a: 'Register as an Existing Member. Select your platform — Exness, Neex, Binance, Mexc or Weex — and enter your ID. Once an admin verifies it, you can sign in normally.',
+    a: 'Register as an Existing Member. Select your platform — Exness or Neex (your MT5 trading account ID), or Binance, Mexc or Weex (your UID) — and enter it. Once an admin verifies it, you can sign in normally.',
   },
   {
     q: 'Why do I see “Id Not Approved By Admin” when signing in?',
@@ -113,7 +113,7 @@ const FAQS = [
   },
   {
     q: 'How long does verification take?',
-    a: 'Most IDs are checked within a few hours during the day. You will get an email the moment your account is approved, and you can sign in from that point on.',
+    a: 'Most IDs are checked within a few hours during the day. You will get an email the moment your account is approved, and you can sign in from that point on. Your email address is confirmed separately — a 6 digit code is sent to you, and you type it into your dashboard.',
   },
   {
     q: 'Which markets do you cover?',

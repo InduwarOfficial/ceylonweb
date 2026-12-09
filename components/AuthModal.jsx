@@ -37,13 +37,97 @@ function PlatformSelect({ value, onChange }) {
   );
 }
 
+/* ROUND 53 — the brokers ask for an MT5 trading account; the crypto
+   exchanges ask for a UID. Each gets its own wording. */
 function idLabel(platform) {
-  if (platform === 'Neex') return 'Enter Your Neex Id';
-  if (platform === 'Exness') return 'Enter Your Exness Id';
-  if (platform === 'Mexc') return 'Enter Your Mexc Uid';
-  if (platform === 'Weex') return 'Enter Your Weex Uid';
-  if (platform === 'Binance') return 'Enter Your Binance Uid';
-  return 'Enter Your Id / Uid';
+  if (platform === 'Exness') return 'Enter Your Exness Trading Account ID (MT5 ID)';
+  if (platform === 'Neex') return 'Enter Your Neex Trading Account ID (MT5 ID)';
+  if (platform === 'Mexc') return 'Enter Your Mexc UID';
+  if (platform === 'Weex') return 'Enter Your Weex UID';
+  if (platform === 'Binance') return 'Enter Your Binance UID';
+  return 'Enter Your ID / UID';
+}
+
+function idPlaceholder(platform) {
+  if (platform === 'Exness') return 'Your Exness MT5 account number';
+  if (platform === 'Neex') return 'Your Neex MT5 account number';
+  if (platform === 'Mexc') return 'Your Mexc UID';
+  if (platform === 'Weex') return 'Your Weex UID';
+  if (platform === 'Binance') return 'Your Binance UID';
+  return 'Your ID / UID';
+}
+
+const COUNTRIES = [
+  'Sri Lanka',
+  'India',
+  'Pakistan',
+  'Bangladesh',
+  'Nepal',
+  'Maldives',
+  'United Arab Emirates',
+  'Saudi Arabia',
+  'Qatar',
+  'Kuwait',
+  'Oman',
+  'Bahrain',
+  'Malaysia',
+  'Singapore',
+  'Australia',
+  'United Kingdom',
+  'United States',
+  'Canada',
+  'Germany',
+  'France',
+  'Italy',
+  'Netherlands',
+  'Switzerland',
+  'Sweden',
+  'Norway',
+  'Japan',
+  'South Korea',
+  'China',
+  'Thailand',
+  'Indonesia',
+  'Philippines',
+  'Vietnam',
+  'South Africa',
+  'Kenya',
+  'Nigeria',
+  'New Zealand',
+  'Ireland',
+  'Spain',
+  'Portugal',
+  'Turkey',
+  'Other',
+];
+
+const SRI_LANKA_PROVINCES = [
+  'Western',
+  'Central',
+  'Southern',
+  'Northern',
+  'Eastern',
+  'North Western',
+  'North Central',
+  'Uva',
+  'Sabaragamuwa',
+];
+
+/* 0771234567 or +94771234567 — nine digits after the 0 / after +94 */
+function checkPhone(input) {
+  const raw = String(input || '').replace(/[\s()\-]/g, '');
+  if (!raw) return 'Please enter your phone number.';
+  let digits = '';
+  if (raw.startsWith('+94')) digits = raw.slice(3);
+  else if (raw.startsWith('0094')) digits = raw.slice(4);
+  else if (raw.startsWith('94') && raw.length > 9) digits = raw.slice(2);
+  else if (raw.startsWith('0')) digits = raw.slice(1);
+  else digits = raw;
+  if (!/^\d+$/.test(digits)) return 'A phone number can only contain digits.';
+  if (digits.length !== 9) {
+    return 'Enter 9 digits after 0 or after +94 — for example 0771234567 or +94771234567.';
+  }
+  return '';
 }
 
 const emptyRegister = {
@@ -51,6 +135,8 @@ const emptyRegister = {
   email: '',
   phone: '',
   city: '',
+  country: 'Sri Lanka',
+  province: '',
   birthday: '',
   password: '',
   confirmPassword: '',
@@ -90,7 +176,7 @@ export default function AuthModal({ open, initialMode, onClose }) {
       setSuccess('');
       setWaitingPlatform('');
       setShowPw(false);
-      setForm(emptyRegister);
+      setForm({ ...emptyRegister });
       setLoginForm({ email: '', password: '' });
       document.body.style.overflow = 'hidden';
     } else {
@@ -137,6 +223,15 @@ export default function AuthModal({ open, initialMode, onClose }) {
     setError('');
     if (memberType === 'existing' && !form.platform) {
       setError('Please choose your trading platform.');
+      return;
+    }
+    const phoneProblem = checkPhone(form.phone);
+    if (phoneProblem) {
+      setError(phoneProblem);
+      return;
+    }
+    if (form.country === 'Sri Lanka' && !form.province) {
+      setError('Please select your province.');
       return;
     }
     setSuccess('');
@@ -655,25 +750,79 @@ export default function AuthModal({ open, initialMode, onClose }) {
                     <label>Phone Number</label>
                     <input
                       type="tel"
-                      placeholder="07X XXX XXXX"
+                      inputMode="tel"
+                      placeholder="0771 234 567 or +94 771 234 567"
                       value={form.phone}
                       onChange={(e) => set('phone', e.target.value)}
                       required
                     />
+                    <p className="field-hint">
+                      9 digits after the 0, or +94 and 9 digits.
+                    </p>
                   </div>
                 </div>
 
                 <div className="form-row">
                   <div className="form-group">
-                    <label>City</label>
-                    <input
-                      type="text"
-                      placeholder="Your city"
-                      value={form.city}
-                      onChange={(e) => set('city', e.target.value)}
+                    <label>Country</label>
+                    <select
+                      value={form.country}
+                      onChange={(e) => {
+                        set('country', e.target.value);
+                        if (e.target.value !== 'Sri Lanka') set('province', '');
+                      }}
                       required
-                    />
+                    >
+                      {COUNTRIES.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
                   </div>
+                  {form.country === 'Sri Lanka' ? (
+                    <div className="form-group reg-province">
+                      <label>Province</label>
+                      <select
+                        value={form.province}
+                        onChange={(e) => set('province', e.target.value)}
+                        required
+                      >
+                        <option value="">Select your province…</option>
+                        {SRI_LANKA_PROVINCES.map((pr) => (
+                          <option key={pr} value={pr}>
+                            {pr}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ) : (
+                    <div className="form-group">
+                      <label>City</label>
+                      <input
+                        type="text"
+                        placeholder="Your city"
+                        value={form.city}
+                        onChange={(e) => set('city', e.target.value)}
+                        required
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <div className="form-row">
+                  {form.country === 'Sri Lanka' && (
+                    <div className="form-group">
+                      <label>City</label>
+                      <input
+                        type="text"
+                        placeholder="Your city"
+                        value={form.city}
+                        onChange={(e) => set('city', e.target.value)}
+                        required
+                      />
+                    </div>
+                  )}
                   <div className="form-group">
                     <label>Birthday</label>
                     <input
@@ -708,14 +857,15 @@ export default function AuthModal({ open, initialMode, onClose }) {
                         <label>{idLabel(form.platform)}</label>
                         <input
                           type="text"
-                          placeholder={`Your ${form.platform} ${
-                            ['Mexc', 'Weex', 'Binance'].includes(form.platform) ? 'UID' : 'ID'
-                          }`}
+                          placeholder={idPlaceholder(form.platform)}
                           value={form.platformId}
                           onChange={(e) => set('platformId', e.target.value)}
                           required
                         />
                         <p className="field-hint">
+                          {['Exness', 'Neex'].includes(form.platform)
+                            ? 'The MT5 account number on your trading terminal — not your login email.'
+                            : 'The UID shown in your exchange profile.'}{' '}
                           Checked against our verified list — if it is not there yet, an admin
                           approves it manually.
                         </p>

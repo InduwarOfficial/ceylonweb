@@ -93,8 +93,14 @@ export default function DashboardPage() {
   /* ---- lessons + PDF library: the counts for the header pills ---- */
   const [lessons, setLessons] = useState([]);
   const [pdfs, setPdfs] = useState([]);
-  const newPdfCount = pdfs.filter((p) => p.is_new).length;
+  // only a library that really has handouts can light the badge up
+  const newPdfCount = pdfs.filter((p) => p && p.is_new).length;
   const [events, setEvents] = useState([]);
+  // ROUND 53 — email verification
+  const [verify, setVerify] = useState({ checked: false, verified: true, enabled: true, email: '' });
+  const [verifyCode, setVerifyCode] = useState('');
+  const [verifyBusy, setVerifyBusy] = useState('');
+  const [verifyNote, setVerifyNote] = useState({ type: '', text: '' });
 
   useEffect(() => {
     fetch('/api/auth/me')
@@ -112,6 +118,58 @@ export default function DashboardPage() {
       .catch(() => setLoading(false));
   }, [router]);
 
+  async function sendVerifyCode() {
+    setVerifyBusy('send');
+    setVerifyNote({ type: '', text: '' });
+    try {
+      const res = await fetch('/api/member/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'send' }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setVerifyNote({ type: 'error', text: data.error || 'Could not send the code.' });
+        return;
+      }
+      setVerifyNote({ type: 'ok', text: data.message || 'Code sent — check your inbox.' });
+    } catch {
+      setVerifyNote({ type: 'error', text: 'Could not send the code.' });
+    } finally {
+      setVerifyBusy('');
+    }
+  }
+
+  async function checkVerifyCode(e) {
+    e?.preventDefault?.();
+    const code = verifyCode.replace(/\D/g, '').slice(0, 6);
+    if (code.length !== 6) {
+      setVerifyNote({ type: 'error', text: 'Type all 6 digits of the code.' });
+      return;
+    }
+    setVerifyBusy('check');
+    setVerifyNote({ type: '', text: '' });
+    try {
+      const res = await fetch('/api/member/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'check', code }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setVerifyNote({ type: 'error', text: data.error || 'That code is not right.' });
+        return;
+      }
+      setVerify((v) => ({ ...v, verified: true }));
+      setVerifyNote({ type: 'ok', text: data.message || 'Email verified.' });
+      setVerifyCode('');
+    } catch {
+      setVerifyNote({ type: 'error', text: 'Could not verify right now.' });
+    } finally {
+      setVerifyBusy('');
+    }
+  }
+
   async function logout() {
     await fetch('/api/auth/logout', { method: 'POST' });
     router.push('/');
@@ -128,6 +186,20 @@ export default function DashboardPage() {
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => setEvents(d?.events || []))
       .catch(() => {});
+
+    fetch('/api/member/verify')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d) return;
+        setVerify({
+          checked: true,
+          verified: !!d.verified,
+          enabled: d.enabled !== false,
+          email: d.email || '',
+          minutes: d.minutes || 30,
+        });
+      })
+      .catch(() => setVerify((v) => ({ ...v, checked: true })));
     fetch('/api/lessons')
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => setLessons(d?.lessons || []))
@@ -634,6 +706,57 @@ export default function DashboardPage() {
             </form>
           </div>
         </section>
+
+        {/* ---------- email verification ---------- */}
+        {verify.checked && verify.enabled && !verify.verified && (
+          <section className="dash-section" id="verify">
+            <div className="dash-verify">
+              <span className="dash-verify-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="5.5" width="18" height="13" rx="2.6" />
+                  <path d="m4.6 8 7.4 5.2L19.4 8" />
+                </svg>
+              </span>
+              <div className="dash-verify-copy">
+                <b>Confirm your email address</b>
+                <p>
+                  We sent a 6 digit code to <strong>{verify.email || member.email}</strong>. Type it
+                  below so we know the address is really yours.
+                </p>
+
+                <form className="dash-verify-form" onSubmit={checkVerifyCode}>
+                  <input
+                    className="dash-verify-code"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    placeholder="123456"
+                    value={verifyCode}
+                    onChange={(e) => setVerifyCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    aria-label="Verification code"
+                  />
+                  <button className="btn btn-primary btn-sm" disabled={!!verifyBusy}>
+                    {verifyBusy === 'check' ? <span className="spinner" /> : 'Verify email'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-glass btn-sm"
+                    onClick={sendVerifyCode}
+                    disabled={!!verifyBusy}
+                  >
+                    {verifyBusy === 'send' ? <span className="spinner" /> : 'Send a new code'}
+                  </button>
+                </form>
+
+                {verifyNote.text && (
+                  <p className={`dash-verify-note ${verifyNote.type === 'ok' ? 'is-ok' : 'is-bad'}`}>
+                    {verifyNote.text}
+                  </p>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* ---------- events ---------- */}
         <section className="dash-section" id="events">

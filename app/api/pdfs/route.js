@@ -67,8 +67,13 @@ export async function GET(request) {
       readIds = new Set((reads || []).map((r) => r.pdf_id));
     }
 
+    // a row with no title or no file cannot be opened, so it must never
+    // light up the “new” badge in the dashboard bar
+    const usable = (data || []).filter((p) => p && p.title && p.file_name);
+
     return NextResponse.json({
-      pdfs: (data || []).map((p) => ({ ...p, is_new: !readIds.has(p.id) })),
+      pdfs: usable.map((p) => ({ ...p, is_new: !readIds.has(p.id) })),
+      total: usable.length,
       member_type: type,
     });
   } catch (e) {

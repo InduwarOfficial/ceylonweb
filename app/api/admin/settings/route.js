@@ -38,6 +38,12 @@ function shape(data) {
     livechat_email: data.livechat_email || '',
     contact_email: data.contact_email || '',
     approval_email: data.approval_email || '',
+    // ROUND 53 — quick share alerts + member email verification
+    quick_share_email: data.quick_share_email || '',
+    quick_share_enabled: data.quick_share_enabled !== false,
+    verify_email: data.verify_email || '',
+    verify_enabled: data.verify_enabled !== false,
+    verify_minutes: data.verify_minutes ?? 30,
     stat_members: data.stat_members || '1000+',
     stat_platforms: data.stat_platforms || '5',
     stat_support: data.stat_support || '24/7',
@@ -239,6 +245,20 @@ export async function POST(request) {
   if (body.approval_email !== undefined)
     updateData.approval_email = String(body.approval_email || '').trim();
 
+  // ROUND 53 — quick share inbox/switch and the verification email
+  if (body.quick_share_email !== undefined)
+    updateData.quick_share_email = String(body.quick_share_email || '').trim();
+  if (body.quick_share_enabled !== undefined)
+    updateData.quick_share_enabled = !!body.quick_share_enabled;
+  if (body.verify_email !== undefined)
+    updateData.verify_email = String(body.verify_email || '').trim();
+  if (body.verify_enabled !== undefined) updateData.verify_enabled = !!body.verify_enabled;
+  if (body.verify_minutes !== undefined)
+    updateData.verify_minutes = Math.min(
+      180,
+      Math.max(5, parseInt(body.verify_minutes || '30', 10) || 30)
+    );
+
   // hero stat strip numbers
   ['stat_members', 'stat_platforms', 'stat_support', 'stat_join'].forEach((key) => {
     if (body[key] !== undefined) {
@@ -438,6 +458,28 @@ export async function POST(request) {
       .single();
     data = retry.data;
     error = retry.error;
+  }
+
+  // ROUND 53 columns — an older database simply saves the rest
+  for (const column of [
+    'quick_share_email',
+    'quick_share_enabled',
+    'verify_email',
+    'verify_enabled',
+    'verify_minutes',
+  ]) {
+    if (!error) break;
+    if (new RegExp(column, 'i').test(error.message || '')) {
+      delete updateData[column];
+      const retry = await supabase
+        .from('site_settings')
+        .update(updateData)
+        .eq('id', 1)
+        .select('*')
+        .single();
+      data = retry.data;
+      error = retry.error;
+    }
   }
 
   if (error && /approval_email/i.test(error.message || '')) {

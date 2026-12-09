@@ -16386,3 +16386,373 @@ html[data-homedark='on'] .navbar .nav-strip {
   flex-wrap: wrap;
   gap: 8px;
 }
+
+/* ==========================================================
+   R53 — Quick share, admin passwords, email verification
+   ========================================================== */
+
+/* ---------- analysis composer: Do You Want Quickly Share? ---------- */
+.an-composer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.an-quick {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 16px;
+  border-radius: 999px;
+  background: linear-gradient(120deg, rgba(255, 236, 214, 0.75), rgba(255, 226, 240, 0.7));
+  box-shadow: inset 0 0 0 1px rgba(240, 180, 41, 0.32);
+}
+
+.an-quick-ask {
+  font-size: 12.5px;
+  font-weight: 640;
+  letter-spacing: -0.01em;
+  color: #7a4a10;
+  white-space: nowrap;
+}
+
+.an-quick-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 16px 8px 13px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f0b429, #f0803c 70%);
+  color: #2a1704;
+  font-size: 12.5px;
+  font-weight: 720;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  box-shadow: 0 6px 16px -8px rgba(240, 128, 60, 0.85), inset 0 0 0 1px rgba(255, 255, 255, 0.42);
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.28s ease,
+    filter 0.28s ease;
+}
+
+.an-quick-btn svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+.an-quick-spark {
+  display: inline-flex;
+  animation: anQuickSpark 2.4s ease-in-out infinite;
+}
+
+@keyframes anQuickSpark {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 0.95;
+  }
+  38% {
+    transform: scale(1.16) rotate(-6deg);
+    opacity: 1;
+  }
+  64% {
+    transform: scale(0.96) rotate(3deg);
+  }
+}
+
+.an-quick-btn:hover {
+  transform: translateY(-1px) scale(1.02);
+  filter: saturate(1.06);
+  box-shadow: 0 12px 24px -10px rgba(240, 128, 60, 0.95), inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+}
+
+.an-quick-btn:active {
+  transform: translateY(0) scale(0.99);
+}
+
+.an-quick-btn:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.an-quick-hint {
+  margin: 12px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink-4);
+}
+
+.an-quick-hint b {
+  color: var(--ink-3);
+  font-weight: 620;
+}
+
+/* the quick-share chip on the member's own card */
+.an-status.is-quick {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: linear-gradient(120deg, #fdecc8, #ffdfeb);
+  color: #8a4a10;
+  box-shadow: inset 0 0 0 1px rgba(240, 180, 41, 0.3);
+}
+
+.an-status.is-quick svg {
+  width: 11px;
+  height: 11px;
+}
+
+.an-status.is-pending {
+  position: relative;
+}
+
+/* ---------- admin console: password card + disabled rows ---------- */
+.adm-pw-card {
+  margin: 22px 0 30px;
+  padding: 20px 22px 18px;
+  border-radius: 18px;
+  background: var(--bg-soft);
+  border: 1px solid var(--line-soft);
+}
+
+.adm-pw-head {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 16px;
+}
+
+.adm-pw-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(16, 16, 22, 0.1);
+}
+
+.adm-pw-icon svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+
+.adm-pw-head b {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 640;
+  color: var(--ink);
+}
+
+.adm-pw-head em {
+  display: block;
+  margin-top: 2px;
+  font-style: normal;
+  font-size: 12.5px;
+  color: var(--ink-4);
+}
+
+.adm-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.adm-pw-inline {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  animation: fadeUp 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.adm-pw-inline input {
+  flex: 1 1 auto;
+  min-width: 140px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #fff;
+  font-size: 13px;
+}
+
+.adm-off-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fdecec;
+  color: #c0392b;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.admin-table tbody tr.is-off td {
+  opacity: 0.62;
+}
+
+.admin-table tbody tr.is-off td b {
+  text-decoration: line-through;
+  text-decoration-color: rgba(192, 57, 43, 0.5);
+}
+
+.adm-check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+.adm-check.is-block {
+  margin-top: 0;
+  padding: 10px 0;
+}
+
+/* ---------- dashboard: confirm your email ---------- */
+.dash-verify {
+  display: flex;
+  gap: 18px;
+  padding: 22px 24px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #ffffff, #fdfaf3 60%, #fdf4f7);
+  border: 1px solid rgba(240, 180, 41, 0.3);
+  box-shadow: 0 18px 40px -32px rgba(16, 16, 22, 0.5);
+  animation: fadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.dash-verify-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  border-radius: 14px;
+  background: #fff;
+  color: #b4751a;
+  box-shadow: 0 2px 8px -4px rgba(16, 16, 22, 0.3);
+}
+
+.dash-verify-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.dash-verify-copy {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.dash-verify-copy b {
+  display: block;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.dash-verify-copy p {
+  margin: 5px 0 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--ink-4);
+}
+
+.dash-verify-copy p strong {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.dash-verify-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.dash-verify-code {
+  width: 168px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: #fff;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.34em;
+  text-align: center;
+  color: var(--ink);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.dash-verify-code:focus {
+  outline: none;
+  border-color: #f0b429;
+  box-shadow: 0 0 0 4px rgba(240, 180, 41, 0.18);
+}
+
+.dash-verify-note {
+  margin: 12px 0 0;
+  font-size: 12.5px;
+  font-weight: 560;
+}
+
+.dash-verify-note.is-ok {
+  color: #1f8a4c;
+}
+
+.dash-verify-note.is-bad {
+  color: #c0392b;
+}
+
+@media (max-width: 700px) {
+  .dash-verify {
+    flex-direction: column;
+    padding: 18px;
+    gap: 14px;
+  }
+
+  .dash-verify-form {
+    gap: 8px;
+  }
+
+  .dash-verify-code {
+    width: 100%;
+  }
+
+  .an-quick {
+    padding: 8px 10px 8px 14px;
+    flex-wrap: wrap;
+  }
+
+  .an-quick-ask {
+    white-space: normal;
+  }
+
+  .an-composer-actions {
+    gap: 10px;
+  }
+}
+
+/* the admin password card wants three fields on one line */
+.adm-pw-card .form-row {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 980px) {
+  .adm-pw-card .form-row {
+    grid-template-columns: 1fr;
+  }
+}
