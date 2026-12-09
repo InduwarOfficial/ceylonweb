@@ -23,6 +23,7 @@ const ICONS = {
   ai: 'M12 3v3m0 12v3M3 12h3m12 0h3M6 6l2 2m8 8 2 2m0-12-2 2M8 16l-2 2M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
   appearance: 'M12 3a9 9 0 1 0 0 18V3Zm0 0a9 9 0 0 1 0 18',
   guides: 'M10 8.5v7l6-3.5-6-3.5ZM4 5h16v14H4z',
+  lessons: 'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5V5.5Zm3.5 1.5h8M7.5 10h6',
   images: 'M4 5h16v14H4zM4 15l4.5-4.5 3 3L15 9l5 5M8 9.2a1.1 1.1 0 1 0 0-2.2 1.1 1.1 0 0 0 0 2.2Z',
   admins: 'M12 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-7 8v-1a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v1M17 8.5l1.5 1.5L21 7.5',
 };
@@ -55,6 +56,7 @@ const TAB_GROUPS = [
     tabs: [
       { id: 'analysis', label: 'Analysis' },
       { id: 'guides', label: 'Guides' },
+      { id: 'lessons', label: 'Lessons' },
       { id: 'ai', label: 'AI & Bot' },
     ],
   },
@@ -297,6 +299,16 @@ export default function AdminPage() {
 
   // account creation guidance videos
   const [guides, setGuides] = useState([]);
+
+  /* ---- lessons ---- */
+  const [lessons, setLessons] = useState([]);
+  const [lessonQuestions, setLessonQuestions] = useState([]);
+  const [lessonsNote, setLessonsNote] = useState('');
+  const [lessonForm, setLessonForm] = useState({ title: '', youtube_url: '', summary: '', thumbnail: '' });
+  const [lessonBusy, setLessonBusy] = useState(false);
+  const [editingLesson, setEditingLesson] = useState(null);
+  const [replyDraft, setReplyDraft] = useState({});
+  const [openQuestion, setOpenQuestion] = useState(null);
   const [guidesNote, setGuidesNote] = useState('');
   const [guideBusy, setGuideBusy] = useState(false);
   const emptyGuide = { platform: 'Exness', title: '', youtube_url: '', thumbnail: '' };
@@ -1245,6 +1257,157 @@ export default function AdminPage() {
     }
   }
 
+  /* ------------------------------------------------------------------
+     Lessons — name, thumbnail and a YouTube link; members watch them
+     in the dashboard and can ask a question under each one.
+     ------------------------------------------------------------------ */
+  async function loadLessons() {
+    try {
+      const res = await adminFetch('/api/admin/lessons');
+      const data = await res.json();
+      if (!res.ok) {
+        setLessonsNote(data.error || 'Could not load the lessons.');
+        return;
+      }
+      setLessons(data.lessons || []);
+      setLessonQuestions(data.questions || []);
+      setLessonsNote(
+        data.setupRequired
+          ? data.message || 'Run supabase/INSTALL-ALL.sql to enable lessons.'
+          : ''
+      );
+    } catch {
+      setLessonsNote('Could not load the lessons.');
+    }
+  }
+
+  async function pickLessonThumb(file, target) {
+    if (!file) return;
+    if (!/^image\/(png|jpe?g|webp)$/.test(file.type)) {
+      flash(null, 'Please choose a PNG, JPG or WebP image.');
+      return;
+    }
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+    if (String(dataUrl).length > 400000) {
+      flash(null, 'That image is too large — use one under 300 KB.');
+      return;
+    }
+    if (target === 'edit') setEditingLesson((prev) => ({ ...prev, thumbnail: dataUrl }));
+    else setLessonForm((prev) => ({ ...prev, thumbnail: dataUrl }));
+  }
+
+  async function saveLesson(e) {
+    e.preventDefault();
+    setLessonsNote('');
+    const editing = Boolean(editingLesson && editingLesson.id);
+    const payload = editing
+      ? {
+          id: editingLesson.id,
+          title: editingLesson.title,
+          youtube_url: editingLesson.youtube_url,
+          thumbnail: editingLesson.thumbnail,
+          summary: editingLesson.summary,
+        }
+      : lessonForm;
+    if (!String(payload.title || '').trim()) {
+      flash(null, 'Give the lesson a name.');
+      return;
+    }
+    if (!String(payload.youtube_url || '').trim()) {
+      flash(null, 'Paste the YouTube link.');
+      return;
+    }
+    setLessonBusy(true);
+    try {
+      const res = await adminFetch('/api/admin/lessons', {
+        method: editing ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        flash(null, data.error || 'Could not save that lesson.');
+        return;
+      }
+      flash(data.message || 'Lesson saved.');
+      setLessonForm({ title: '', youtube_url: '', summary: '', thumbnail: '' });
+      setEditingLesson(null);
+      loadLessons();
+    } catch {
+      flash(null, 'Could not save that lesson.');
+    } finally {
+      setLessonBusy(false);
+    }
+  }
+
+  async function removeLesson(id) {
+    if (!window.confirm('Remove this lesson and every question under it?')) return;
+    const res = await adminFetch(`/api/admin/lessons?id=${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      flash(null, data.error || 'Could not remove that lesson.');
+      return;
+    }
+    flash(data.message || 'Lesson removed.');
+    if (editingLesson && editingLesson.id === id) setEditingLesson(null);
+    loadLessons();
+  }
+
+  async function toggleLessonPublished(lesson) {
+    const res = await adminFetch('/api/admin/lessons', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: lesson.id, published: !lesson.published }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      flash(null, data.error || 'Could not change that lesson.');
+      return;
+    }
+    flash(data.lesson?.published ? 'Lesson is live for members.' : 'Lesson hidden from members.');
+    loadLessons();
+  }
+
+  async function sendLessonReply(question) {
+    const text = String(replyDraft[question.id] || '').trim();
+    if (!text) return;
+    const res = await adminFetch('/api/admin/lessons/reply', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question_id: question.id, body: text }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      flash(null, data.error || 'Could not send that reply.');
+      return;
+    }
+    flash('Reply sent — the member sees it under the lesson.');
+    setReplyDraft((prev) => ({ ...prev, [question.id]: '' }));
+    loadLessons();
+  }
+
+  async function removeQuestion(question) {
+    if (!window.confirm('Remove this question and its replies?')) return;
+    const res = await adminFetch(
+      `/api/admin/lessons/reply?question=${encodeURIComponent(question.id)}`,
+      { method: 'DELETE' }
+    );
+    const data = await res.json();
+    if (!res.ok) {
+      flash(null, data.error || 'Could not remove that question.');
+      return;
+    }
+    flash(data.message || 'Question removed.');
+    loadLessons();
+  }
+
   async function addGuide(e) {
     e.preventDefault();
     setGuidesNote('');
@@ -1471,6 +1634,7 @@ export default function AdminPage() {
   useEffect(() => {
     if (tab === 'admins') loadAdmins();
     if (tab === 'guides') loadGuides();
+    if (tab === 'lessons') loadLessons();
   }, [tab]);
 
   const visibleGroups = TAB_GROUPS.map((g) => ({
@@ -2976,6 +3140,229 @@ export default function AdminPage() {
                       )}
                     </div>
                   </div>
+                </div>
+              )}
+
+              {/* ================= LESSONS ================= */}
+              {tab === 'lessons' && (
+                <div className="admin-panel">
+                  <h2>Lessons</h2>
+                  <p className="panel-sub">
+                    Publish a video lesson for your members: give it a name, a thumbnail and the
+                    YouTube link. Members who are signed in see it in their dashboard under
+                    “Lessons” — they tap the card, the video opens, and they can ask you a question
+                    under it. Your answer shows up right there for them.
+                  </p>
+
+                  {lessonsNote && <div className="form-error">{lessonsNote}</div>}
+
+                  <form onSubmit={saveLesson} className="admin-add-form">
+                    <div className="form-section">
+                      <span>{editingLesson ? `Editing: ${editingLesson.title}` : 'New lesson'}</span>
+                    </div>
+
+                    <div className="guide-form-grid">
+                      <label className="guide-thumb-picker">
+                        {(editingLesson ? editingLesson.thumbnail : lessonForm.thumbnail) ? (
+                          <img
+                            src={editingLesson ? editingLesson.thumbnail : lessonForm.thumbnail}
+                            alt=""
+                          />
+                        ) : (
+                          <span>
+                            <b>Thumbnail</b>
+                            <em>16:9 image · click to choose</em>
+                          </span>
+                        )}
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          hidden
+                          onChange={(e) =>
+                            pickLessonThumb(e.target.files?.[0], editingLesson ? 'edit' : 'new')
+                          }
+                        />
+                      </label>
+
+                      <div>
+                        <div className="form-group">
+                          <label>Lesson name</label>
+                          <input
+                            value={editingLesson ? editingLesson.title : lessonForm.title}
+                            onChange={(e) =>
+                              editingLesson
+                                ? setEditingLesson({ ...editingLesson, title: e.target.value })
+                                : setLessonForm({ ...lessonForm, title: e.target.value })
+                            }
+                            placeholder="Reading candlesticks — part 1"
+                          />
+                        </div>
+
+                        <div className="form-group">
+                          <label>YouTube link</label>
+                          <input
+                            value={editingLesson ? editingLesson.youtube_url : lessonForm.youtube_url}
+                            onChange={(e) =>
+                              editingLesson
+                                ? setEditingLesson({ ...editingLesson, youtube_url: e.target.value })
+                                : setLessonForm({ ...lessonForm, youtube_url: e.target.value })
+                            }
+                            placeholder="https://youtu.be/…"
+                          />
+                        </div>
+
+                        <div className="form-group">
+                          <label>Short note (optional)</label>
+                          <input
+                            value={editingLesson ? editingLesson.summary || '' : lessonForm.summary}
+                            onChange={(e) =>
+                              editingLesson
+                                ? setEditingLesson({ ...editingLesson, summary: e.target.value })
+                                : setLessonForm({ ...lessonForm, summary: e.target.value })
+                            }
+                            placeholder="What this lesson covers"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                      <button className="btn btn-primary btn-sm" disabled={lessonBusy}>
+                        {lessonBusy ? <span className="spinner" /> : editingLesson ? 'Save changes' : 'Publish lesson'}
+                      </button>
+                      {editingLesson && (
+                        <button
+                          type="button"
+                          className="btn btn-glass btn-sm"
+                          onClick={() => setEditingLesson(null)}
+                        >
+                          Cancel
+                        </button>
+                      )}
+                    </div>
+                  </form>
+
+                  <div className="form-section" style={{ marginTop: 34 }}>
+                    <span>Published lessons ({lessons.length})</span>
+                  </div>
+
+                  {lessons.length === 0 ? (
+                    <p className="form-hint">
+                      No lessons yet. Fill the form above and press “Publish lesson”.
+                    </p>
+                  ) : (
+                    <div className="lesson-admin-list">
+                      {lessons.map((l) => (
+                        <div key={l.id} className="lesson-admin-row">
+                          <span className="lesson-admin-thumb">
+                            {l.thumbnail ? <img src={l.thumbnail} alt="" /> : <i />}
+                          </span>
+                          <div className="lesson-admin-copy">
+                            <b>{l.title}</b>
+                            <em>{l.published ? 'Live for members' : 'Hidden'}</em>
+                          </div>
+                          <div className="row-actions">
+                            <button
+                              className="btn btn-glass btn-sm"
+                              onClick={() => setEditingLesson(l)}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              className="btn btn-glass btn-sm"
+                              onClick={() => toggleLessonPublished(l)}
+                            >
+                              {l.published ? 'Hide' : 'Show'}
+                            </button>
+                            <button
+                              className="btn btn-glass btn-sm"
+                              onClick={() => removeLesson(l.id)}
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="form-section" style={{ marginTop: 34 }}>
+                    <span>Questions from members ({lessonQuestions.length})</span>
+                  </div>
+
+                  {lessonQuestions.length === 0 ? (
+                    <p className="form-hint">No questions yet.</p>
+                  ) : (
+                    <div className="lesson-q-list">
+                      {lessonQuestions.map((q) => {
+                        const lesson = lessons.find((l) => l.id === q.lesson_id);
+                        const open = openQuestion === q.id;
+                        return (
+                          <div key={q.id} className={`lesson-q${open ? ' is-open' : ''}`}>
+                            <button
+                              type="button"
+                              className="lesson-q-head"
+                              onClick={() => setOpenQuestion(open ? null : q.id)}
+                            >
+                              <span className="lesson-q-avatar">
+                                {(q.member_name || 'M').slice(0, 1).toUpperCase()}
+                              </span>
+                              <span className="lesson-q-copy">
+                                <b>{q.member_name || 'Member'}</b>
+                                <em>{lesson ? lesson.title : 'Lesson removed'}</em>
+                              </span>
+                              <span className="lesson-q-count">
+                                {q.replies.length ? `${q.replies.length} reply` : 'Answer'}
+                              </span>
+                            </button>
+
+                            {open && (
+                              <div className="lesson-q-body">
+                                <p className="lesson-q-text">{q.body}</p>
+
+                                {q.replies.map((r) => (
+                                  <div key={r.id} className="lesson-a">
+                                    <b>{r.author_name || 'CeylonTraders'}</b>
+                                    <p>{r.body}</p>
+                                  </div>
+                                ))}
+
+                                <div className="lesson-reply-form">
+                                  <input
+                                    value={replyDraft[q.id] || ''}
+                                    onChange={(e) =>
+                                      setReplyDraft({ ...replyDraft, [q.id]: e.target.value })
+                                    }
+                                    placeholder="Write your answer…"
+                                  />
+                                  <button
+                                    type="button"
+                                    className="btn btn-primary btn-sm"
+                                    onClick={() => sendLessonReply(q)}
+                                  >
+                                    Reply
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn btn-glass btn-sm"
+                                    onClick={() => removeQuestion(q)}
+                                  >
+                                    Delete
+                                  </button>
+                                </div>
+
+                                {q.member_email && (
+                                  <p className="form-hint" style={{ marginTop: 8 }}>
+                                    {q.member_email}
+                                  </p>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               )}
 

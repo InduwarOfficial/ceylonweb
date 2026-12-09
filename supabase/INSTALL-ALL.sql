@@ -354,6 +354,46 @@ create index if not exists guide_videos_created_idx on public.guide_videos (crea
 
 
 -- ============================================================================
+--  9b. LESSONS — the admin posts a video lesson (name, thumbnail, YouTube
+--      link), members watch it and ask questions under it, the admin
+--      answers from the console.
+-- ============================================================================
+create table if not exists public.lessons (
+  id          uuid primary key default gen_random_uuid(),
+  title       text not null,
+  thumbnail   text default '',
+  youtube_url text not null,
+  summary     text default '',
+  position    int  not null default 0,
+  published   boolean not null default true,
+  created_at  timestamptz not null default now()
+);
+
+create table if not exists public.lesson_questions (
+  id           uuid primary key default gen_random_uuid(),
+  lesson_id    uuid not null references public.lessons(id) on delete cascade,
+  member_id    uuid,
+  member_name  text default '',
+  member_email text default '',
+  body         text not null,
+  created_at   timestamptz not null default now()
+);
+
+create table if not exists public.lesson_replies (
+  id          uuid primary key default gen_random_uuid(),
+  question_id uuid not null references public.lesson_questions(id) on delete cascade,
+  author      text not null default 'admin',
+  author_name text default 'CeylonTraders',
+  body        text not null,
+  created_at  timestamptz not null default now()
+);
+
+create index if not exists lessons_created_idx        on public.lessons (created_at desc);
+create index if not exists lesson_questions_lesson_idx on public.lesson_questions (lesson_id, created_at);
+create index if not exists lesson_replies_question_idx on public.lesson_replies (question_id, created_at);
+
+
+-- ============================================================================
 --  10. Permissions + row level security
 --      The site talks to the database with the service_role key only,
 --      so RLS keeps every table closed to everyone else.
@@ -370,6 +410,9 @@ alter table public.analysis_comments      enable row level security;
 alter table public.analysis_comment_likes enable row level security;
 alter table public.admins                 enable row level security;
 alter table public.guide_videos           enable row level security;
+alter table public.lessons                enable row level security;
+alter table public.lesson_questions       enable row level security;
+alter table public.lesson_replies         enable row level security;
 
 grant all privileges on all tables    in schema public to service_role;
 grant all privileges on all sequences in schema public to service_role;
@@ -393,6 +436,9 @@ union all select 'analysis_comments',      count(*) from public.analysis_comment
 union all select 'analysis_comment_likes', count(*) from public.analysis_comment_likes
 union all select 'admins',                 count(*) from public.admins
 union all select 'guide_videos',           count(*) from public.guide_videos
+union all select 'lessons',                count(*) from public.lessons
+union all select 'lesson_questions',       count(*) from public.lesson_questions
+union all select 'lesson_replies',         count(*) from public.lesson_replies
 order by table_name;
 
 -- every settings column the site expects (should be 37 rows)

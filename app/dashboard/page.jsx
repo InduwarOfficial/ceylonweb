@@ -46,6 +46,16 @@ const GROUPS = [
   },
 ];
 
+function youTubeId(url = '') {
+  const m = String(url).match(/(?:youtu\.be\/|\/shorts\/|\/embed\/|[?&]v=)([A-Za-z0-9_-]{6,})/);
+  return m ? m[1] : '';
+}
+
+function embedUrl(url = '') {
+  const id = youTubeId(url);
+  return id ? `https://www.youtube-nocookie.com/embed/${id}?rel=0&modestbranding=1&autoplay=1` : '';
+}
+
 function initials(name = '') {
   return name
     .trim()
@@ -62,6 +72,15 @@ export default function DashboardPage() {
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoMsg, setPhotoMsg] = useState('');
   const [loading, setLoading] = useState(true);
+
+  /* ---- lessons ---- */
+  const [lessons, setLessons] = useState([]);
+  const [openLesson, setOpenLesson] = useState(null);
+  const [thread, setThread] = useState([]);
+  const [threadBusy, setThreadBusy] = useState(false);
+  const [askText, setAskText] = useState('');
+  const [askBusy, setAskBusy] = useState(false);
+  const [askNote, setAskNote] = useState('');
 
   useEffect(() => {
     fetch('/api/auth/me')
@@ -84,6 +103,64 @@ export default function DashboardPage() {
     router.push('/');
     router.refresh();
   }
+  useEffect(() => {
+    if (!member) return;
+    fetch('/api/lessons')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setLessons(d?.lessons || []))
+      .catch(() => {});
+  }, [member]);
+
+  async function openLessonCard(lesson) {
+    setOpenLesson(lesson);
+    setThread([]);
+    setAskNote('');
+    setAskText('');
+    setThreadBusy(true);
+    try {
+      const res = await fetch(`/api/lessons/thread?lesson=${encodeURIComponent(lesson.id)}`);
+      const data = await res.json();
+      if (res.ok) setThread(data.thread || []);
+    } catch {
+      /* a quiet fail just means no thread yet */
+    } finally {
+      setThreadBusy(false);
+    }
+  }
+
+  async function askQuestion(e) {
+    e.preventDefault();
+    if (!openLesson) return;
+    const text = askText.trim();
+    if (text.length < 4) {
+      setAskNote('Write your question first.');
+      return;
+    }
+    setAskBusy(true);
+    setAskNote('');
+    try {
+      const res = await fetch('/api/lessons/thread', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lesson_id: openLesson.id, body: text }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setAskNote(data.error || 'Could not send your question.');
+        return;
+      }
+      setAskText('');
+      setAskNote('Sent — the admin will answer right here.');
+      const again = await fetch(`/api/lessons/thread?lesson=${encodeURIComponent(openLesson.id)}`);
+      const next = await again.json();
+      if (again.ok) setThread(next.thread || []);
+    } catch {
+      setAskNote('Could not send your question.');
+    } finally {
+      setAskBusy(false);
+    }
+  }
+
   async function changePhoto(e) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -308,6 +385,59 @@ export default function DashboardPage() {
           </div>
         </section>
 
+        {/* ---------- lessons ---------- */}
+        <section className="dash-section lessons-section">
+          <SectionBar label="Lessons" meta={`${lessons.length} video${lessons.length === 1 ? '' : 's'}`} />
+          <h2 className="dash-h2">Learn with us.</h2>
+          <p className="dash-sub">
+            Short video lessons from our team. Tap a card to watch it, then ask anything about it —
+            your question goes straight to the admin and the answer appears under the video.
+          </p>
+
+          {lessons.length === 0 ? (
+            <div className="lessons-empty">
+              <span className="lessons-empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round">
+                  <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H20v14H6.5A2.5 2.5 0 0 0 4 20.5V6.5Z" />
+                  <path d="M10 8.8l5 3.2-5 3.2V8.8Z" />
+                </svg>
+              </span>
+              <b>Lessons are on the way.</b>
+              <p>The first videos are being recorded — they will appear here.</p>
+            </div>
+          ) : (
+            <div className="lesson-grid">
+              {lessons.map((lesson, i) => (
+                <button
+                  key={lesson.id}
+                  type="button"
+                  className="lesson-card"
+                  style={{ animationDelay: `${i * 60}ms` }}
+                  onClick={() => openLessonCard(lesson)}
+                >
+                  <span className="lesson-thumb">
+                    {lesson.thumbnail ? (
+                      <img src={lesson.thumbnail} alt="" loading="lazy" />
+                    ) : (
+                      <i className="lesson-thumb-empty" aria-hidden="true" />
+                    )}
+                    <span className="lesson-play" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                        <path d="M8 5.5v13l11-6.5-11-6.5Z" />
+                      </svg>
+                    </span>
+                  </span>
+                  <span className="lesson-meta">
+                    <b>{lesson.title}</b>
+                    {lesson.summary && <em>{lesson.summary}</em>}
+                    <span className="lesson-watch">Watch lesson</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+
         {/* ---------- feedback ---------- */}
         {member.member_type === 'existing' && (
           <section className="dash-card">
@@ -353,6 +483,98 @@ export default function DashboardPage() {
           </div>
         </section>
       </div>
+
+      {openLesson && (
+        <div className="modal-overlay lesson-overlay" role="dialog" aria-modal="true">
+          <div className="lesson-sheet">
+            <header className="lesson-sheet-head">
+              <div>
+                <span className="lesson-sheet-eyebrow">Lesson</span>
+                <b>{openLesson.title}</b>
+                {openLesson.summary && <em>{openLesson.summary}</em>}
+              </div>
+              <button
+                type="button"
+                className="lesson-close"
+                aria-label="Close lesson"
+                onClick={() => setOpenLesson(null)}
+              >
+                ✕
+              </button>
+            </header>
+
+            <div className="lesson-frame">
+              {youTubeId(openLesson.youtube_url) ? (
+                <iframe
+                  src={embedUrl(openLesson.youtube_url)}
+                  title={openLesson.title}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowFullScreen
+                  loading="lazy"
+                />
+              ) : (
+                <div className="lesson-frame-empty">This lesson has no video link yet.</div>
+              )}
+            </div>
+
+            <div className="lesson-links">
+              <a
+                className="btn btn-glass btn-sm"
+                href={openLesson.youtube_url}
+                target="_blank"
+                rel="noreferrer noopener"
+              >
+                Open on YouTube
+              </a>
+            </div>
+
+            <div className="lesson-qa">
+              <div className="form-section">
+                <span>Ask a question about this lesson</span>
+              </div>
+
+              <form className="lesson-ask" onSubmit={askQuestion}>
+                <textarea
+                  rows={3}
+                  value={askText}
+                  onChange={(e) => setAskText(e.target.value)}
+                  placeholder="What would you like to understand better?"
+                />
+                <div className="lesson-ask-foot">
+                  <button className="btn btn-primary btn-sm" disabled={askBusy}>
+                    {askBusy ? <span className="spinner" /> : 'Send question'}
+                  </button>
+                  {askNote && <span className="lesson-ask-note">{askNote}</span>}
+                </div>
+              </form>
+
+              {threadBusy && <p className="form-hint">Loading your questions…</p>}
+
+              {!threadBusy && thread.length > 0 && (
+                <div className="lesson-thread">
+                  {thread.map((q) => (
+                    <div key={q.id} className="lesson-msg is-member">
+                      <span className="lesson-msg-who">You</span>
+                      <p>{q.body}</p>
+                      {q.replies.map((r) => (
+                        <div key={r.id} className="lesson-reply">
+                          <span className="lesson-msg-who is-admin">
+                            {r.author_name || 'CeylonTraders'}
+                          </span>
+                          <p>{r.body}</p>
+                        </div>
+                      ))}
+                      {q.replies.length === 0 && (
+                        <span className="lesson-pending">Waiting for the team to answer…</span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
