@@ -81,6 +81,11 @@ export default function DashboardPage() {
   const router = useRouter();
   const [member, setMember] = useState(null);
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [pw, setPw] = useState({ current: '', next: '', confirm: '' });
+  const [pwShow, setPwShow] = useState({ current: false, next: false, confirm: false });
+  const [pwBusy, setPwBusy] = useState(false);
+  const [pwMsg, setPwMsg] = useState('');
+  const [pwErr, setPwErr] = useState('');
   const [photoMsg, setPhotoMsg] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -127,6 +132,48 @@ export default function DashboardPage() {
       .then((d) => setLessons(d?.lessons || []))
       .catch(() => {});
   }, [member]);
+
+  /* ---- change the member's own password ---- */
+  const pwScore = (() => {
+    const v = pw.next;
+    if (!v) return 0;
+    let score = 0;
+    if (v.length >= 6) score++;
+    if (v.length >= 10) score++;
+    if (/[^a-zA-Z0-9]/.test(v) || /[A-Z]/.test(v)) score++;
+    if (/[0-9]/.test(v) && /[^a-zA-Z0-9]/.test(v) && v.length >= 12) score++;
+    return Math.min(4, score);
+  })();
+  const pwSame = !!pw.confirm && pw.confirm === pw.next;
+
+  async function changePassword(e) {
+    e.preventDefault();
+    setPwErr('');
+    setPwMsg('');
+    setPwBusy(true);
+    try {
+      const res = await fetch('/api/member/password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          current_password: pw.current,
+          new_password: pw.next,
+          confirm_password: pw.confirm,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setPwErr(data.error || 'Could not change the password.');
+        return;
+      }
+      setPw({ current: '', next: '', confirm: '' });
+      setPwMsg(data.message || 'Password changed.');
+    } catch {
+      setPwErr('Could not change the password. Check your connection and try again.');
+    } finally {
+      setPwBusy(false);
+    }
+  }
 
   async function changePhoto(e) {
     const file = e.target.files?.[0];
@@ -344,6 +391,246 @@ export default function DashboardPage() {
                 </span>
               </div>
             )}
+          </div>
+        </section>
+
+        {/* ---------- quick links ---------- */}
+        <section className="dash-quick" aria-label="Your library">
+          <Link className="dash-quick-tile" href="/lessons">
+            <span className="dash-quick-icon is-lessons" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5V5.5Z" />
+                <path d="M7.5 7h8M7.5 10.5h6" />
+              </svg>
+            </span>
+            <span className="dash-quick-copy">
+              <small>Learn</small>
+              <b>Lessons</b>
+              <em>{lessons.length ? `${lessons.length} video${lessons.length === 1 ? '' : 's'}` : 'Open the library'}</em>
+            </span>
+            <svg className="dash-quick-go" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M5.5 10.5 10.5 5.5M6.6 5.5h3.9v3.9" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </Link>
+
+          <Link className="dash-quick-tile" href="/pdfs">
+            <span className="dash-quick-icon is-pdfs" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M7 3h7l4 4v14H7V3Z" />
+                <path d="M14 3v4h4M9.6 12.6h4.8M9.6 15.8h3.2" />
+              </svg>
+            </span>
+            <span className="dash-quick-copy">
+              <small>Read</small>
+              <b>PDF library</b>
+              <em>
+                {newPdfCount > 0
+                  ? `${newPdfCount} new handout${newPdfCount === 1 ? '' : 's'}`
+                  : 'Up to date'}
+              </em>
+            </span>
+            {newPdfCount > 0 && <span className="dash-quick-dot">{newPdfCount}</span>}
+            <svg className="dash-quick-go" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M5.5 10.5 10.5 5.5M6.6 5.5h3.9v3.9" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </Link>
+
+          <Link className="dash-quick-tile" href="#events">
+            <span className="dash-quick-icon is-events" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5V19H4V6.5Z" />
+                <path d="M4 10h16M8 3v4m8-4v4" />
+              </svg>
+            </span>
+            <span className="dash-quick-copy">
+              <small>Meet</small>
+              <b>Events</b>
+              <em>{events.length ? `${events.length} coming up` : 'Nothing yet'}</em>
+            </span>
+            <svg className="dash-quick-go" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M5.5 10.5 10.5 5.5M6.6 5.5h3.9v3.9" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </Link>
+
+          <Link className="dash-quick-tile" href="/analysis">
+            <span className="dash-quick-icon is-analysis" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 19V9m5 10V5m5 14v-7m5 7V3" />
+              </svg>
+            </span>
+            <span className="dash-quick-copy">
+              <small>Trade</small>
+              <b>Analysis</b>
+              <em>Today&apos;s ideas</em>
+            </span>
+            <svg className="dash-quick-go" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M5.5 10.5 10.5 5.5M6.6 5.5h3.9v3.9" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </Link>
+        </section>
+
+        {/* ---------- security: change your own password ---------- */}
+        <section className="dash-section" id="security">
+          <SectionBar label="Security" meta="Your password, your control" />
+          <h2 className="dash-h2">Keep it safe.</h2>
+          <p className="dash-sub">
+            Change the password you sign in with whenever you like — members of every type can do it
+            here. You will need your current password once; after that the new one works everywhere.
+          </p>
+
+          <div className="dash-pw">
+            <div className="dash-pw-side">
+              <span className="dash-pw-lock" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="5" y="10.5" width="14" height="9.5" rx="2.5" />
+                  <path d="M8.5 10.5V8a3.5 3.5 0 1 1 7 0v2.5" />
+                  <path d="M12 14.5v2" />
+                </svg>
+              </span>
+              <b>Password tips</b>
+              <ul className="dash-pw-tips">
+                <li>Use at least 8 characters.</li>
+                <li>Mix letters, numbers and a symbol.</li>
+                <li>Never reuse your broker password here.</li>
+                <li>Nothing else changes — your groups and ID stay as they are.</li>
+              </ul>
+              <span className="dash-pw-who">
+                {member.member_type === 'new' ? 'New member' : 'Existing member'} · {member.email}
+              </span>
+            </div>
+
+            <form className="dash-pw-form" onSubmit={changePassword}>
+              <div className="dash-pw-field">
+                <label htmlFor="pw-current">Current password</label>
+                <div className={`dash-pw-input${pw.current ? ' has-value' : ''}`}>
+                  <input
+                    id="pw-current"
+                    type={pwShow.current ? 'text' : 'password'}
+                    value={pw.current}
+                    onChange={(e) => setPw({ ...pw, current: e.target.value })}
+                    placeholder="The password you use today"
+                    autoComplete="current-password"
+                  />
+                  <button
+                    type="button"
+                    className="dash-pw-eye"
+                    onClick={() => setPwShow({ ...pwShow, current: !pwShow.current })}
+                    aria-label={pwShow.current ? 'Hide password' : 'Show password'}
+                  >
+                    {pwShow.current ? (
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M3 3l18 18M10.6 10.7a2 2 0 0 0 2.8 2.8" />
+                        <path d="M6.6 6.9C4.6 8.2 3 10.2 2.5 12c1.1 3.1 4.6 5.5 9.5 5.5 1.5 0 2.9-.3 4.1-.8M17.9 15c1.3-1 2.3-2.2 2.6-3-1.1-3.1-4.6-5.5-9.5-5.5-.6 0-1.2 0-1.7.1" />
+                      </svg>
+                    ) : (
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+                        <circle cx="12" cy="12" r="2.8" />
+                      </svg>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <div className="dash-pw-field">
+                <label htmlFor="pw-next">New password</label>
+                <div className={`dash-pw-input${pw.next ? ' has-value' : ''}`}>
+                  <input
+                    id="pw-next"
+                    type={pwShow.next ? 'text' : 'password'}
+                    value={pw.next}
+                    onChange={(e) => setPw({ ...pw, next: e.target.value })}
+                    placeholder="At least 6 characters"
+                    autoComplete="new-password"
+                  />
+                  <button
+                    type="button"
+                    className="dash-pw-eye"
+                    onClick={() => setPwShow({ ...pwShow, next: !pwShow.next })}
+                    aria-label={pwShow.next ? 'Hide password' : 'Show password'}
+                  >
+                    {pwShow.next ? (
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M3 3l18 18M10.6 10.7a2 2 0 0 0 2.8 2.8" />
+                        <path d="M6.6 6.9C4.6 8.2 3 10.2 2.5 12c1.1 3.1 4.6 5.5 9.5 5.5 1.5 0 2.9-.3 4.1-.8M17.9 15c1.3-1 2.3-2.2 2.6-3-1.1-3.1-4.6-5.5-9.5-5.5-.6 0-1.2 0-1.7.1" />
+                      </svg>
+                    ) : (
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+                        <circle cx="12" cy="12" r="2.8" />
+                      </svg>
+                    )}
+                  </button>
+                </div>
+                <div className={`dash-pw-meter s-${pwScore}`} aria-hidden="true">
+                  {[1, 2, 3, 4].map((i) => (
+                    <i key={i} className={pwScore >= i ? 'is-on' : ''} />
+                  ))}
+                </div>
+                <span className="dash-pw-hint">
+                  {pw.next
+                    ? ['Too short', 'Weak', 'Okay', 'Good', 'Strong'][pwScore]
+                    : 'Six characters minimum — longer is better.'}
+                </span>
+              </div>
+
+              <div className="dash-pw-field">
+                <label htmlFor="pw-confirm">Confirm new password</label>
+                <div className={`dash-pw-input${pw.confirm ? ' has-value' : ''}${pw.confirm ? (pwSame ? ' is-ok' : ' is-bad') : ''}`}>
+                  <input
+                    id="pw-confirm"
+                    type={pwShow.confirm ? 'text' : 'password'}
+                    value={pw.confirm}
+                    onChange={(e) => setPw({ ...pw, confirm: e.target.value })}
+                    placeholder="Type the new password again"
+                    autoComplete="new-password"
+                  />
+                  <button
+                    type="button"
+                    className="dash-pw-eye"
+                    onClick={() => setPwShow({ ...pwShow, confirm: !pwShow.confirm })}
+                    aria-label={pwShow.confirm ? 'Hide password' : 'Show password'}
+                  >
+                    {pwShow.confirm ? (
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M3 3l18 18M10.6 10.7a2 2 0 0 0 2.8 2.8" />
+                        <path d="M6.6 6.9C4.6 8.2 3 10.2 2.5 12c1.1 3.1 4.6 5.5 9.5 5.5 1.5 0 2.9-.3 4.1-.8M17.9 15c1.3-1 2.3-2.2 2.6-3-1.1-3.1-4.6-5.5-9.5-5.5-.6 0-1.2 0-1.7.1" />
+                      </svg>
+                    ) : (
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+                        <circle cx="12" cy="12" r="2.8" />
+                      </svg>
+                    )}
+                  </button>
+                </div>
+                {pw.confirm && (
+                  <span className={`dash-pw-hint${pwSame ? ' is-ok' : ' is-bad'}`}>
+                    {pwSame ? 'Passwords match' : 'Passwords do not match yet'}
+                  </span>
+                )}
+              </div>
+
+              {pwErr && <div className="dash-pw-alert is-bad">{pwErr}</div>}
+              {pwMsg && <div className="dash-pw-alert is-ok">{pwMsg}</div>}
+
+              <div className="dash-pw-actions">
+                <button className="btn btn-primary btn-sm" disabled={pwBusy}>
+                  {pwBusy ? <span className="spinner" /> : 'Change password'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-glass btn-sm"
+                  onClick={() => {
+                    setPw({ current: '', next: '', confirm: '' });
+                    setPwErr('');
+                    setPwMsg('');
+                  }}
+                >
+                  Clear
+                </button>
+              </div>
+            </form>
           </div>
         </section>
 
