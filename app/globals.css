@@ -16781,3 +16781,11 @@ html[data-homedark='on'] .navbar .nav-strip {
   margin-top: 2px;
   font-size: 14px;
 }
+
+/* R53 — the sender note is long, so give it room to breathe */
+.sender-hint {
+  line-height: 1.62;
+  margin-top: 2px;
+  margin-bottom: 14px;
+  max-width: 560px;
+}

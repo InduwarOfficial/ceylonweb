@@ -26,6 +26,9 @@ function shape(data) {
     smtp_port: data.smtp_port || 587,
     smtp_user: data.smtp_user || '',
     smtp_from: data.smtp_from || '',
+    // ROUND 53 — the From every email uses (empty = the SMTP user)
+    sender_email: data.sender_email || '',
+    sender_name: data.sender_name || 'CeylonTraders',
     smtp_secure: !!data.smtp_secure,
     has_pass: !!data.smtp_pass,
     // AI + live chat
@@ -227,6 +230,11 @@ export async function POST(request) {
     smtp_secure: !!smtp_secure,
     updated_at: new Date().toISOString(),
   };
+  // ROUND 53 — sender name + sender email for every outgoing message
+  if (body.sender_email !== undefined) updateData.sender_email = String(body.sender_email || '').trim();
+  if (body.sender_name !== undefined)
+    updateData.sender_name = String(body.sender_name || '').trim() || 'CeylonTraders';
+
   // Keep the stored password when the field is left blank
   if (smtp_pass && String(smtp_pass).trim()) {
     updateData.smtp_pass = String(smtp_pass).trim();
@@ -462,6 +470,8 @@ export async function POST(request) {
 
   // ROUND 53 columns — an older database simply saves the rest
   for (const column of [
+    'sender_email',
+    'sender_name',
     'quick_share_email',
     'quick_share_enabled',
     'verify_email',

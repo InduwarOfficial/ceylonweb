@@ -174,6 +174,8 @@ const EMPTY_SETTINGS = {
   smtp_port: 587,
   smtp_user: '',
   smtp_from: '',
+  sender_email: '',
+  sender_name: 'CeylonTraders',
   smtp_secure: false,
   has_pass: false,
   has_gemini: false,
@@ -1236,6 +1238,10 @@ export default function AdminPage() {
   /* ---------------- Email settings ---------------- */
   async function saveSettings(e) {
     e.preventDefault();
+    const intent =
+      (e && e.nativeEvent && e.nativeEvent.submitter && e.nativeEvent.submitter.dataset
+        ? e.nativeEvent.submitter.dataset.intent
+        : '') || '';
     const res = await adminFetch('/api/admin/settings', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -1253,7 +1259,7 @@ export default function AdminPage() {
     if (res.ok) {
       setSettings(data.settings);
       setSmtpPass('');
-      flash('Email settings saved.');
+      flash(intent === 'sender' ? 'Sender saved — every email now leaves with it.' : 'Email settings saved.');
     } else flash(null, data.error);
   }
 
@@ -3154,6 +3160,68 @@ export default function AdminPage() {
                   </p>
 
                   <form onSubmit={saveSettings} style={{ maxWidth: 620 }}>
+                    {/* ROUND 53 — who the mail comes from */}
+                    <div className="form-section">
+                      <span>Sender — who the mail comes from</span>
+                    </div>
+
+                    <p className="form-hint" style={{ marginTop: -4, marginBottom: 16 }}>
+                      Everything the site sends — approval alerts, contact messages, live chat,
+                      quick share and the member verification code — leaves with this name and
+                      address.
+                    </p>
+
+                    <div className="form-row">
+                      <div className="form-group">
+                        <label>Sender name</label>
+                        <input
+                          value={settings.sender_name}
+                          onChange={(e) => setSettings({ ...settings, sender_name: e.target.value })}
+                          placeholder="CeylonTraders"
+                        />
+                      </div>
+                      <div className="form-group">
+                        <label>Sender email (From)</label>
+                        <input
+                          type="email"
+                          value={settings.sender_email}
+                          onChange={(e) => setSettings({ ...settings, sender_email: e.target.value })}
+                          placeholder={settings.smtp_user || 'you@gmail.com'}
+                        />
+                      </div>
+                    </div>
+
+                    <p className="field-hint sender-hint">
+                      Leave it empty to use the SMTP user above — that is always the safe choice for
+                      Gmail. Gmail only lets us send <b>as the account you signed in with</b>, so if
+                      you type a different address there we still send as the SMTP user and put your
+                      address in <b>Reply-To</b> instead. A 16 character App Password is required —
+                      not your normal Gmail password.
+                    </p>
+
+                    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 26 }}>
+                      <button
+                        className="btn btn-primary btn-sm"
+                        type="submit"
+                        data-intent="sender"
+                      >
+                        Save sender
+                      </button>
+                      <button
+                        className="btn btn-glass btn-sm"
+                        type="button"
+                        onClick={() => {
+                          setSettings({
+                            ...settings,
+                            sender_email: settings.smtp_user || '',
+                            sender_name: settings.sender_name || 'CeylonTraders',
+                          });
+                        }}
+                      >
+                        Use the SMTP user
+                      </button>
+                    </div>
+
                     <div className="form-section">
                       <span>Where each email goes</span>
                     </div>
@@ -3411,12 +3479,16 @@ export default function AdminPage() {
                     </div>
 
                     <div className="form-group">
-                      <label>From address</label>
+                      <label>From address (fallback)</label>
                       <input
                         value={settings.smtp_from}
                         onChange={(e) => setSettings({ ...settings, smtp_from: e.target.value })}
-                        placeholder="CeylonTraders <you@gmail.com>"
+                        placeholder={settings.smtp_user || 'you@gmail.com'}
                       />
+                      <p className="field-hint">
+                        Only used when Sender email at the top is empty. Gmail ignores it anyway and
+                        sends as the SMTP user.
+                      </p>
                     </div>
 
                     <div className="form-group">

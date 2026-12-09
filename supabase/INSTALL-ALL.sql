@@ -580,7 +580,7 @@ union all select 'event_images',           count(*) from public.event_images
 union all select 'event_likes',            count(*) from public.event_likes
 order by table_name;
 
--- every settings column the site expects (should be 37 rows)
+-- every settings column the site expects (should be 39 rows)
 select column_name, data_type
 from information_schema.columns
 where table_schema = 'public'
@@ -597,7 +597,8 @@ where table_schema = 'public'
     'market_candle_size','market_candle_speed','approval_email',
     'stat_members','stat_platforms','stat_support','stat_join',
     'home_bg_colors','home_bg_brightness',
-    'verify_email','verify_enabled','verify_minutes','quick_share_email','quick_share_enabled'
+    'verify_email','verify_enabled','verify_minutes','quick_share_email','quick_share_enabled',
+    'sender_email','sender_name'
   )
 order by column_name;
 
@@ -626,6 +627,10 @@ alter table public.site_settings add column if not exists verify_enabled        
 alter table public.site_settings add column if not exists verify_minutes        int  not null default 30;
 alter table public.site_settings add column if not exists quick_share_email     text;
 alter table public.site_settings add column if not exists quick_share_enabled   boolean not null default true;
+
+-- ROUND 53 — the sender every email leaves with (empty email = the SMTP user)
+alter table public.site_settings add column if not exists sender_email   text;
+alter table public.site_settings add column if not exists sender_name    text default 'CeylonTraders';
 
 -- count the new tables too
 select 'member_verifications', count(*) from public.member_verifications;
