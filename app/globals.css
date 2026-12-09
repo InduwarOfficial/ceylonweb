@@ -13360,11 +13360,10 @@ html[data-homedark='on'] .credit-icon {
 }
 
 /* ============================================================
-   ADMIN CARDS — the aurora rim, always on
-   The colour lives on a masked 1.5px rim (no giant rotating
-   layer, no animated custom property) and only its hue turns,
-   so the edge is painted every single frame: it can never fade
-   out, whatever browser is looking at it.
+   ADMIN CARDS — the same soft aurora rim as the hero glass chips
+   Pastel like .glass-chip, but never off: every stop keeps some
+   colour (nothing is fully transparent) and the sweep runs for
+   ever, so the edge is always alive and never fades away.
    ============================================================ */
 
 .admin-panel,
@@ -13383,26 +13382,26 @@ html[data-homedark='on'] .credit-icon {
   inset: 0;
   z-index: 2;
   border-radius: inherit;
-  padding: 1.5px;
-  /* static colour first — so the rim is never missing, in any browser */
+  padding: 1.2px;
+  /* soft pastel — the chip palette */
   background: conic-gradient(
     from 0deg,
-    rgba(var(--aurora-1), 1) 0deg,
-    rgba(var(--aurora-2), 1) 75deg,
-    rgba(var(--aurora-4), 1) 150deg,
-    rgba(var(--aurora-3), 1) 235deg,
-    rgba(var(--aurora-2), 1) 305deg,
-    rgba(var(--aurora-1), 1) 360deg
+    rgba(var(--aurora-4), 0.5) 0deg,
+    rgba(var(--aurora-2), 0.46) 70deg,
+    rgba(var(--aurora-1), 0.38) 140deg,
+    rgba(var(--aurora-3), 0.42) 215deg,
+    rgba(var(--aurora-4), 0.46) 290deg,
+    rgba(var(--aurora-4), 0.5) 360deg
   );
-  /* then the sweeping version, where the browser can animate it */
+  /* and the same ring, turning, where the browser can animate it */
   background: conic-gradient(
     from var(--angle),
-    rgba(var(--aurora-1), 1) 0deg,
-    rgba(var(--aurora-2), 1) 75deg,
-    rgba(var(--aurora-4), 1) 150deg,
-    rgba(var(--aurora-3), 1) 235deg,
-    rgba(var(--aurora-2), 1) 305deg,
-    rgba(var(--aurora-1), 1) 360deg
+    rgba(var(--aurora-4), 0.5) 0deg,
+    rgba(var(--aurora-2), 0.46) 70deg,
+    rgba(var(--aurora-1), 0.38) 140deg,
+    rgba(var(--aurora-3), 0.42) 215deg,
+    rgba(var(--aurora-4), 0.46) 290deg,
+    rgba(var(--aurora-4), 0.5) 360deg
   );
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
@@ -13412,33 +13411,29 @@ html[data-homedark='on'] .credit-icon {
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
   mask-composite: exclude;
-  filter: saturate(1.75);
-  animation: rimSpin 9s linear infinite;
+  filter: saturate(1.15);
+  animation: rimSpin 11s linear infinite;
   pointer-events: none;
 }
 
-/* a soft, always-on glow so the rim reads as colour, not a hairline */
-.lesson-admin-row,
-.lesson-q-group {
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0), 0 14px 34px -30px rgba(16, 24, 40, 0.35);
-}
-
-.admin-panel {
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 18px 40px -32px rgba(0, 0, 0, 0.18);
-}
-
-/* cards are their own stacking context, so content stays above the rim */
-.admin-panel > *,
-.lesson-admin-row > *,
-.lesson-q-group > * {
-  position: relative;
-  z-index: 1;
+/* the big console panel wears it a shade lighter */
+.admin-panel::before {
+  padding: 1.4px;
+  opacity: 0.8;
 }
 
 @keyframes rimSpin {
   to {
     --angle: 360deg;
   }
+}
+
+/* content always sits above the rim */
+.admin-panel > *,
+.lesson-admin-row > *,
+.lesson-q-group > * {
+  position: relative;
+  z-index: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
