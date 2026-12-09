@@ -24,13 +24,30 @@ export async function GET(request) {
     const type = member?.member_type === 'new' ? 'new' : 'existing';
     const wanted = type === 'new' ? ['new', 'both'] : ['existing', 'both'];
 
-    const { data, error } = await supabase
+    const COLUMNS =
+      'id, title, description, audience, allow_download, file_name, size_bytes, created_at';
+
+    let { data, error } = await supabase
       .from('education_pdfs')
-      .select('id, title, description, audience, file_name, size_bytes, created_at')
+      .select(COLUMNS)
       .eq('published', true)
       .in('audience', wanted)
       .order('position', { ascending: true })
       .order('created_at', { ascending: false });
+
+    // an older database without the download switch still works — every PDF
+    // simply stays downloadable until supabase/INSTALL-ALL.sql is run again
+    if (error && /allow_download/i.test(error.message || '')) {
+      const retry = await supabase
+        .from('education_pdfs')
+        .select('id, title, description, audience, file_name, size_bytes, created_at')
+        .eq('published', true)
+        .in('audience', wanted)
+        .order('position', { ascending: true })
+        .order('created_at', { ascending: false });
+      data = (retry.data || []).map((p) => ({ ...p, allow_download: true }));
+      error = retry.error;
+    }
 
     if (error) {
       if (error.code === '42P01' || /does not exist|schema cache/i.test(error.message || '')) {
@@ -39,7 +56,21 @@ export async function GET(request) {
       throw error;
     }
 
-    return NextResponse.json({ pdfs: data || [], member_type: type });
+    // which of these has this member already opened?
+    let readIds = new Set();
+    if (data?.length) {
+      const { data: reads } = await supabase
+        .from('pdf_reads')
+        .select('pdf_id')
+        .eq('member_id', session.memberId)
+        .in('pdf_id', data.map((p) => p.id));
+      readIds = new Set((reads || []).map((r) => r.pdf_id));
+    }
+
+    return NextResponse.json({
+      pdfs: (data || []).map((p) => ({ ...p, is_new: !readIds.has(p.id) })),
+      member_type: type,
+    });
   } catch (e) {
     console.error('[pdfs] GET error:', e);
     return NextResponse.json({ pdfs: [] });

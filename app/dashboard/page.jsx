@@ -46,6 +46,27 @@ const GROUPS = [
   },
 ];
 
+const META_ICONS = {
+  email: 'M3 6h18v12H3zM3.4 6.6 12 13l8.6-6.4',
+  phone:
+    'M7.5 3.5h3l1.2 3.4-2 1.4a10.5 10.5 0 0 0 6 6l1.4-2 3.4 1.2v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 5.5 5.7a2 2 0 0 1 2-2.2Z',
+  city: 'M12 21s6.5-5.4 6.5-10.2A6.5 6.5 0 0 0 5.5 10.8C5.5 15.6 12 21 12 21Zm0-8.1a2.6 2.6 0 1 0 0-5.2 2.6 2.6 0 0 0 0 5.2Z',
+  birthday:
+    'M4 20.5h16M5.5 20.5v-6.2h13v6.2M7.4 14.3v-2.1m4.6 2.1v-2.1m4.6 2.1v-2.1M12 4.4c.9-1.2 2.6-1 2.6.5 0 1.4-2.6 3-2.6 3s-2.6-1.6-2.6-3c0-1.5 1.7-1.7 2.6-.5Z',
+  platform: 'M12 3.5 20.5 8 12 12.5 3.5 8 12 3.5Zm8.5 8L12 16l-8.5-4.5M20.5 15.5 12 20l-8.5-4.5',
+  id: 'M4 7h16v10H4zM8 12h5m-5 3h8',
+};
+
+function MetaIcon({ name }) {
+  return (
+    <span className="dash-meta-ico" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d={META_ICONS[name]} />
+      </svg>
+    </span>
+  );
+}
+
 function initials(name = '') {
   return name
     .trim()
@@ -66,6 +87,8 @@ export default function DashboardPage() {
   /* ---- lessons + PDF library: the counts for the header pills ---- */
   const [lessons, setLessons] = useState([]);
   const [pdfs, setPdfs] = useState([]);
+  const newPdfCount = pdfs.filter((p) => p.is_new).length;
+  const [events, setEvents] = useState([]);
 
   useEffect(() => {
     fetch('/api/auth/me')
@@ -93,6 +116,11 @@ export default function DashboardPage() {
     fetch('/api/pdfs')
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => setPdfs(d?.pdfs || []))
+      .catch(() => {});
+
+    fetch('/api/events')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setEvents(d?.events || []))
       .catch(() => {});
     fetch('/api/lessons')
       .then((r) => (r.ok ? r.json() : null))
@@ -161,8 +189,8 @@ export default function DashboardPage() {
                 {lessons.length > 0 && <i className="dash-ghost-count">{lessons.length}</i>}
               </Link>
               <Link href="/pdfs" className="btn-signout dash-ghost dash-ghost-pdfs">
-                <span>PDFs</span>
-                {pdfs.length > 0 && <i className="dash-ghost-count">{pdfs.length}</i>}
+                <span>PDF</span>
+                {newPdfCount > 0 && <i className="dash-ghost-count">{newPdfCount}</i>}
               </Link>
               <Link href="/" className="btn-signout dash-ghost">
                 <span>View site</span>
@@ -203,6 +231,21 @@ export default function DashboardPage() {
         {/* ---------- welcome hero ---------- */}
         <section className="dash-hero">
           <div className="dash-hero-aurora" aria-hidden="true" />
+          <span className="dash-hero-rim" aria-hidden="true" />
+
+          <div className="dash-hero-head">
+            <span className="dash-hero-mark">
+              {member.avatar ? <img src={member.avatar} alt="" /> : 'CT'}
+            </span>
+            <span className="dash-hero-head-text">
+              <small>Members area</small>
+              <b>CeylonTraders account</b>
+            </span>
+            <span className={`dash-hero-state ${approved ? 'is-ok' : 'is-wait'}`}>
+              <i />
+              {approved ? 'Account verified' : 'Awaiting verification'}
+            </span>
+          </div>
 
           <div className="dash-hero-top">
             <span className={`dash-avatar${photoBusy ? ' is-busy' : ''}`}>
@@ -237,53 +280,140 @@ export default function DashboardPage() {
                 <span className="tag-soft">
                   {member.member_type === 'new' ? 'New member' : 'Existing member'}
                 </span>
-                <span className={`tag-status ${approved ? 'is-ok' : 'is-wait'}`}>
-                  <i />
-                  {approved ? 'Verified' : 'Pending approval'}
-                </span>
               </div>
             </div>
           </div>
 
           <div className="dash-meta">
             <div className="dash-meta-item">
-              <small>Email</small>
-              <b>{member.email}</b>
+              <MetaIcon name="email" />
+              <span>
+                <small>Email</small>
+                <b>{member.email}</b>
+              </span>
             </div>
             <div className="dash-meta-item">
-              <small>Phone</small>
-              <b>{member.phone}</b>
+              <MetaIcon name="phone" />
+              <span>
+                <small>Phone</small>
+                <b>{member.phone}</b>
+              </span>
             </div>
             <div className="dash-meta-item">
-              <small>City</small>
-              <b className="cap">{member.city}</b>
+              <MetaIcon name="city" />
+              <span>
+                <small>City</small>
+                <b className="cap">{member.city}</b>
+              </span>
             </div>
             <div className="dash-meta-item">
-              <small>Birthday</small>
-              <b>{member.birthday}</b>
+              <MetaIcon name="birthday" />
+              <span>
+                <small>Birthday</small>
+                <b>{member.birthday}</b>
+              </span>
             </div>
             {member.platform && (
               <div className="dash-meta-item">
-                <small>Platform</small>
-                <b className="dash-platform">
-                  <img
-                    src={`/logos/${member.platform.toLowerCase()}.png`}
-                    alt=""
-                    onError={(e) => {
-                      e.currentTarget.style.display = 'none';
-                    }}
-                  />
-                  {member.platform}
-                </b>
+                <MetaIcon name="platform" />
+                <span>
+                  <small>Platform</small>
+                  <b className="dash-platform">
+                    <img
+                      src={`/logos/${member.platform.toLowerCase()}.png`}
+                      alt=""
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}
+                    />
+                    {member.platform}
+                  </b>
+                </span>
               </div>
             )}
             {member.platform_id && (
               <div className="dash-meta-item">
-                <small>Platform ID</small>
-                <b className="dash-mono">{member.platform_id}</b>
+                <MetaIcon name="id" />
+                <span>
+                  <small>Platform ID</small>
+                  <b className="dash-mono">{member.platform_id}</b>
+                </span>
               </div>
             )}
           </div>
+        </section>
+
+        {/* ---------- events ---------- */}
+        <section className="dash-section" id="events">
+          <SectionBar
+            label="Events"
+            meta={
+              events.length
+                ? `${events.length} ${events.length === 1 ? 'event' : 'events'} coming up`
+                : 'Live sessions and meet-ups'
+            }
+          />
+          <h2 className="dash-h2">Come together.</h2>
+          <p className="dash-sub">
+            Webinars, live market sessions and meet-ups from our team. Everything you see here is
+            also on the home page.
+          </p>
+
+          {events.length === 0 ? (
+            <div className="ev-empty ev-empty-dash">
+              <span className="ev-empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5V19H4V6.5Z" />
+                  <path d="M4 10h16M8 3v4m8-4v4" />
+                </svg>
+              </span>
+              <b>No events scheduled right now.</b>
+              <p>New sessions are announced here — check back soon.</p>
+            </div>
+          ) : (
+            <div className="ev-grid ev-grid-dash">
+              {events.map((ev, i) => {
+                const when = ev.event_date ? new Date(ev.event_date) : null;
+                const valid = when && !Number.isNaN(when.getTime());
+                return (
+                  <article className="ev-card" key={ev.id} style={{ animationDelay: `${i * 70}ms` }}>
+                    <span className="ev-card-glow" aria-hidden="true" />
+                    <div className="ev-when">
+                      <b>{valid ? when.toLocaleDateString(undefined, { day: '2-digit' }) : '—'}</b>
+                      <em>{valid ? when.toLocaleDateString(undefined, { month: 'short' }) : 'TBA'}</em>
+                    </div>
+                    <div className="ev-body">
+                      <b className="ev-title">{ev.title}</b>
+                      {ev.description && <p className="ev-desc">{ev.description}</p>}
+                      <div className="ev-meta">
+                        <span>
+                          {valid
+                            ? when.toLocaleString(undefined, { hour: 'numeric', minute: '2-digit' })
+                            : 'Time to be announced'}
+                        </span>
+                        {ev.location && <span className="ev-meta-dot">{ev.location}</span>}
+                      </div>
+                    </div>
+                    {ev.link && (
+                      <a className="ev-join" href={ev.link} target="_blank" rel="noreferrer noopener">
+                        Join
+                        <svg viewBox="0 0 16 16" aria-hidden="true">
+                          <path
+                            d="M3 8h9.2M8.6 4.2 12.6 8l-4 3.8"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.6"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      </a>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </section>
 
         {/* ---------- groups ---------- */}

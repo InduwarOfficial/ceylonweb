@@ -9,10 +9,11 @@ const NAV_ITEMS = [
   { label: 'Platforms', href: '/#platforms', id: 'platforms' },
   { label: 'Analysis', href: '/analysis', id: null },
   { label: 'Lessons', href: '/lessons', id: null },
-  { label: 'PDFs', href: '/pdfs', id: null },
+  { label: 'PDF', href: '/pdfs', id: null },
   { label: 'Why Us', href: '/#why', id: 'why' },
   { label: 'Feedback', href: '/#feedback', id: 'feedback' },
   { label: 'Contact', href: '/contact', id: null },
+  { label: 'Events', href: '/#events', id: 'events' },
 ];
 
 export default function Navbar({ onRegister, onSignIn }) {
@@ -69,7 +70,9 @@ export default function Navbar({ onRegister, onSignIn }) {
   // follow the page: the pill slides to whichever section is in view
   useEffect(() => {
     const onRoute = () => {
-      if (pathname !== '/') return setActive(pathname === '/analysis' ? 2 : pathname === '/contact' ? 5 : 0);
+      if (pathname === '/') return;
+      const idx = NAV_ITEMS.findIndex((it) => it.href === pathname);
+      setActive(idx >= 0 ? idx : 0);
     };
     onRoute();
   }, [pathname]);
@@ -105,6 +108,10 @@ export default function Navbar({ onRegister, onSignIn }) {
 
   return (
     <header className={`navbar${scrolled ? ' is-scrolled' : ''}`}>
+      {/* the same pastel light as the Groups section bar, always running */}
+      <span className="nav-strip" aria-hidden="true">
+        <span className="nav-strip-run" />
+      </span>
       <Link href="/" className="logo" onClick={close}>
         <Logo size="nav" />
       </Link>

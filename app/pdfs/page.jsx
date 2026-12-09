@@ -43,6 +43,18 @@ export default function PdfLibraryPage() {
       .catch(() => {});
   }, [member]);
 
+  // Opening a PDF clears its "new" dot — and it stays cleared until the admin
+  // uploads something newer.
+  function markSeen(pdf) {
+    if (!pdf?.is_new) return;
+    setPdfs((list) => list.map((p) => (p.id === pdf.id ? { ...p, is_new: false } : p)));
+    fetch('/api/pdfs/seen', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: pdf.id }),
+    }).catch(() => {});
+  }
+
   const shown = pdfs.filter((p) => {
     const q = query.trim().toLowerCase();
     if (!q) return true;
@@ -57,7 +69,7 @@ export default function PdfLibraryPage() {
         <div className="aurora aurora-b" aria-hidden="true" />
         <div className="container">
           <SectionBar
-            label="Educational PDFs"
+            label="PDF Library"
             meta={`${pdfs.length} file${pdfs.length === 1 ? '' : 's'} · members only`}
           />
           <h1>
@@ -66,7 +78,7 @@ export default function PdfLibraryPage() {
           </h1>
           <p className="an-hero-sub">
             Handouts, cheat sheets and one-page plans from our team. Open one right here in the
-            site, or download it and keep it next to your charts.
+            site — and when the download button is on, keep a copy next to your charts.
           </p>
 
           <div className="an-hero-cta">
@@ -86,7 +98,7 @@ export default function PdfLibraryPage() {
             ) : (
               <>
                 <button className="btn btn-primary" onClick={() => openAuth('signin')}>
-                  Sign in to download
+                  Sign in to read
                 </button>
                 <button className="btn btn-glass" onClick={() => openAuth('register')}>
                   Register
@@ -109,7 +121,7 @@ export default function PdfLibraryPage() {
               </svg>
             </span>
             <b>The PDF library is for members.</b>
-            <p>Sign in to your CeylonTraders account to read and download every handout.</p>
+            <p>Sign in to your CeylonTraders account to open every handout.</p>
             <button className="btn btn-primary btn-sm" onClick={() => openAuth('signin')}>
               Sign in
             </button>
@@ -146,7 +158,10 @@ export default function PdfLibraryPage() {
                     </svg>
                   </span>
                   <div className="pdf-card-copy">
-                    <b>{pdf.title}</b>
+                    <b>
+                      {pdf.title}
+                      {pdf.is_new && <span className="pdf-new">New</span>}
+                    </b>
                     {pdf.description && <em>{pdf.description}</em>}
                     <span className="pdf-card-meta">
                       <i>PDF</i>
@@ -156,24 +171,44 @@ export default function PdfLibraryPage() {
                 </div>
 
                 <div className="pdf-card-actions">
-                  <a
-                    className="btn btn-primary btn-sm"
-                    href={`/api/pdfs/file?id=${encodeURIComponent(pdf.id)}&download=1`}
-                    download={pdf.file_name || `${pdf.title}.pdf`}
-                  >
-                    <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M8 2.5v7.5M4.8 7.2 8 10.4l3.2-3.2M3.2 12.6h9.6" />
-                    </svg>
-                    Download
-                  </a>
-                  <a
-                    className="btn btn-glass btn-sm"
-                    href={`/api/pdfs/file?id=${encodeURIComponent(pdf.id)}`}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                  >
-                    Read
-                  </a>
+                  {pdf.allow_download !== false ? (
+                    <>
+                      <a
+                        className="btn btn-primary btn-sm"
+                        href={`/api/pdfs/file?id=${encodeURIComponent(pdf.id)}&download=1`}
+                        download={pdf.file_name || `${pdf.title}.pdf`}
+                        onClick={() => markSeen(pdf)}
+                      >
+                        <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M8 2.5v7.5M4.8 7.2 8 10.4l3.2-3.2M3.2 12.6h9.6" />
+                        </svg>
+                        Download
+                      </a>
+                      <a
+                        className="btn btn-glass btn-sm"
+                        href={`/api/pdfs/file?id=${encodeURIComponent(pdf.id)}`}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        onClick={() => markSeen(pdf)}
+                      >
+                        Read
+                      </a>
+                    </>
+                  ) : (
+                    <a
+                      className="btn btn-primary btn-sm pdf-read-only"
+                      href={`/api/pdfs/file?id=${encodeURIComponent(pdf.id)}`}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      onClick={() => markSeen(pdf)}
+                    >
+                      <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M2.5 8s2.1-3.6 5.5-3.6S13.5 8 13.5 8s-2.1 3.6-5.5 3.6S2.5 8 2.5 8Z" />
+                        <circle cx="8" cy="8" r="1.7" />
+                      </svg>
+                      Read
+                    </a>
+                  )}
                 </div>
               </article>
             ))}

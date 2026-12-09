@@ -1,5 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
@@ -105,6 +106,38 @@ const FAQS = [
     q: 'Who can leave feedback on this website?',
     a: 'Feedback can only be submitted by signed-in existing members, so every review you read here comes from a verified account. Visitors can read all feedback without signing in.',
   },
+  {
+    q: 'What is the difference between a new and an existing member?',
+    a: 'An existing member already trades and has an account ID with Exness, Neex, Binance, Mexc or Weex — that ID is verified by an admin. A new member is just starting out: we help you open the account, learn the basics and set up risk properly.',
+  },
+  {
+    q: 'How long does verification take?',
+    a: 'Most IDs are checked within a few hours during the day. You will get an email the moment your account is approved, and you can sign in from that point on.',
+  },
+  {
+    q: 'Which markets do you cover?',
+    a: 'Forex majors and crosses, gold and indices on the trading platforms, and the liquid side of crypto on Binance, Mexc and Weex. Every setup we post names the instrument, the direction and the invalidation level.',
+  },
+  {
+    q: 'Do you manage money or hold funds for me?',
+    a: 'Never. CeylonTraders is an education and community platform. Your money stays in your own broker or exchange account — we do not take deposits, trade on your behalf or ask for account passwords.',
+  },
+  {
+    q: 'Can I be removed from the group?',
+    a: 'Access can be withdrawn if an account shares our private signals outside the group, harasses other members or posts referral spam. Normal discussion, questions and disagreement are always welcome.',
+  },
+  {
+    q: 'How do I read the educational PDFs and lessons?',
+    a: 'Both live on their own pages — open Lessons or PDF from the top menu. Some handouts can be downloaded if the admin allows it; lessons are short videos with a question thread under each one.',
+  },
+  {
+    q: 'Where do I see upcoming events?',
+    a: 'Live sessions, webinars and meet-ups are listed in the Events section on the home page and inside your dashboard after signing in.',
+  },
+  {
+    q: 'How do I contact the team?',
+    a: 'Use the Contact page, the WhatsApp or Telegram buttons, or the live chat button in the corner of any page. Signed-in members usually get a reply the same day.',
+  },
 ];
 
 export default function HomePage() {
@@ -116,6 +149,8 @@ export default function HomePage() {
   const [fbMsg, setFbMsg] = useState('');
   const [fbError, setFbError] = useState('');
   const [fbLoading, setFbLoading] = useState(false);
+  const [faqOpen, setFaqOpen] = useState(null);
+  const [events, setEvents] = useState([]);
 
   const canLeaveFeedback = !!member && member.member_type === 'existing';
 
@@ -230,6 +265,28 @@ export default function HomePage() {
       .catch(() => {});
   }, []);
 
+  // what the admin published in Admin → Events
+  useEffect(() => {
+    fetch('/api/events')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setEvents(d?.events || []))
+      .catch(() => {});
+  }, []);
+
+  // close the FAQ answer with Escape
+  useEffect(() => {
+    if (faqOpen === null) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setFaqOpen(null);
+    };
+    window.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = '';
+    };
+  }, [faqOpen]);
+
   return (
     <>
       <Navbar onRegister={() => openAuth('register')} onSignIn={() => openAuth('signin')} />
@@ -263,14 +320,43 @@ export default function HomePage() {
             Mexc and Weex — with quality signals, direct support and a members-only group.
           </p>
 
-          <div className="hero-cta">
-            <button className="btn btn-primary" onClick={() => openAuth('register')}>
-              Register free
-            </button>
-            <button className="btn btn-glass" onClick={() => openAuth('signin')}>
-              Sign In
-            </button>
-          </div>
+          {/* register block: for visitors only — a signed-in member gets their dashboard */}
+          {member ? (
+            <div className="hero-cta hero-cta-member">
+              <Link href="/dashboard" className="btn btn-primary btn-pro">
+                <span>Open your dashboard</span>
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path
+                    d="M3 8h9.2M8.6 4.2 12.6 8l-4 3.8"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </Link>
+            </div>
+          ) : (
+            <div className="hero-cta hero-cta-pro">
+              <button className="btn btn-primary btn-pro" onClick={() => openAuth('register')}>
+                <span>Register free</span>
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path
+                    d="M3 8h9.2M8.6 4.2 12.6 8l-4 3.8"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+              <button className="btn btn-glass btn-pro-ghost" onClick={() => openAuth('signin')}>
+                <span>Sign In</span>
+              </button>
+            </div>
+          )}
 
           <div className="hero-glass-row">
             <div className="glass-chip">
@@ -697,6 +783,99 @@ export default function HomePage() {
 
       <div className="glass-rule" aria-hidden="true" />
 
+      {/* ===================== EVENTS ===================== */}
+      <section className="section tint-mint" id="events">
+        <div className="container">
+          <Reveal>
+            <div className="section-head">
+              <SectionBar
+                label="Events"
+                meta={
+                  events.length
+                    ? `${events.length} ${events.length === 1 ? 'event' : 'events'} coming up`
+                    : 'Live sessions and meet-ups'
+                }
+              />
+              <h2 className="section-title">Come together.</h2>
+              <p className="section-sub">
+                Webinars, live market sessions and meet-ups our team runs for the community. Members
+                see the same list inside their dashboard.
+              </p>
+            </div>
+          </Reveal>
+
+          {events.length === 0 ? (
+            <Reveal>
+              <div className="ev-empty">
+                <span className="ev-empty-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5V19H4V6.5Z" />
+                    <path d="M4 10h16M8 3v4m8-4v4" />
+                  </svg>
+                </span>
+                <b>No events scheduled right now.</b>
+                <p>New sessions are announced here and in the group — check back soon.</p>
+              </div>
+            </Reveal>
+          ) : (
+            <div className="ev-grid">
+              {events.map((ev, i) => {
+                const when = ev.event_date ? new Date(ev.event_date) : null;
+                const valid = when && !Number.isNaN(when.getTime());
+                return (
+                  <Reveal key={ev.id}>
+                    <article className="ev-card" style={{ animationDelay: `${i * 70}ms` }}>
+                      <span className="ev-card-glow" aria-hidden="true" />
+                      <div className="ev-when">
+                        <b>{valid ? when.toLocaleDateString(undefined, { day: '2-digit' }) : '—'}</b>
+                        <em>{valid ? when.toLocaleDateString(undefined, { month: 'short' }) : 'TBA'}</em>
+                      </div>
+                      <div className="ev-body">
+                        <b className="ev-title">{ev.title}</b>
+                        {ev.description && <p className="ev-desc">{ev.description}</p>}
+                        <div className="ev-meta">
+                          <span>
+                            {valid
+                              ? when.toLocaleString(undefined, {
+                                  hour: 'numeric',
+                                  minute: '2-digit',
+                                })
+                              : 'Time to be announced'}
+                          </span>
+                          {ev.location && <span className="ev-meta-dot">{ev.location}</span>}
+                        </div>
+                      </div>
+                      {ev.link && (
+                        <a
+                          className="ev-join"
+                          href={ev.link}
+                          target="_blank"
+                          rel="noreferrer noopener"
+                        >
+                          Join
+                          <svg viewBox="0 0 16 16" aria-hidden="true">
+                            <path
+                              d="M3 8h9.2M8.6 4.2 12.6 8l-4 3.8"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.6"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        </a>
+                      )}
+                    </article>
+                  </Reveal>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+
+      <div className="glass-rule" aria-hidden="true" />
+
       {/* ===================== FAQ ===================== */}
       <section className="section tint-sand" id="faq">
         <div className="container" style={{ maxWidth: 820 }}>
@@ -706,16 +885,74 @@ export default function HomePage() {
               <h2 className="section-title">Questions.</h2>
             </div>
           </Reveal>
-          <div>
-            {FAQS.map((f) => (
+          <div className="faq-list">
+            {FAQS.map((f, i) => (
               <Reveal key={f.q}>
-                <div className="faq-item">
-                  <h4>{f.q}</h4>
-                  <p>{f.a}</p>
-                </div>
+                <button
+                  type="button"
+                  className="faq-row"
+                  onClick={() => setFaqOpen(i)}
+                  aria-haspopup="dialog"
+                >
+                  <span className="faq-row-q">{f.q}</span>
+                  <span className="faq-row-plus" aria-hidden="true">
+                    <svg viewBox="0 0 16 16">
+                      <path
+                        d="M8 3.5v9M3.5 8h9"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  </span>
+                </button>
               </Reveal>
             ))}
           </div>
+
+          {faqOpen !== null &&
+            FAQS[faqOpen] &&
+            typeof document !== 'undefined' &&
+            createPortal(
+              <div className="faq-pop-overlay" role="presentation" onClick={() => setFaqOpen(null)}>
+              <div
+                className="faq-pop"
+                role="dialog"
+                aria-modal="true"
+                aria-label={FAQS[faqOpen].q}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <span className="faq-pop-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <path
+                      d="M9.6 9.2a2.6 2.6 0 1 1 3.6 2.4c-.7.3-1.2 1-1.2 1.8v.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                      strokeLinecap="round"
+                    />
+                    <circle cx="12" cy="17.2" r="1.1" fill="currentColor" />
+                  </svg>
+                </span>
+                <h3>{FAQS[faqOpen].q}</h3>
+                <p>{FAQS[faqOpen].a}</p>
+                <div className="faq-pop-actions">
+                  <Link className="btn btn-glass btn-sm" href="/contact">
+                    Ask us directly
+                  </Link>
+                  <button
+                    className="btn btn-primary btn-sm"
+                    onClick={() => setFaqOpen(null)}
+                    autoFocus
+                  >
+                    Got it
+                  </button>
+                </div>
+              </div>
+              </div>,
+              document.body
+            )}
         </div>
       </section>
 
@@ -740,19 +977,37 @@ export default function HomePage() {
                 marginBottom: 34,
               }}
             >
-              <button
-                className="btn btn-primary"
-                style={{ background: '#fff', color: '#000', borderColor: '#fff' }}
-                onClick={() => openAuth('register')}
-              >
-                Register free
-              </button>
-              <Link
-                className="btn"
-                href="/contact"
-                style={{ borderColor: 'rgba(255,255,255,.28)', color: '#f5f5f7' }}
-              >
-                Contact us
+              {member ? (
+                <Link className="cta-pro cta-pro-solid" href="/dashboard">
+                  <span>Open your dashboard</span>
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path
+                      d="M3 8h9.2M8.6 4.2 12.6 8l-4 3.8"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </Link>
+              ) : (
+                <button className="cta-pro cta-pro-solid" onClick={() => openAuth('register')}>
+                  <span>Register free</span>
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path
+                      d="M3 8h9.2M8.6 4.2 12.6 8l-4 3.8"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </button>
+              )}
+              <Link className="cta-pro cta-pro-outline" href="/contact">
+                <span>Contact us</span>
               </Link>
             </div>
 

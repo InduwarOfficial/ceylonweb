@@ -413,6 +413,41 @@ create table if not exists public.education_pdfs (
 
 create index if not exists education_pdfs_created_idx on public.education_pdfs (created_at desc);
 
+-- download switch per PDF (the admin sets it when uploading)
+alter table public.education_pdfs
+  add column if not exists allow_download boolean not null default true;
+
+-- which PDFs a member has already opened (drives the "new" dot)
+create table if not exists public.pdf_reads (
+  id         uuid primary key default gen_random_uuid(),
+  pdf_id     uuid not null references public.education_pdfs(id) on delete cascade,
+  member_id  uuid not null,
+  created_at timestamptz not null default now(),
+  unique (pdf_id, member_id)
+);
+
+create index if not exists pdf_reads_member_idx on public.pdf_reads (member_id);
+
+-- ----------------------------------------------------------------------------
+--  9d. EVENTS — community events the admin publishes. They show on the site
+--      and in the member dashboard.
+-- ----------------------------------------------------------------------------
+create table if not exists public.events (
+  id          uuid primary key default gen_random_uuid(),
+  title       text not null,
+  description text default '',
+  location    text default '',
+  event_date  timestamptz,
+  image       text default '',
+  link        text default '',
+  published   boolean not null default true,
+  position    int  not null default 0,
+  created_at  timestamptz not null default now()
+);
+
+create index if not exists events_date_idx on public.events (event_date);
+
+
 
 -- ============================================================================
 --  10. Permissions + row level security
@@ -435,6 +470,8 @@ alter table public.lessons                enable row level security;
 alter table public.lesson_questions       enable row level security;
 alter table public.lesson_replies         enable row level security;
 alter table public.education_pdfs         enable row level security;
+alter table public.pdf_reads             enable row level security;
+alter table public.events                 enable row level security;
 
 grant all privileges on all tables    in schema public to service_role;
 grant all privileges on all sequences in schema public to service_role;
@@ -462,6 +499,8 @@ union all select 'lessons',                count(*) from public.lessons
 union all select 'lesson_questions',       count(*) from public.lesson_questions
 union all select 'lesson_replies',         count(*) from public.lesson_replies
 union all select 'education_pdfs',         count(*) from public.education_pdfs
+union all select 'pdf_reads',              count(*) from public.pdf_reads
+union all select 'events',                 count(*) from public.events
 order by table_name;
 
 -- every settings column the site expects (should be 37 rows)

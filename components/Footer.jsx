@@ -12,6 +12,19 @@ export { DESIGNER };
 
 const PLATFORM_LINKS = PLATFORM_NAMES.map((name) => ({ name, url: platformUrl(name) }));
 
+const NAV_LINKS = [
+  { label: 'Home', href: '/#home' },
+  { label: 'Platforms', href: '/#platforms' },
+  { label: 'Analysis', href: '/analysis' },
+  { label: 'Lessons', href: '/lessons' },
+  { label: 'PDF library', href: '/pdfs' },
+  { label: 'Events', href: '/#events' },
+  { label: 'Why us', href: '/#why' },
+  { label: 'Feedback', href: '/#feedback' },
+  { label: 'FAQ', href: '/#faq' },
+  { label: 'Contact', href: '/contact' },
+];
+
 export default function Footer() {
   const [creditOpen, setCreditOpen] = useState(false);
 
@@ -31,24 +44,66 @@ export default function Footer() {
             <SocialRow />
           </div>
 
-          <div>
-            <h4>Navigation</h4>
-            <Link href="/#home">Home</Link>
-            <Link href="/#platforms">Platforms</Link>
-            <Link href="/analysis">Analysis</Link>
-            <Link href="/#why">Why Us</Link>
-            <Link href="/#feedback">Feedback</Link>
-            <Link href="/#faq">FAQ</Link>
-            <Link href="/contact">Contact</Link>
+          <div className="foot-col">
+            <h4 className="foot-h">
+              <span>Navigation</span>
+              <i aria-hidden="true" />
+            </h4>
+            <ul className="foot-list">
+              {NAV_LINKS.map((l) => (
+                <li key={l.label}>
+                  <Link href={l.href}>
+                    <span className="foot-mark" aria-hidden="true" />
+                    {l.label}
+                    <svg className="foot-go" viewBox="0 0 16 16" aria-hidden="true">
+                      <path
+                        d="M5.5 10.5 10.5 5.5M6.6 5.5h3.9v3.9"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </div>
 
-          <div>
-            <h4>Platforms</h4>
-            {PLATFORM_LINKS.map((p) => (
-              <a key={p.name} href={p.url} target="_blank" rel="noreferrer noopener">
-                {p.name}
-              </a>
-            ))}
+          <div className="foot-col">
+            <h4 className="foot-h">
+              <span>Platforms</span>
+              <i aria-hidden="true" />
+            </h4>
+            <ul className="foot-list foot-list-out">
+              {PLATFORM_LINKS.map((p) => (
+                <li key={p.name}>
+                  <a href={p.url} target="_blank" rel="noreferrer noopener">
+                    <span className="foot-logo">
+                      <img
+                        src={`/logos/${p.name.toLowerCase()}.png`}
+                        alt=""
+                        onError={(e) => {
+                          e.currentTarget.parentElement.style.display = 'none';
+                        }}
+                      />
+                    </span>
+                    {p.name}
+                    <svg className="foot-go" viewBox="0 0 16 16" aria-hidden="true">
+                      <path
+                        d="M5.5 10.5 10.5 5.5M6.6 5.5h3.9v3.9"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
 
         </div>

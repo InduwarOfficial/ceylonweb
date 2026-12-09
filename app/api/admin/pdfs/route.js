@@ -12,7 +12,8 @@ const SECTIONS = ['pdfs'];
 // serverless body limit so an upload never dies halfway through.
 const MAX_CHARS = 3_600_000; // ≈ 2.6 MB of PDF
 
-const META = 'id, title, description, audience, file_name, mime_type, size_bytes, position, published, created_at';
+const META =
+  'id, title, description, audience, allow_download, file_name, mime_type, size_bytes, position, published, created_at';
 
 function normaliseAudience(value) {
   const v = String(value || '').trim().toLowerCase();
@@ -38,11 +39,24 @@ export async function GET(request) {
 
   try {
     const supabase = getSupabaseAdmin();
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from('education_pdfs')
       .select(META)
       .order('position', { ascending: true })
       .order('created_at', { ascending: false });
+
+    // older schema: no allow_download column yet
+    if (error && /allow_download/i.test(error.message || '')) {
+      const retry = await supabase
+        .from('education_pdfs')
+        .select(
+          'id, title, description, audience, file_name, mime_type, size_bytes, position, published, created_at'
+        )
+        .order('position', { ascending: true })
+        .order('created_at', { ascending: false });
+      data = (retry.data || []).map((p) => ({ ...p, allow_download: true }));
+      error = retry.error;
+    }
 
     if (error) {
       if (setupMissing(error)) return NextResponse.json({ pdfs: [], setupRequired: true, message: SETUP_NOTE });
@@ -78,9 +92,7 @@ export async function POST(request) {
       );
 
     const supabase = getSupabaseAdmin();
-    const { data, error } = await supabase
-      .from('education_pdfs')
-      .insert({
+    const row = {
         title: title.slice(0, 140),
         description: String(body.description || '').slice(0, 600),
         audience: normaliseAudience(body.audience),
@@ -90,9 +102,17 @@ export async function POST(request) {
         file_data: base64,
         position: Number(body.position) || 0,
         published: body.published === undefined ? true : !!body.published,
-      })
-      .select(META)
-      .single();
+        allow_download: body.allow_download === undefined ? true : !!body.allow_download,
+      };
+
+    let { data, error } = await supabase.from('education_pdfs').insert(row).select(META).single();
+
+    if (error && /allow_download/i.test(error.message || '')) {
+      const { allow_download: _omit, ...legacy } = row;
+      const retry = await supabase.from('education_pdfs').insert(legacy).select(META).single();
+      data = retry.data;
+      error = retry.error;
+    }
 
     if (error) {
       if (setupMissing(error)) return NextResponse.json({ error: SETUP_NOTE }, { status: 500 });
@@ -121,6 +141,7 @@ export async function PUT(request) {
     if (body.description !== undefined) patch.description = String(body.description).slice(0, 600);
     if (body.audience !== undefined) patch.audience = normaliseAudience(body.audience);
     if (body.published !== undefined) patch.published = !!body.published;
+    if (body.allow_download !== undefined) patch.allow_download = !!body.allow_download;
     if (body.position !== undefined) patch.position = Number(body.position) || 0;
 
     if (body.file_data) {
@@ -140,12 +161,23 @@ export async function PUT(request) {
       return NextResponse.json({ error: 'Nothing to change.' }, { status: 400 });
 
     const supabase = getSupabaseAdmin();
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from('education_pdfs')
       .update(patch)
       .eq('id', id)
       .select(META)
       .single();
+
+    // an older database has no allow_download column — save the rest and say so
+    if (error && /allow_download/i.test(error.message || '')) {
+      const { allow_download: _skip, ...legacy } = patch;
+      if (!Object.keys(legacy).length) {
+        return NextResponse.json({ error: SETUP_NOTE }, { status: 500 });
+      }
+      const retry = await supabase.from('education_pdfs').update(legacy).eq('id', id).select(META).single();
+      data = retry.data;
+      error = retry.error;
+    }
 
     if (error) {
       if (setupMissing(error)) return NextResponse.json({ error: SETUP_NOTE }, { status: 500 });

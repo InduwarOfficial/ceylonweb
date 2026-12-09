@@ -20,11 +20,22 @@ export async function GET(request) {
   try {
     const supabase = getSupabaseAdmin();
 
-    const { data: pdf, error } = await supabase
+    let { data: pdf, error } = await supabase
       .from('education_pdfs')
-      .select('id, title, description, audience, file_name, mime_type, published, file_data')
+      .select('id, title, description, audience, allow_download, file_name, mime_type, published, file_data')
       .eq('id', id)
       .maybeSingle();
+
+    // older database without the download switch — treat the file as readable
+    if (error && /allow_download/i.test(error.message || '')) {
+      const retry = await supabase
+        .from('education_pdfs')
+        .select('id, title, description, audience, file_name, mime_type, published, file_data')
+        .eq('id', id)
+        .maybeSingle();
+      pdf = retry.data ? { ...retry.data, allow_download: true } : null;
+      error = retry.error;
+    }
 
     if (error) throw error;
     if (!pdf) return NextResponse.json({ error: 'That PDF is gone.' }, { status: 404 });
@@ -43,6 +54,12 @@ export async function GET(request) {
       }
     }
 
+    // the admin can switch downloading off for a PDF — then it only opens
+    const wantsDownload = asDownload && pdf.allow_download !== false;
+    if (asDownload && pdf.allow_download === false) {
+      return NextResponse.json({ error: 'Downloading is off for this PDF.' }, { status: 403 });
+    }
+
     const bytes = Buffer.from(String(pdf.file_data || ''), 'base64');
     const safeName = String(pdf.file_name || 'ceylontraders.pdf').replace(/[^\w.\- ()]/g, '');
 
@@ -51,7 +68,7 @@ export async function GET(request) {
       headers: {
         'Content-Type': pdf.mime_type || 'application/pdf',
         'Content-Length': String(bytes.length),
-        'Content-Disposition': `${asDownload ? 'attachment' : 'inline'}; filename="${safeName}"`,
+        'Content-Disposition': `${wantsDownload ? 'attachment' : 'inline'}; filename="${safeName}"`,
         'Cache-Control': 'private, max-age=0, must-revalidate',
       },
     });

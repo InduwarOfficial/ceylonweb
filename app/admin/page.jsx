@@ -25,6 +25,7 @@ const ICONS = {
   guides: 'M10 8.5v7l6-3.5-6-3.5ZM4 5h16v14H4z',
   lessons: 'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5V5.5Zm3.5 1.5h8M7.5 10h6',
   pdfs: 'M7 3h7l4 4v14H7V3Zm7 0v4h4M9.5 12.5h5M9.5 16h3.5',
+  events: 'M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5V19H4V6.5ZM4 10h16M8 3v4m8-4v4M8.5 13.5h3v3h-3z',
   images: 'M4 5h16v14H4zM4 15l4.5-4.5 3 3L15 9l5 5M8 9.2a1.1 1.1 0 1 0 0-2.2 1.1 1.1 0 0 0 0 2.2Z',
   admins: 'M12 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-7 8v-1a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v1M17 8.5l1.5 1.5L21 7.5',
 };
@@ -59,6 +60,7 @@ const TAB_GROUPS = [
       { id: 'guides', label: 'Guides' },
       { id: 'lessons', label: 'Lessons' },
       { id: 'pdfs', label: 'Educational PDFs' },
+      { id: 'events', label: 'Events' },
       { id: 'ai', label: 'AI & Bot' },
     ],
   },
@@ -317,6 +319,7 @@ export default function AdminPage() {
     title: '',
     description: '',
     audience: 'both',
+    allow_download: true,
     file_data: '',
     file_name: '',
     size_bytes: 0,
@@ -326,6 +329,22 @@ export default function AdminPage() {
   const [pdfForm, setPdfForm] = useState(EMPTY_PDF);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [editingPdf, setEditingPdf] = useState(null);
+
+  /* ---- events ---- */
+  const EMPTY_EVENT = {
+    title: '',
+    description: '',
+    location: '',
+    event_date: '',
+    image: '',
+    link: '',
+    published: true,
+  };
+  const [events, setEvents] = useState([]);
+  const [eventsNote, setEventsNote] = useState('');
+  const [eventForm, setEventForm] = useState(EMPTY_EVENT);
+  const [eventBusy, setEventBusy] = useState(false);
+  const [editingEvent, setEditingEvent] = useState(null);
   const [guidesNote, setGuidesNote] = useState('');
   const [guideBusy, setGuideBusy] = useState(false);
   const emptyGuide = { platform: 'Exness', title: '', youtube_url: '', thumbnail: '' };
@@ -1537,11 +1556,13 @@ export default function AdminPage() {
             title: editingPdf.title,
             description: editingPdf.description || '',
             audience: editingPdf.audience || 'both',
+            allow_download: editingPdf.allow_download !== false,
           }
         : {
             title,
             description: pdfForm.description,
             audience: pdfForm.audience,
+            allow_download: pdfForm.allow_download !== false,
             file_data: pdfForm.file_data,
             file_name: pdfForm.file_name,
             size_bytes: pdfForm.size_bytes,
@@ -1619,6 +1640,128 @@ export default function AdminPage() {
     }
     flash(data.pdf?.published ? 'PDF is live for members.' : 'PDF hidden from members.');
     loadPdfs();
+  }
+
+  async function togglePdfDownload(pdf) {
+    const next = pdf.allow_download === false;
+    const res = await adminFetch('/api/admin/pdfs', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: pdf.id, allow_download: next }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      flash(null, data.error || 'Could not change that PDF.');
+      return;
+    }
+    flash(next ? 'Members can download this PDF now.' : 'Downloading is off — this PDF only opens in the browser.');
+    loadPdfs();
+  }
+
+  /* ---------------- Events ---------------- */
+  async function loadEvents() {
+    setEventsNote('');
+    try {
+      const res = await adminFetch('/api/admin/events');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setEventsNote(data.error || 'Could not load the events.');
+        return;
+      }
+      setEvents(data.events || []);
+      if (data.setupRequired) {
+        setEventsNote('Run supabase/INSTALL-ALL.sql once to add the events table.');
+      }
+    } catch {
+      setEventsNote('Could not load the events.');
+    }
+  }
+
+  async function saveEvent(e) {
+    e?.preventDefault();
+    setEventsNote('');
+    const src = editingEvent || eventForm;
+    const title = String(src.title || '').trim();
+    if (!title) {
+      flash(null, 'Give the event a title.');
+      return;
+    }
+
+    const payload = {
+      title,
+      description: src.description || '',
+      location: src.location || '',
+      event_date: src.event_date || null,
+      image: src.image || '',
+      link: src.link || '',
+      published: src.published !== false,
+    };
+    if (editingEvent) payload.id = editingEvent.id;
+
+    setEventBusy(true);
+    try {
+      const res = await adminFetch('/api/admin/events', {
+        method: editingEvent ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        flash(null, data.error || 'Could not save that event.');
+        return;
+      }
+      flash(editingEvent ? 'Event updated.' : 'Event published.');
+      setEventForm(EMPTY_EVENT);
+      setEditingEvent(null);
+      loadEvents();
+    } catch {
+      flash(null, 'Could not save that event.');
+    } finally {
+      setEventBusy(false);
+    }
+  }
+
+  async function removeEvent(ev) {
+    if (!window.confirm(`Delete “${ev.title}”?`)) return;
+    const res = await adminFetch(`/api/admin/events?id=${encodeURIComponent(ev.id)}`, {
+      method: 'DELETE',
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      flash(null, data.error || 'Could not delete that event.');
+      return;
+    }
+    flash('Event deleted.');
+    if (editingEvent?.id === ev.id) setEditingEvent(null);
+    loadEvents();
+  }
+
+  async function toggleEventPublished(ev) {
+    const res = await adminFetch('/api/admin/events', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: ev.id, published: !ev.published }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      flash(null, data.error || 'Could not change that event.');
+      return;
+    }
+    flash(data.event?.published ? 'Event is live.' : 'Event hidden.');
+    loadEvents();
+  }
+
+  function prettyEventDate(value) {
+    if (!value) return 'Date to be announced';
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return String(value);
+    return d.toLocaleString(undefined, {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    });
   }
 
   function prettySize(bytes) {
@@ -1856,6 +1999,7 @@ export default function AdminPage() {
     if (tab === 'guides') loadGuides();
     if (tab === 'lessons') loadLessons();
     if (tab === 'pdfs') loadPdfs();
+    if (tab === 'events') loadEvents();
   }, [tab]);
 
   const visibleGroups = TAB_GROUPS.map((g) => ({
@@ -3662,8 +3806,9 @@ export default function AdminPage() {
                   <h2>Educational PDFs</h2>
                   <p className="panel-sub">
                     Upload a PDF once and choose who gets it — existing members, new members, or
-                    both. It shows up in their dashboard under “Educational PDFs”, where they can
-                    read it or download it. You can replace the file or remove it at any time.
+                    both. It appears on the members&apos; PDF page, where they can read it right in
+                    the site. Leave “Download button” on to let them save a copy; switch it off and
+                    only reading is offered. You can replace the file or remove it at any time.
                   </p>
 
                   {pdfsNote && <div className="form-error">{pdfsNote}</div>}
@@ -3783,6 +3928,50 @@ export default function AdminPage() {
                             </span>
                           </div>
                         </div>
+
+                        <div className="form-group">
+                          <label>Download button</label>
+                          <button
+                            type="button"
+                            className={`pdf-dl-switch${
+                              (editingPdf ? !!editingPdf.allow_download : pdfForm.allow_download !== false)
+                                ? ' is-on'
+                                : ''
+                            }`}
+                            aria-pressed={
+                              editingPdf ? !!editingPdf.allow_download : pdfForm.allow_download !== false
+                            }
+                            onClick={() => {
+                              if (editingPdf) {
+                                setEditingPdf({
+                                  ...editingPdf,
+                                  allow_download: !(editingPdf.allow_download !== false),
+                                });
+                              } else {
+                                setPdfForm({
+                                  ...pdfForm,
+                                  allow_download: !(pdfForm.allow_download !== false),
+                                });
+                              }
+                            }}
+                          >
+                            <span className="pdf-dl-track" aria-hidden="true">
+                              <span className="pdf-dl-dot" />
+                            </span>
+                            <span className="pdf-dl-copy">
+                              <b>
+                                {(editingPdf ? !!editingPdf.allow_download : pdfForm.allow_download !== false)
+                                  ? 'Download enabled'
+                                  : 'Download disabled'}
+                              </b>
+                              <em>
+                                {(editingPdf ? !!editingPdf.allow_download : pdfForm.allow_download !== false)
+                                  ? 'Members see a Download button next to “Read”.'
+                                  : 'Members can only read it — no Download button is shown.'}
+                              </em>
+                            </span>
+                          </button>
+                        </div>
                       </div>
                     </div>
 
@@ -3828,6 +4017,7 @@ export default function AdminPage() {
                                 : p.audience === 'new'
                                   ? 'New members only'
                                   : 'Existing members only'}
+                              {p.allow_download === false ? ' · download off' : ' · download on'}
                               {p.published ? '' : ' · hidden'}
                             </em>
                           </div>
@@ -3850,12 +4040,20 @@ export default function AdminPage() {
                                   title: p.title,
                                   description: p.description || '',
                                   audience: p.audience || 'both',
+                                  allow_download: p.allow_download !== false,
                                 });
                                 setPdfForm(EMPTY_PDF);
                                 window.scrollTo({ top: 0, behavior: 'smooth' });
                               }}
                             >
                               Edit
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-glass btn-sm"
+                              onClick={() => togglePdfDownload(p)}
+                            >
+                              {p.allow_download === false ? 'Allow download' : 'Stop download'}
                             </button>
                             <button
                               type="button"
@@ -3868,6 +4066,218 @@ export default function AdminPage() {
                               type="button"
                               className="btn btn-glass btn-sm"
                               onClick={() => removePdf(p)}
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* ================= EVENTS ================= */}
+              {tab === 'events' && (
+                <div className="admin-panel">
+                  <h2>Events</h2>
+                  <p className="panel-sub">
+                    Webinars, meet-ups and live sessions. Whatever you publish here appears on the
+                    home page and inside every member&apos;s dashboard.
+                  </p>
+
+                  {eventsNote && <div className="form-error">{eventsNote}</div>}
+
+                  <form onSubmit={saveEvent}>
+                    <div className="form-section">
+                      <span>{editingEvent ? `Editing: ${editingEvent.title}` : 'Add an event'}</span>
+                    </div>
+
+                    <div className="form-row">
+                      <div className="form-group">
+                        <label>Event title</label>
+                        <input
+                          value={(editingEvent || eventForm).title}
+                          onChange={(e) =>
+                            editingEvent
+                              ? setEditingEvent({ ...editingEvent, title: e.target.value })
+                              : setEventForm({ ...eventForm, title: e.target.value })
+                          }
+                          placeholder="Live market open — London session"
+                        />
+                      </div>
+                      <div className="form-group">
+                        <label>When</label>
+                        <input
+                          type="datetime-local"
+                          value={(editingEvent || eventForm).event_date || ''}
+                          onChange={(e) =>
+                            editingEvent
+                              ? setEditingEvent({ ...editingEvent, event_date: e.target.value })
+                              : setEventForm({ ...eventForm, event_date: e.target.value })
+                          }
+                        />
+                      </div>
+                    </div>
+
+                    <div className="form-group">
+                      <label>Short description</label>
+                      <input
+                        value={(editingEvent || eventForm).description}
+                        onChange={(e) =>
+                          editingEvent
+                            ? setEditingEvent({ ...editingEvent, description: e.target.value })
+                            : setEventForm({ ...eventForm, description: e.target.value })
+                        }
+                        placeholder="What members will learn or do at the event"
+                      />
+                    </div>
+
+                    <div className="form-row">
+                      <div className="form-group">
+                        <label>Place / platform</label>
+                        <input
+                          value={(editingEvent || eventForm).location}
+                          onChange={(e) =>
+                            editingEvent
+                              ? setEditingEvent({ ...editingEvent, location: e.target.value })
+                              : setEventForm({ ...eventForm, location: e.target.value })
+                          }
+                          placeholder="Zoom / Colombo, or Online"
+                        />
+                      </div>
+                      <div className="form-group">
+                        <label>Join link (optional)</label>
+                        <input
+                          value={(editingEvent || eventForm).link}
+                          onChange={(e) =>
+                            editingEvent
+                              ? setEditingEvent({ ...editingEvent, link: e.target.value })
+                              : setEventForm({ ...eventForm, link: e.target.value })
+                          }
+                          placeholder="https://…"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="form-group">
+                      <label>Image URL (optional)</label>
+                      <input
+                        value={(editingEvent || eventForm).image}
+                        onChange={(e) =>
+                          editingEvent
+                            ? setEditingEvent({ ...editingEvent, image: e.target.value })
+                            : setEventForm({ ...eventForm, image: e.target.value })
+                        }
+                        placeholder="https://…/event.jpg"
+                      />
+                    </div>
+
+                    <div className="ev-admin-actions">
+                      <button className="btn btn-primary btn-sm" disabled={eventBusy}>
+                        {eventBusy ? <span className="spinner" /> : editingEvent ? 'Save changes' : 'Publish event'}
+                      </button>
+                      <button
+                        type="button"
+                        className={`btn btn-glass btn-sm${(editingEvent || eventForm).published !== false ? ' is-on' : ''}`}
+                        onClick={() =>
+                          editingEvent
+                            ? setEditingEvent({
+                                ...editingEvent,
+                                published: editingEvent.published === false,
+                              })
+                            : setEventForm({ ...eventForm, published: eventForm.published === false })
+                        }
+                      >
+                        {(editingEvent || eventForm).published !== false ? 'Visible' : 'Hidden'}
+                      </button>
+                      {editingEvent && (
+                        <button
+                          type="button"
+                          className="btn btn-glass btn-sm"
+                          onClick={() => {
+                            setEditingEvent(null);
+                            setEventForm(EMPTY_EVENT);
+                          }}
+                        >
+                          Cancel
+                        </button>
+                      )}
+                    </div>
+                  </form>
+
+                  <div className="form-section" style={{ marginTop: 34 }}>
+                    <span>Upcoming events ({events.length})</span>
+                  </div>
+
+                  {events.length === 0 ? (
+                    <p className="form-hint">
+                      No events yet. Fill in the form above and press “Publish event”.
+                    </p>
+                  ) : (
+                    <div className="ev-admin-list">
+                      {events.map((ev) => (
+                        <div key={ev.id} className="ev-admin-row">
+                          <div className="ev-admin-when">
+                            <b>
+                              {ev.event_date
+                                ? new Date(ev.event_date).toLocaleDateString(undefined, {
+                                    day: '2-digit',
+                                    month: 'short',
+                                  })
+                                : '—'}
+                            </b>
+                            <em>
+                              {ev.event_date
+                                ? new Date(ev.event_date).toLocaleTimeString(undefined, {
+                                    hour: 'numeric',
+                                    minute: '2-digit',
+                                  })
+                                : 'TBA'}
+                            </em>
+                          </div>
+                          <div className="ev-admin-copy">
+                            <b>{ev.title}</b>
+                            <em>
+                              {prettyEventDate(ev.event_date)}
+                              {ev.location ? ` · ${ev.location}` : ''}
+                              {ev.published ? '' : ' · hidden'}
+                            </em>
+                          </div>
+                          <div className="row-actions">
+                            <button
+                              type="button"
+                              className="btn btn-glass btn-sm"
+                              onClick={() => {
+                                setEditingEvent({
+                                  id: ev.id,
+                                  title: ev.title,
+                                  description: ev.description || '',
+                                  location: ev.location || '',
+                                  event_date: ev.event_date
+                                    ? new Date(ev.event_date).toISOString().slice(0, 16)
+                                    : '',
+                                  image: ev.image || '',
+                                  link: ev.link || '',
+                                  published: !!ev.published,
+                                });
+                                setEventForm(EMPTY_EVENT);
+                                window.scrollTo({ top: 0, behavior: 'smooth' });
+                              }}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-glass btn-sm"
+                              onClick={() => toggleEventPublished(ev)}
+                            >
+                              {ev.published ? 'Hide' : 'Show'}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-glass btn-sm"
+                              onClick={() => removeEvent(ev)}
                             >
                               Delete
                             </button>
