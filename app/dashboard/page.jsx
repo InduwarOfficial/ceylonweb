@@ -198,7 +198,7 @@ export default function DashboardPage() {
               <span className="dash-who">
                 <span className="dash-who-avatar">
                   {member.avatar ? (
-                    <img src={member.avatar} alt="" />
+                    <img src={member.avatar} alt="" decoding="async" />
                   ) : (
                     initials(member.name)
                   )}
@@ -249,7 +249,11 @@ export default function DashboardPage() {
 
           <div className="dash-hero-top">
             <span className={`dash-avatar${photoBusy ? ' is-busy' : ''}`}>
-              {member.avatar ? <img src={member.avatar} alt="Your profile picture" /> : initials(member.name)}
+              {member.avatar ? (
+                <img src={member.avatar} alt="Your profile picture" decoding="async" />
+              ) : (
+                initials(member.name)
+              )}
               <label className="dash-avatar-edit" htmlFor="dash-photo-input" title="Change picture">
                 {photoBusy ? (
                   <span className="spinner" />
@@ -499,7 +503,7 @@ export default function DashboardPage() {
                 rel="noreferrer noopener"
               >
                 <span className="dash-plat-logo">
-                  <img src={p.logo} alt="" />
+                  <img src={p.logo} alt="" loading="lazy" decoding="async" />
                 </span>
                 {p.name}
               </a>

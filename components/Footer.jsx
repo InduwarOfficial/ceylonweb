@@ -84,6 +84,8 @@ export default function Footer() {
                       <img
                         src={`/logos/${p.name.toLowerCase()}.png`}
                         alt=""
+                        loading="lazy"
+                        decoding="async"
                         onError={(e) => {
                           e.currentTarget.parentElement.style.display = 'none';
                         }}

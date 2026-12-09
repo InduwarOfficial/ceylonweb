@@ -670,7 +670,7 @@ export default function HomePage() {
                   <div className="fb-who">
                     <span className="fb-avatar">
                       {f.avatar ? (
-                        <img src={f.avatar} alt="" />
+                        <img src={f.avatar} alt="" loading="lazy" decoding="async" />
                       ) : (
                         String(f.name || 'M')
                         .trim()

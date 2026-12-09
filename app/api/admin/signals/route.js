@@ -43,6 +43,12 @@ const setupPayload = () => ({
   message: SETUP_NOTE,
 });
 
+const took = (mail) => {
+  const ms = Number(mail?.ms) || 0;
+  if (!ms) return '';
+  return ms < 1000 ? ` in ${ms} ms` : ` in ${(ms / 1000).toFixed(1)}s`;
+};
+
 function readForm(body = {}) {
   return {
     currency: String(body.currency || '').trim().toUpperCase().slice(0, 24),
@@ -160,8 +166,10 @@ export async function POST(request) {
         failed: mail.failed || 0,
         ...setupPayload(),
         message: test
-          ? `Test signal sent to you (${mail.delivered} address).`
-          : `Signal emailed to ${mail.delivered} member${mail.delivered === 1 ? '' : 's'}.`,
+          ? `Test signal sent to you (${mail.delivered} address)${took(mail)}.`
+          : `Signal emailed to ${mail.delivered} member${
+              mail.delivered === 1 ? '' : 's'
+            }${took(mail)}.`,
       });
     }
 
@@ -184,10 +192,10 @@ export async function POST(request) {
         sent: mail.delivered,
         failed: mail.failed || 0,
         message: test
-          ? `Test signal sent to you (${mail.delivered} address).`
+          ? `Test signal sent to you (${mail.delivered} address)${took(mail)}.`
           : `Signal saved and emailed to ${mail.delivered} member${
               mail.delivered === 1 ? '' : 's'
-            }.`,
+            }${took(mail)}.`,
       });
     }
 
@@ -314,8 +322,10 @@ export async function PUT(request) {
       signal: after || saved,
       sent: mail.delivered,
       message: test
-        ? 'Test update sent to you.'
-        : `Update sent as a reply to ${mail.delivered} member${mail.delivered === 1 ? '' : 's'}.`,
+        ? `Test update sent to you${took(mail)}.`
+        : `Update sent as a reply to ${mail.delivered} member${
+            mail.delivered === 1 ? '' : 's'
+          }${took(mail)}.`,
     });
   } catch (e) {
     console.error('[admin/signals] PUT error:', e);
