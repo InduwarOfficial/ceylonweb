@@ -758,6 +758,27 @@ export default function DashboardPage() {
           </section>
         )}
 
+        {/* ---------- already verified: a quiet confirmation, not a prompt ---------- */}
+        {verify.checked && verify.enabled && verify.verified && (
+          <section className="dash-section" id="verify">
+            <div className="dash-verify is-ok">
+              <span className="dash-verify-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="m8 12.4 2.6 2.6L16 9.6" />
+                </svg>
+              </span>
+              <div className="dash-verify-copy">
+                <b>Email verified</b>
+                <p>
+                  <strong>{verify.email || member.email}</strong> is confirmed — nothing else to do
+                  here.
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
+
         {/* ---------- events ---------- */}
         <section className="dash-section" id="events">
           <SectionBar

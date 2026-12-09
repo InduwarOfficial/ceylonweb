@@ -16756,3 +16756,28 @@ html[data-homedark='on'] .navbar .nav-strip {
     grid-template-columns: 1fr;
   }
 }
+
+/* R53 — the already-verified line is a calm green, not a warning */
+.dash-verify.is-ok {
+  background: linear-gradient(135deg, #ffffff, #f6fdf8 60%, #f2fbf4);
+  border-color: rgba(34, 168, 96, 0.28);
+  padding: 16px 22px;
+}
+
+.dash-verify.is-ok .dash-verify-icon {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  color: #1d9e5b;
+  background: rgba(34, 168, 96, 0.1);
+  border-color: rgba(34, 168, 96, 0.22);
+}
+
+.dash-verify.is-ok .dash-verify-copy b {
+  font-size: 15px;
+}
+
+.dash-verify.is-ok .dash-verify-copy p {
+  margin-top: 2px;
+  font-size: 14px;
+}
