@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { backgroundLogo, fitImage } from '../../lib/image';
 import { ADMIN_SECTIONS } from '../../lib/adminSections';
 import { SITE_IMAGES } from '../../lib/siteImages';
+import { signalPreview, audienceLabel, SIGNAL_AUDIENCES } from '../../lib/signals';
 
 const PLATFORMS = ['Exness', 'Neex', 'Binance', 'Mexc', 'Weex'];
 
@@ -26,6 +27,7 @@ const ICONS = {
   lessons: 'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5V5.5Zm3.5 1.5h8M7.5 10h6',
   pdfs: 'M7 3h7l4 4v14H7V3Zm7 0v4h4M9.5 12.5h5M9.5 16h3.5',
   events: 'M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5V19H4V6.5ZM4 10h16M8 3v4m8-4v4M8.5 13.5h3v3h-3z',
+  signals: 'M3 17.5 9 11l4 4 7.5-7.5M21 7.5h-4.5M21 7.5V12',
   images: 'M4 5h16v14H4zM4 15l4.5-4.5 3 3L15 9l5 5M8 9.2a1.1 1.1 0 1 0 0-2.2 1.1 1.1 0 0 0 0 2.2Z',
   admins: 'M12 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-7 8v-1a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v1M17 8.5l1.5 1.5L21 7.5',
 };
@@ -61,6 +63,7 @@ const TAB_GROUPS = [
       { id: 'lessons', label: 'Lessons' },
       { id: 'pdfs', label: 'Educational PDFs' },
       { id: 'events', label: 'Events' },
+      { id: 'signals', label: 'Signals' },
       { id: 'ai', label: 'AI & Bot' },
     ],
   },
@@ -341,7 +344,22 @@ export default function AdminPage() {
     published: true,
   };
   const [events, setEvents] = useState([]);
+  const [signals, setSignals] = useState([]);
+  const [signalsNote, setSignalsNote] = useState('');
+  const [signalBusy, setSignalBusy] = useState('');
+  const [editingSignal, setEditingSignal] = useState(null);
   const [eventsNote, setEventsNote] = useState('');
+  const EMPTY_SIGNAL = {
+    currency: '',
+    direction: 'BUY',
+    entry_price: '',
+    take_profit_1: '',
+    take_profit_2: '',
+    take_profit_3: '',
+    stop_loss: '',
+    audience: 'both',
+  };
+  const [signalForm, setSignalForm] = useState(EMPTY_SIGNAL);
   const [eventForm, setEventForm] = useState(EMPTY_EVENT);
   const [eventBusy, setEventBusy] = useState(false);
   const [editingEvent, setEditingEvent] = useState(null);
@@ -1764,6 +1782,179 @@ export default function AdminPage() {
     });
   }
 
+  /* ---------------- Signals ---------------- */
+  async function loadSignals() {
+    setSignalsNote('');
+    try {
+      const res = await adminFetch('/api/admin/signals');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setSignalsNote(data.error || 'Could not load the saved signals.');
+        return;
+      }
+      setSignals(data.signals || []);
+      if (data.setupRequired) {
+        setSignalsNote('Run supabase/INSTALL-ALL.sql once to add the signals table.');
+      }
+    } catch {
+      setSignalsNote('Could not load the saved signals.');
+    }
+  }
+
+  const currentSignal = editingSignal || signalForm;
+
+  function setSignalField(key, value) {
+    if (editingSignal) setEditingSignal({ ...editingSignal, [key]: value });
+    else setSignalForm({ ...signalForm, [key]: value });
+  }
+
+  function resetSignalForm() {
+    setEditingSignal(null);
+    setSignalForm(EMPTY_SIGNAL);
+    setSignalsNote('');
+  }
+
+  function signalPayload(extra = {}) {
+    const src = editingSignal || signalForm;
+    return {
+      currency: src.currency,
+      direction: src.direction,
+      entry_price: src.entry_price,
+      take_profit_1: src.take_profit_1,
+      take_profit_2: src.take_profit_2,
+      take_profit_3: src.take_profit_3,
+      stop_loss: src.stop_loss,
+      audience: src.audience,
+      ...extra,
+    };
+  }
+
+  async function sendSignal({ test = false } = {}) {
+    setSignalsNote('');
+    if (!signalForm.currency.trim()) {
+      flash(null, 'Type the currency first — GOLD, EURUSD…');
+      return;
+    }
+    setSignalBusy(test ? 'test' : 'new');
+    try {
+      const res = await adminFetch('/api/admin/signals', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(signalPayload({ test })),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        flash(null, data.error || 'Could not send that signal.');
+        return;
+      }
+      flash(data.warning ? `${data.message} ${data.warning}` : data.message);
+      if (!test) {
+        setSignalForm(EMPTY_SIGNAL);
+        loadSignals();
+      }
+    } catch {
+      flash(null, 'Could not send that signal.');
+    } finally {
+      setSignalBusy('');
+    }
+  }
+
+  async function saveSignalEdit({ resend = false } = {}) {
+    if (!editingSignal) return;
+    setSignalsNote('');
+    setSignalBusy(resend ? 'reply' : 'save');
+    try {
+      const res = await adminFetch('/api/admin/signals', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(signalPayload({ id: editingSignal.id, resend })),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        flash(null, data.error || 'Could not update that signal.');
+        return;
+      }
+      flash(data.warning ? `${data.message} ${data.warning}` : data.message);
+      setEditingSignal(null);
+      setSignalForm(EMPTY_SIGNAL);
+      loadSignals();
+    } catch {
+      flash(null, 'Could not update that signal.');
+    } finally {
+      setSignalBusy('');
+    }
+  }
+
+  async function emailSignalAgain(signal) {
+    setSignalBusy(`again-${signal.id}`);
+    try {
+      const res = await adminFetch('/api/admin/signals', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: signal.id,
+          resend: true,
+          currency: signal.currency,
+          direction: signal.direction,
+          entry_price: signal.entry_price,
+          take_profit_1: signal.take_profit_1,
+          take_profit_2: signal.take_profit_2,
+          take_profit_3: signal.take_profit_3,
+          stop_loss: signal.stop_loss,
+          audience: signal.audience,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        flash(null, data.error || 'Could not email that signal.');
+        return;
+      }
+      flash(data.warning ? `${data.message} ${data.warning}` : data.message);
+      loadSignals();
+    } catch {
+      flash(null, 'Could not email that signal.');
+    } finally {
+      setSignalBusy('');
+    }
+  }
+
+  async function removeSignal(signal) {
+    if (!window.confirm(`Delete the ${signal.currency} ${signal.direction} signal?`)) return;
+    const res = await adminFetch(`/api/admin/signals?id=${encodeURIComponent(signal.id)}`, {
+      method: 'DELETE',
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      flash(null, data.error || 'Could not remove that signal.');
+      return;
+    }
+    flash(data.message || 'Signal removed.');
+    if (editingSignal?.id === signal.id) resetSignalForm();
+    loadSignals();
+  }
+
+  function copySignalText() {
+    const text = signalPreview(currentSignal);
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).then(
+        () => flash('Signal text copied — paste it into the group.'),
+        () => flash(null, 'Could not copy. Select the text and copy it manually.')
+      );
+    }
+  }
+
+  function prettyWhen(value) {
+    if (!value) return '—';
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return '—';
+    return d.toLocaleString(undefined, {
+      day: '2-digit',
+      month: 'short',
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+  }
+
   function prettySize(bytes) {
     const n = Number(bytes) || 0;
     if (!n) return 'PDF';
@@ -2000,6 +2191,7 @@ export default function AdminPage() {
     if (tab === 'lessons') loadLessons();
     if (tab === 'pdfs') loadPdfs();
     if (tab === 'events') loadEvents();
+    if (tab === 'signals') loadSignals();
   }, [tab]);
 
   const visibleGroups = TAB_GROUPS.map((g) => ({
@@ -4278,6 +4470,274 @@ export default function AdminPage() {
                               type="button"
                               className="btn btn-glass btn-sm"
                               onClick={() => removeEvent(ev)}
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* ================= SIGNALS ================= */}
+              {tab === 'signals' && (
+                <div className="admin-panel">
+                  <h2>Signals</h2>
+                  <p className="panel-sub">
+                    Write the trade once, choose who should hear about it, and send. The email goes
+                    out a single time to the address each member registered with. Editing a saved
+                    signal and pressing “Save &amp; email update” sends the change as a reply to the
+                    same email, so every member keeps one clean thread in their inbox.
+                  </p>
+
+                  {signalsNote && <div className="form-error">{signalsNote}</div>}
+
+                  <div className="sig-form-grid">
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (editingSignal) saveSignalEdit({ resend: true });
+                        else sendSignal();
+                      }}
+                    >
+                      <div className="form-section">
+                        <span>
+                          {editingSignal
+                            ? `Editing: ${editingSignal.currency} ${editingSignal.direction}`
+                            : 'New signal'}
+                        </span>
+                      </div>
+
+                      <div className="form-row">
+                        <div className="form-group">
+                          <label>Currency</label>
+                          <input
+                            value={currentSignal.currency}
+                            onChange={(e) => setSignalField('currency', e.target.value.toUpperCase())}
+                            placeholder="GOLD"
+                            maxLength={24}
+                          />
+                        </div>
+                        <div className="form-group">
+                          <label>Direction</label>
+                          <div className="sig-dir">
+                            {['BUY', 'SELL'].map((d) => (
+                              <button
+                                type="button"
+                                key={d}
+                                className={`sig-dir-btn${currentSignal.direction === d ? ' is-on' : ''} ${
+                                  d === 'BUY' ? 'is-buy' : 'is-sell'
+                                }`}
+                                onClick={() => setSignalField('direction', d)}
+                              >
+                                {d}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="form-group">
+                        <label>Entry price</label>
+                        <input
+                          value={currentSignal.entry_price}
+                          onChange={(e) => setSignalField('entry_price', e.target.value)}
+                          placeholder="3778 - 3775"
+                        />
+                      </div>
+
+                      <div className="form-row">
+                        <div className="form-group">
+                          <label>TP 1</label>
+                          <input
+                            value={currentSignal.take_profit_1}
+                            onChange={(e) => setSignalField('take_profit_1', e.target.value)}
+                            placeholder="3781"
+                          />
+                        </div>
+                        <div className="form-group">
+                          <label>TP 2</label>
+                          <input
+                            value={currentSignal.take_profit_2}
+                            onChange={(e) => setSignalField('take_profit_2', e.target.value)}
+                            placeholder="3800"
+                          />
+                        </div>
+                        <div className="form-group">
+                          <label>TP 3</label>
+                          <input
+                            value={currentSignal.take_profit_3}
+                            onChange={(e) => setSignalField('take_profit_3', e.target.value)}
+                            placeholder="HOLD"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="form-group">
+                        <label>Stop loss</label>
+                        <input
+                          value={currentSignal.stop_loss}
+                          onChange={(e) => setSignalField('stop_loss', e.target.value)}
+                          placeholder="3773"
+                        />
+                      </div>
+
+                      <div className="form-group">
+                        <label>Send to</label>
+                        <div className="sig-aud">
+                          {SIGNAL_AUDIENCES.map((opt) => {
+                            const aud = currentSignal.audience || 'both';
+                            const on = aud === 'both' || aud === opt.key;
+                            return (
+                              <button
+                                type="button"
+                                key={opt.key}
+                                className={`sig-aud-btn${on ? ' is-on' : ''}`}
+                                onClick={() => {
+                                  const hasNew = aud === 'both' || aud === 'new';
+                                  const hasExisting = aud === 'both' || aud === 'existing';
+                                  const nextNew = opt.key === 'new' ? !hasNew : hasNew;
+                                  const nextExisting = opt.key === 'existing' ? !hasExisting : hasExisting;
+                                  if (!nextNew && !nextExisting) return; // keep at least one
+                                  const next =
+                                    nextNew && nextExisting ? 'both' : nextNew ? 'new' : 'existing';
+                                  setSignalField('audience', next);
+                                }}
+                              >
+                                <span className="sig-aud-tick" aria-hidden="true">
+                                  {on ? '✓' : ''}
+                                </span>
+                                {opt.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <p className="field-hint">
+                          {audienceLabel(currentSignal.audience)} — every one of them gets this email
+                          once, at the address they registered with.
+                        </p>
+                      </div>
+
+                      <div className="sig-actions">
+                        {editingSignal ? (
+                          <>
+                            <button
+                              className="btn btn-primary btn-sm"
+                              disabled={!!signalBusy}
+                              type="submit"
+                            >
+                              {signalBusy === 'reply' ? <span className="spinner" /> : 'Save & email update'}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-glass btn-sm"
+                              disabled={!!signalBusy}
+                              onClick={() => saveSignalEdit({ resend: false })}
+                            >
+                              {signalBusy === 'save' ? <span className="spinner" /> : 'Save only'}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-glass btn-sm"
+                              disabled={!!signalBusy}
+                              onClick={resetSignalForm}
+                            >
+                              Cancel
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <button className="btn btn-primary btn-sm" disabled={!!signalBusy}>
+                              {signalBusy === 'new' ? <span className="spinner" /> : 'Send signal'}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-glass btn-sm"
+                              disabled={!!signalBusy}
+                              onClick={() => sendSignal({ test: true })}
+                            >
+                              {signalBusy === 'test' ? <span className="spinner" /> : 'Send test to me'}
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </form>
+
+                    <div className="sig-preview">
+                      <div className="sig-preview-head">
+                        <span>Member email preview</span>
+                        <button type="button" className="btn btn-glass btn-sm" onClick={copySignalText}>
+                          Copy text
+                        </button>
+                      </div>
+                      <pre className="sig-preview-body">{signalPreview(currentSignal)}</pre>
+                      <p className="sig-preview-note">
+                        Subject: <b>Ceylon Traders VIP SIGNAL — {currentSignal.currency || 'GOLD'}{' '}
+                        {currentSignal.direction || 'BUY'}</b>
+                        <br />
+                        Sent once per member, blind-copied so no address is ever visible to another
+                        member.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="form-section" style={{ marginTop: 34 }}>
+                    <span>Saved signals ({signals.length})</span>
+                  </div>
+
+                  {signals.length === 0 ? (
+                    <p className="form-hint">
+                      Nothing sent yet. Fill the form and press “Send signal” — it is saved here as
+                      soon as it goes out.
+                    </p>
+                  ) : (
+                    <div className="sig-list">
+                      {signals.map((sg) => (
+                        <div key={sg.id} className="sig-row">
+                          <span
+                            className={`sig-badge ${sg.direction === 'SELL' ? 'is-sell' : 'is-buy'}`}
+                          >
+                            {sg.direction}
+                          </span>
+                          <div className="sig-copy">
+                            <b>
+                              {sg.currency} {sg.direction}
+                              {sg.entry_price ? ` · entry ${sg.entry_price}` : ''}
+                            </b>
+                            <em>
+                              {audienceLabel(sg.audience)}
+                              {' · '}
+                              {sg.send_count > 0
+                                ? `emailed ${sg.send_count}× · last ${prettyWhen(sg.last_sent_at)}`
+                                : 'not emailed yet'}
+                            </em>
+                          </div>
+                          <div className="row-actions">
+                            <button
+                              type="button"
+                              className="btn btn-glass btn-sm"
+                              onClick={() => {
+                                setEditingSignal({ ...sg });
+                                setSignalsNote('');
+                                window.scrollTo({ top: 0, behavior: 'smooth' });
+                              }}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-glass btn-sm"
+                              disabled={signalBusy === `again-${sg.id}`}
+                              onClick={() => emailSignalAgain(sg)}
+                            >
+                              {signalBusy === `again-${sg.id}` ? <span className="spinner" /> : 'Email again'}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-glass btn-sm"
+                              onClick={() => removeSignal(sg)}
                             >
                               Delete
                             </button>

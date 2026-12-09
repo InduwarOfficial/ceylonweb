@@ -447,6 +447,31 @@ create table if not exists public.events (
 
 create index if not exists events_date_idx on public.events (event_date);
 
+-- ----------------------------------------------------------------------------
+--  9e. SIGNALS — a trade idea the admin writes once and emails to members.
+--      Editing a saved signal can email the change again; that second mail is
+--      sent as a reply to the first, so one signal stays one inbox thread.
+-- ----------------------------------------------------------------------------
+create table if not exists public.signals (
+  id              uuid primary key default gen_random_uuid(),
+  currency        text not null,
+  direction       text not null default 'BUY',
+  entry_price     text default '',
+  take_profit_1   text default '',
+  take_profit_2   text default '',
+  take_profit_3   text default '',
+  stop_loss       text default '',
+  audience        text not null default 'both',
+  subject         text default '',
+  email_thread_id text default '',
+  send_count      int  not null default 0,
+  last_sent_at    timestamptz,
+  created_at      timestamptz not null default now(),
+  updated_at      timestamptz not null default now()
+);
+
+create index if not exists signals_created_idx on public.signals (created_at desc);
+
 
 
 -- ============================================================================
@@ -472,6 +497,7 @@ alter table public.lesson_replies         enable row level security;
 alter table public.education_pdfs         enable row level security;
 alter table public.pdf_reads             enable row level security;
 alter table public.events                 enable row level security;
+alter table public.signals                enable row level security;
 
 grant all privileges on all tables    in schema public to service_role;
 grant all privileges on all sequences in schema public to service_role;
@@ -501,6 +527,7 @@ union all select 'lesson_replies',         count(*) from public.lesson_replies
 union all select 'education_pdfs',         count(*) from public.education_pdfs
 union all select 'pdf_reads',              count(*) from public.pdf_reads
 union all select 'events',                 count(*) from public.events
+union all select 'signals',                count(*) from public.signals
 order by table_name;
 
 -- every settings column the site expects (should be 37 rows)

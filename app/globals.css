@@ -15003,3 +15003,220 @@ html[data-homedark='on'] .navbar .nav-strip {
   background: rgba(52, 199, 89, 0.1);
   color: #0b6b52;
 }
+
+/* ============================================================
+   R48b — Admin → Signals. Write the trade once, preview the exact
+   email on the right, send it to the members who should see it.
+   ============================================================ */
+
+.sig-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 0.86fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.sig-form-grid form {
+  min-width: 0;
+}
+
+.sig-dir {
+  display: flex;
+  gap: 8px;
+}
+
+.sig-dir-btn {
+  flex: 1 1 0;
+  height: 42px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ink-4);
+  cursor: pointer;
+  transition: background 0.2s var(--ease), border-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.sig-dir-btn.is-buy.is-on {
+  background: rgba(52, 199, 89, 0.12);
+  border-color: rgba(52, 199, 89, 0.45);
+  color: #0b6b52;
+}
+
+.sig-dir-btn.is-sell.is-on {
+  background: rgba(255, 59, 48, 0.1);
+  border-color: rgba(255, 59, 48, 0.4);
+  color: #a12a22;
+}
+
+.sig-aud {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sig-aud-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-3);
+  cursor: pointer;
+  transition: border-color 0.2s var(--ease), background 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.sig-aud-btn.is-on {
+  background: #1d1d1f;
+  border-color: #1d1d1f;
+  color: #fff;
+}
+
+.sig-aud-tick {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  font-size: 9px;
+  line-height: 1;
+  border: 1px solid currentColor;
+  opacity: 0.7;
+}
+
+.sig-aud-btn.is-on .sig-aud-tick {
+  opacity: 1;
+}
+
+.sig-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+
+.sig-preview {
+  position: sticky;
+  top: 20px;
+  border-radius: 18px;
+  border: 1px solid var(--line-soft);
+  background: var(--bg-soft);
+  padding: 16px;
+}
+
+.sig-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.sig-preview-head span {
+  white-space: nowrap;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-4);
+}
+
+.sig-preview-body {
+  margin: 0;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: #111113;
+  color: #f2f2f4;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-x: auto;
+}
+
+.sig-preview-note {
+  margin-top: 12px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--ink-4);
+}
+
+.sig-preview-note b {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.sig-list {
+  display: grid;
+  gap: 10px;
+}
+
+.sig-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--line-soft);
+  background: #fff;
+  flex-wrap: wrap;
+}
+
+.sig-badge {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 52px;
+  height: 30px;
+  border-radius: 9px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.sig-badge.is-buy {
+  background: rgba(52, 199, 89, 0.14);
+  color: #0b6b52;
+}
+
+.sig-badge.is-sell {
+  background: rgba(255, 59, 48, 0.12);
+  color: #a12a22;
+}
+
+.sig-copy {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.sig-copy b {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.sig-copy em {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  font-style: normal;
+  color: var(--ink-4);
+}
+
+@media (max-width: 1080px) {
+  .sig-form-grid {
+    grid-template-columns: 1fr;
+  }
+  .sig-preview {
+    position: static;
+  }
+}
