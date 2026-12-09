@@ -472,6 +472,37 @@ create table if not exists public.signals (
 
 create index if not exists signals_created_idx on public.signals (created_at desc);
 
+-- ----------------------------------------------------------------------------
+--  9f. Who a lesson is for (new members / existing members / both) — the same
+--      switch the PDF library and signals use.
+-- ----------------------------------------------------------------------------
+alter table public.lessons
+  add column if not exists audience text not null default 'both';
+
+-- ----------------------------------------------------------------------------
+--  9g. EVENT PHOTOS — an event can carry one picture or a whole set. Each
+--      photo can be liked by a signed-in member (one like per member).
+-- ----------------------------------------------------------------------------
+create table if not exists public.event_images (
+  id         uuid primary key default gen_random_uuid(),
+  event_id   uuid not null references public.events(id) on delete cascade,
+  data       text not null,
+  position   int  not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists event_images_event_idx on public.event_images (event_id, position);
+
+create table if not exists public.event_likes (
+  id         uuid primary key default gen_random_uuid(),
+  image_id   uuid not null references public.event_images(id) on delete cascade,
+  member_id  uuid not null,
+  created_at timestamptz not null default now(),
+  unique (image_id, member_id)
+);
+
+create index if not exists event_likes_image_idx on public.event_likes (image_id);
+
 
 
 -- ============================================================================
@@ -498,6 +529,8 @@ alter table public.education_pdfs         enable row level security;
 alter table public.pdf_reads             enable row level security;
 alter table public.events                 enable row level security;
 alter table public.signals                enable row level security;
+alter table public.event_images           enable row level security;
+alter table public.event_likes            enable row level security;
 
 grant all privileges on all tables    in schema public to service_role;
 grant all privileges on all sequences in schema public to service_role;
@@ -528,6 +561,8 @@ union all select 'education_pdfs',         count(*) from public.education_pdfs
 union all select 'pdf_reads',              count(*) from public.pdf_reads
 union all select 'events',                 count(*) from public.events
 union all select 'signals',                count(*) from public.signals
+union all select 'event_images',           count(*) from public.event_images
+union all select 'event_likes',            count(*) from public.event_likes
 order by table_name;
 
 -- every settings column the site expects (should be 37 rows)

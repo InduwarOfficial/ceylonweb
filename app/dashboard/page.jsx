@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { SocialRow, SOCIALS, WhatsAppIcon, TelegramIcon } from '../../components/SocialIcons';
 import SectionBar from '../../components/SectionBar';
+import EventPhotos from '../../components/EventPhotos';
 import { profilePhoto } from '../../lib/image';
 import { platformUrl } from '../../lib/platformLinks';
 
@@ -700,6 +701,7 @@ export default function DashboardPage() {
                         </svg>
                       </a>
                     )}
+                    {ev.photos?.length > 0 && <EventPhotos photos={ev.photos} />}
                   </article>
                 );
               })}

@@ -3,7 +3,7 @@ import Logo from '../../components/Logo';
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { backgroundLogo, fitImage } from '../../lib/image';
+import { backgroundLogo, fitImage, photoForUpload } from '../../lib/image';
 import { ADMIN_SECTIONS } from '../../lib/adminSections';
 import { SITE_IMAGES } from '../../lib/siteImages';
 import { signalPreview, audienceLabel, SIGNAL_AUDIENCES } from '../../lib/signals';
@@ -311,7 +311,13 @@ export default function AdminPage() {
   const [lessons, setLessons] = useState([]);
   const [lessonQuestions, setLessonQuestions] = useState([]);
   const [lessonsNote, setLessonsNote] = useState('');
-  const [lessonForm, setLessonForm] = useState({ title: '', youtube_url: '', summary: '', thumbnail: '' });
+  const [lessonForm, setLessonForm] = useState({
+    title: '',
+    youtube_url: '',
+    summary: '',
+    thumbnail: '',
+    audience: 'both',
+  });
   const [lessonBusy, setLessonBusy] = useState(false);
   const [editingLesson, setEditingLesson] = useState(null);
   const [replyDraft, setReplyDraft] = useState({});
@@ -363,6 +369,8 @@ export default function AdminPage() {
   const [signalForm, setSignalForm] = useState(EMPTY_SIGNAL);
   const [eventForm, setEventForm] = useState(EMPTY_EVENT);
   const [eventBusy, setEventBusy] = useState(false);
+  const [eventPhotos, setEventPhotos] = useState([]); // freshly picked, not saved yet
+  const [eventPhotoBusy, setEventPhotoBusy] = useState(false);
   const [editingEvent, setEditingEvent] = useState(null);
   const [guidesNote, setGuidesNote] = useState('');
   const [guideBusy, setGuideBusy] = useState(false);
@@ -1373,6 +1381,7 @@ export default function AdminPage() {
           youtube_url: editingLesson.youtube_url,
           thumbnail: editingLesson.thumbnail,
           summary: editingLesson.summary,
+          audience: editingLesson.audience || 'both',
         }
       : lessonForm;
     if (!String(payload.title || '').trim()) {
@@ -1396,7 +1405,7 @@ export default function AdminPage() {
         return;
       }
       flash(data.message || 'Lesson saved.');
-      setLessonForm({ title: '', youtube_url: '', summary: '', thumbnail: '' });
+      setLessonForm({ title: '', youtube_url: '', summary: '', thumbnail: '', audience: 'both' });
       setEditingLesson(null);
       loadLessons();
     } catch {
@@ -1696,6 +1705,62 @@ export default function AdminPage() {
     }
   }
 
+  // Pick one or many pictures, shrink each on the admin's device, keep them
+  // as data URLs until the event is saved.
+  async function pickEventPhotos(e) {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    setEventPhotoBusy(true);
+    setEventsNote('');
+    try {
+      const picked = [];
+      const room = 10 - eventPhotos.length;
+      for (const file of files.slice(0, Math.max(0, room))) {
+        try {
+          picked.push(await photoForUpload(file));
+        } catch (err) {
+          flash(null, `${file.name}: ${err.message}`);
+        }
+      }
+      if (files.length > room) {
+        flash(null, '10 photos per event is the limit — the extra ones were skipped.');
+      }
+      setEventPhotos((list) => [...list, ...picked].slice(0, 10));
+    } catch (err) {
+      flash(null, err.message || 'Could not read those pictures.');
+    } finally {
+      setEventPhotoBusy(false);
+      e.target.value = '';
+    }
+  }
+
+  async function removeEventPhoto(photo) {
+    if (!photo?.id) return;
+    setEventBusy(true);
+    try {
+      const res = await adminFetch(`/api/admin/events?photo=${encodeURIComponent(photo.id)}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        flash(null, data.error || 'Could not remove that photo.');
+        return;
+      }
+      flash('Photo removed.');
+      if (editingEvent) {
+        setEditingEvent({
+          ...editingEvent,
+          photos: (editingEvent.photos || []).filter((x) => x.id !== photo.id),
+        });
+      }
+      loadEvents();
+    } catch {
+      flash(null, 'Could not remove that photo.');
+    } finally {
+      setEventBusy(false);
+    }
+  }
+
   async function saveEvent(e) {
     e?.preventDefault();
     setEventsNote('');
@@ -1715,6 +1780,7 @@ export default function AdminPage() {
       link: src.link || '',
       published: src.published !== false,
     };
+    if (eventPhotos.length) payload.photos = eventPhotos;
     if (editingEvent) payload.id = editingEvent.id;
 
     setEventBusy(true);
@@ -1729,8 +1795,9 @@ export default function AdminPage() {
         flash(null, data.error || 'Could not save that event.');
         return;
       }
-      flash(editingEvent ? 'Event updated.' : 'Event published.');
+      flash(data.message || (editingEvent ? 'Event updated.' : 'Event published.'));
       setEventForm(EMPTY_EVENT);
+      setEventPhotos([]);
       setEditingEvent(null);
       loadEvents();
     } catch {
@@ -3790,6 +3857,54 @@ export default function AdminPage() {
                             placeholder="What this lesson covers"
                           />
                         </div>
+
+                        <div className="form-group">
+                          <label>Who can watch it</label>
+                          <div className="sig-aud">
+                            {SIGNAL_AUDIENCES.map((opt) => {
+                              const aud =
+                                (editingLesson ? editingLesson.audience : lessonForm.audience) ||
+                                'both';
+                              const on = aud === 'both' || aud === opt.key;
+                              return (
+                                <button
+                                  type="button"
+                                  key={opt.key}
+                                  className={`sig-aud-btn${on ? ' is-on' : ''}`}
+                                  onClick={() => {
+                                    const hasNew = aud === 'both' || aud === 'new';
+                                    const hasExisting = aud === 'both' || aud === 'existing';
+                                    const nextNew = opt.key === 'new' ? !hasNew : hasNew;
+                                    const nextExisting =
+                                      opt.key === 'existing' ? !hasExisting : hasExisting;
+                                    if (!nextNew && !nextExisting) return;
+                                    const next =
+                                      nextNew && nextExisting
+                                        ? 'both'
+                                        : nextNew
+                                          ? 'new'
+                                          : 'existing';
+                                    if (editingLesson)
+                                      setEditingLesson({ ...editingLesson, audience: next });
+                                    else setLessonForm({ ...lessonForm, audience: next });
+                                  }}
+                                >
+                                  <span className="sig-aud-tick" aria-hidden="true">
+                                    {on ? '✓' : ''}
+                                  </span>
+                                  {opt.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <p className="field-hint">
+                            {audienceLabel(
+                              (editingLesson ? editingLesson.audience : lessonForm.audience) ||
+                                'both'
+                            )}{' '}
+                            will see this lesson on the Lessons page.
+                          </p>
+                        </div>
                       </div>
                     </div>
 
@@ -3801,7 +3916,16 @@ export default function AdminPage() {
                         <button
                           type="button"
                           className="btn btn-glass btn-sm"
-                          onClick={() => setEditingLesson(null)}
+                          onClick={() => {
+                            setEditingLesson(null);
+                            setLessonForm({
+                              title: '',
+                              youtube_url: '',
+                              summary: '',
+                              thumbnail: '',
+                              audience: 'both',
+                            });
+                          }}
                         >
                           Cancel
                         </button>
@@ -3826,7 +3950,11 @@ export default function AdminPage() {
                           </span>
                           <div className="lesson-admin-copy">
                             <b>{l.title}</b>
-                            <em>{l.published ? 'Live for members' : 'Hidden'}</em>
+                            <em>
+                              {l.published ? 'Live for members' : 'Hidden'}
+                              {' · '}
+                              {audienceLabel(l.audience || 'both')}
+                            </em>
                           </div>
                           <div className="row-actions">
                             <button
@@ -4375,6 +4503,95 @@ export default function AdminPage() {
                       />
                     </div>
 
+                    <div className="form-group">
+                      <label>Event photos — one or many</label>
+                      <label className={`ev-pick${eventPhotoBusy ? ' is-busy' : ''}`}>
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          multiple
+                          hidden
+                          onChange={pickEventPhotos}
+                          disabled={eventPhotoBusy}
+                        />
+                        <span className="ev-pick-icon" aria-hidden="true">
+                          {eventPhotoBusy ? (
+                            <span className="spinner" />
+                          ) : (
+                            <svg viewBox="0 0 24 24">
+                              <path
+                                d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.6"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                            </svg>
+                          )}
+                        </span>
+                        <span className="ev-pick-copy">
+                          <b>
+                            {eventPhotoBusy
+                              ? 'Shrinking your pictures…'
+                              : 'Choose photos — pick as many as you like'}
+                          </b>
+                          <em>Up to 10 · JPG, PNG or WebP · they are resized automatically</em>
+                        </span>
+                      </label>
+
+                      {eventPhotos.length > 0 && (
+                        <>
+                          <div className="ev-pick-strip">
+                            {eventPhotos.map((src, i) => (
+                              <span className="ev-pick-shot" key={`${i}-${src.length}`}>
+                                <img src={src} alt="" />
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setEventPhotos((list) => list.filter((_, x) => x !== i))
+                                  }
+                                  aria-label="Remove this photo"
+                                >
+                                  ×
+                                </button>
+                              </span>
+                            ))}
+                          </div>
+                          <p className="field-hint">
+                            {eventPhotos.length} photo{eventPhotos.length === 1 ? '' : 's'} ready —
+                            they go live when you press{' '}
+                            {editingEvent ? '“Save changes”' : '“Publish event”'}.
+                          </p>
+                        </>
+                      )}
+                    </div>
+
+                    {editingEvent && (editingEvent.photos || []).length > 0 && (
+                      <div className="form-group">
+                        <label>Photos already on this event</label>
+                        <div className="ev-pick-strip">
+                          {editingEvent.photos.map((ph) => (
+                            <span className="ev-pick-shot is-saved" key={ph.id}>
+                              <img src={ph.url} alt="" />
+                              <em>{ph.likes || 0} ♥</em>
+                              <button
+                                type="button"
+                                onClick={() => removeEventPhoto(ph)}
+                                aria-label="Delete this photo"
+                              >
+                                ×
+                              </button>
+                            </span>
+                          ))}
+                        </div>
+                        <p className="field-hint">
+                          The × deletes a photo for good. To add more, choose them above and press
+                          “Save changes”.
+                        </p>
+                      </div>
+                    )}
+
                     <div className="ev-admin-actions">
                       <button className="btn btn-primary btn-sm" disabled={eventBusy}>
                         {eventBusy ? <span className="spinner" /> : editingEvent ? 'Save changes' : 'Publish event'}
@@ -4443,6 +4660,9 @@ export default function AdminPage() {
                             <em>
                               {prettyEventDate(ev.event_date)}
                               {ev.location ? ` · ${ev.location}` : ''}
+                              {ev.photos?.length
+                                ? ` · ${ev.photos.length} photo${ev.photos.length === 1 ? '' : 's'}`
+                                : ''}
                               {ev.published ? '' : ' · hidden'}
                             </em>
                           </div>
@@ -4462,8 +4682,10 @@ export default function AdminPage() {
                                   image: ev.image || '',
                                   link: ev.link || '',
                                   published: !!ev.published,
+                                  photos: ev.photos || [],
                                 });
                                 setEventForm(EMPTY_EVENT);
+                                setEventPhotos([]);
                                 window.scrollTo({ top: 0, behavior: 'smooth' });
                               }}
                             >

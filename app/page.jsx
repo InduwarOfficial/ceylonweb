@@ -12,6 +12,7 @@ import { SocialRow, YouTubeIcon } from '../components/SocialIcons';
 import SiteImage from '../components/SiteImage';
 import { platformUrl } from '../lib/platformLinks';
 import MarketTape from '../components/MarketTape';
+import EventPhotos from '../components/EventPhotos';
 
 const PLATFORMS = [
   {
@@ -864,6 +865,12 @@ export default function HomePage() {
                             />
                           </svg>
                         </a>
+                      )}
+                      {ev.photos?.length > 0 && (
+                        <EventPhotos
+                          photos={ev.photos}
+                          onNeedsAuth={() => openAuth('signin')}
+                        />
                       )}
                     </article>
                   </Reveal>

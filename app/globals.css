@@ -15862,3 +15862,527 @@ html[data-homedark='on'] .navbar .nav-strip {
     opacity: 0.45;
   }
 }
+
+/* ==========================================================
+   R52 — Event photo galleries
+   Big, calm, animated. The small grid is only the doorway;
+   the real picture opens full screen with a zoom.
+   ========================================================== */
+
+/* the card is a flex row — let the photo band drop onto its own line */
+.ev-card {
+  flex-wrap: wrap;
+}
+
+/* an event that carries photos gets the whole row to itself, so the pictures
+   can be as big as the design allows */
+.ev-grid:has(.ev-photo) {
+  grid-template-columns: 1fr;
+}
+
+.ev-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin-top: 18px;
+  width: 100%;
+  flex: 1 0 100%;
+}
+
+.ev-photos.is-single {
+  grid-template-columns: 1fr;
+}
+
+.ev-photo {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  cursor: zoom-in;
+  background: var(--bg-grey);
+  aspect-ratio: 4 / 3;
+  box-shadow: 0 1px 2px rgba(16, 16, 22, 0.06), 0 8px 20px -14px rgba(16, 16, 22, 0.35);
+  opacity: 0;
+  transform: translateY(14px) scale(0.96);
+  animation: ev-shot-in 0.62s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease;
+}
+
+.ev-photos.is-single .ev-photo {
+  aspect-ratio: 16 / 10;
+}
+
+@keyframes ev-shot-in {
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ev-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), filter 0.45s ease;
+}
+
+.ev-photo:hover img,
+.ev-photo:focus-visible img {
+  transform: scale(1.07);
+}
+
+.ev-photo:hover,
+.ev-photo:focus-visible {
+  transform: translateY(-3px);
+  box-shadow: 0 2px 4px rgba(16, 16, 22, 0.07), 0 18px 34px -18px rgba(16, 16, 22, 0.45);
+  outline: none;
+}
+
+.ev-photo-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(12, 12, 16, 0) 52%, rgba(12, 12, 16, 0.42) 100%);
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+/* ---- like pill on a thumbnail ---- */
+.ev-photo-like {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px 5px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #3a3a40;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.3s ease,
+    color 0.3s ease, box-shadow 0.3s ease;
+  box-shadow: 0 2px 8px rgba(16, 16, 22, 0.16);
+}
+
+.ev-photo-like svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+
+.ev-photo-like b {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ev-photo-like:hover {
+  transform: scale(1.08);
+}
+
+.ev-photo-like.is-liked {
+  background: #ffe8ee;
+  color: #e0325a;
+  box-shadow: 0 2px 10px rgba(224, 50, 90, 0.26);
+}
+
+.ev-photo-like.is-liked svg {
+  animation: ev-heart-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes ev-heart-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  55% {
+    transform: scale(1.28);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* ---- the lightbox ---- */
+.ev-light {
+  position: fixed;
+  inset: 0;
+  z-index: 6200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px clamp(16px, 5vw, 72px);
+  background: rgba(10, 10, 14, 0.82);
+  backdrop-filter: blur(22px) saturate(1.2);
+  -webkit-backdrop-filter: blur(22px) saturate(1.2);
+  animation: ev-light-fade 0.32s ease forwards;
+  overscroll-behavior: contain;
+}
+
+@keyframes ev-light-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.ev-light-figure {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  max-width: min(1240px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: ev-light-zoom 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes ev-light-zoom {
+  from {
+    opacity: 0;
+    transform: scale(0.86) translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.ev-light-figure img {
+  display: block;
+  width: 100%;
+  max-height: min(78vh, 900px);
+  object-fit: contain;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.8);
+  animation: ev-shot-swap 0.42s ease;
+}
+
+@keyframes ev-shot-swap {
+  from {
+    opacity: 0.35;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.ev-light-figure figcaption {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 4px;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 13px;
+}
+
+.ev-light-like {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 620;
+  cursor: pointer;
+  transition: background 0.3s ease, border-color 0.3s ease, transform 0.3s
+    cubic-bezier(0.34, 1.56, 0.64, 1), color 0.3s ease;
+}
+
+.ev-light-like svg {
+  width: 17px;
+  height: 17px;
+}
+
+.ev-light-like b {
+  font-variant-numeric: tabular-nums;
+}
+
+.ev-light-like:hover {
+  background: rgba(255, 255, 255, 0.16);
+  transform: translateY(-1px);
+}
+
+.ev-light-like.is-liked {
+  background: rgba(255, 96, 132, 0.2);
+  border-color: rgba(255, 96, 132, 0.55);
+  color: #ffb3c6;
+}
+
+.ev-light-like.is-liked svg {
+  animation: ev-heart-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.ev-light-count {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.ev-light-note {
+  color: #ffb3c6;
+}
+
+.ev-light-close,
+.ev-light-nav {
+  position: absolute;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.28s ease, transform 0.28s ease;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.ev-light-close svg,
+.ev-light-nav svg {
+  width: 22px;
+  height: 22px;
+}
+
+.ev-light-close:hover,
+.ev-light-nav:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.ev-light-close {
+  top: max(18px, env(safe-area-inset-top));
+  right: 18px;
+}
+
+.ev-light-close:hover {
+  transform: rotate(90deg);
+}
+
+.ev-light-nav {
+  top: 50%;
+  margin-top: -23px;
+}
+
+.ev-light-nav:hover {
+  transform: scale(1.08);
+}
+
+.ev-light-nav.is-prev {
+  left: clamp(10px, 2vw, 26px);
+}
+
+.ev-light-nav.is-next {
+  right: clamp(10px, 2vw, 26px);
+}
+
+@media (max-width: 700px) {
+  .ev-photos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .ev-photos.is-single .ev-photo {
+    aspect-ratio: 4 / 3;
+  }
+
+  .ev-light {
+    padding: 56px 12px 24px;
+  }
+
+  .ev-light-figure img {
+    border-radius: 14px;
+    max-height: 66vh;
+  }
+
+  .ev-light-figure figcaption {
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 12px;
+  }
+
+  /* on a phone the arrows live in their own band under the picture, so they
+     never sit on top of the photo itself */
+  .ev-light {
+    padding: 52px 14px 86px;
+  }
+
+  .ev-light-figure img {
+    max-height: 54vh;
+  }
+
+  .ev-light-nav {
+    top: auto;
+    bottom: 22px;
+    margin-top: 0;
+    width: 46px;
+    height: 46px;
+    background: rgba(255, 255, 255, 0.16);
+  }
+
+  .ev-light-nav.is-prev {
+    left: calc(50% - 58px);
+    right: auto;
+  }
+
+  .ev-light-nav.is-next {
+    left: calc(50% + 12px);
+    right: auto;
+  }
+
+  .ev-light-close {
+    width: 42px;
+    height: 42px;
+    top: 10px;
+    right: 10px;
+  }
+}
+
+/* ---- admin: photo picker ---- */
+.ev-pick {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border: 1.5px dashed var(--line);
+  border-radius: 16px;
+  background: var(--bg-soft);
+  cursor: pointer;
+  transition: border-color 0.3s ease, background 0.3s ease, transform 0.3s ease;
+}
+
+.ev-pick:hover {
+  border-color: #b9b9c0;
+  background: var(--bg-grey);
+}
+
+.ev-pick.is-busy {
+  cursor: progress;
+  opacity: 0.85;
+}
+
+.ev-pick-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(16, 16, 22, 0.1);
+}
+
+.ev-pick-icon svg {
+  width: 21px;
+  height: 21px;
+}
+
+.ev-pick-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.ev-pick-copy b {
+  font-size: 14px;
+  font-weight: 620;
+  color: var(--ink);
+}
+
+.ev-pick-copy em {
+  font-style: normal;
+  font-size: 12.5px;
+  color: var(--ink-4);
+}
+
+.ev-pick-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.ev-pick-shot {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg-grey);
+  box-shadow: inset 0 0 0 1px rgba(16, 16, 22, 0.06);
+  animation: ev-shot-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.ev-pick-shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ev-pick-shot button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(16, 16, 22, 0.66);
+  color: #fff;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.25s ease, transform 0.25s ease;
+}
+
+.ev-pick-shot button:hover {
+  background: #d6304f;
+  transform: scale(1.1);
+}
+
+.ev-pick-shot.is-saved {
+  box-shadow: inset 0 0 0 2px rgba(240, 180, 41, 0.55);
+}
+
+.ev-pick-shot.is-saved em {
+  position: absolute;
+  left: 5px;
+  bottom: 4px;
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 650;
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+/* ---- admin: lesson audience chips reuse the signal chips ---- */
+.sig-aud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
