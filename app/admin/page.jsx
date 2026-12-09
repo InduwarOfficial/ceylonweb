@@ -1414,6 +1414,20 @@ export default function AdminPage() {
     loadLessons();
   }
 
+  // every video keeps its own inbox: questions are grouped under the lesson
+  // they belong to, so each video is answered on its own
+  function questionsByLesson() {
+    const groups = [];
+    lessons.forEach((lesson) => {
+      const items = lessonQuestions.filter((q) => q.lesson_id === lesson.id);
+      if (items.length) groups.push({ key: lesson.id, lesson, items });
+    });
+    const known = new Set(lessons.map((l) => l.id));
+    const orphans = lessonQuestions.filter((q) => !known.has(q.lesson_id));
+    if (orphans.length) groups.push({ key: 'orphans', lesson: null, items: orphans });
+    return groups;
+  }
+
   async function addGuide(e) {
     e.preventDefault();
     setGuidesNote('');
@@ -3296,77 +3310,146 @@ export default function AdminPage() {
                     <span>Questions from members ({lessonQuestions.length})</span>
                   </div>
 
+                  <p className="form-hint" style={{ marginTop: -6, marginBottom: 14 }}>
+                    Each video has its own thread — open a question and answer it right there.
+                    Anything the member adds afterwards shows in the same thread.
+                  </p>
+
                   {lessonQuestions.length === 0 ? (
                     <p className="form-hint">No questions yet.</p>
                   ) : (
-                    <div className="lesson-q-list">
-                      {lessonQuestions.map((q) => {
-                        const lesson = lessons.find((l) => l.id === q.lesson_id);
-                        const open = openQuestion === q.id;
-                        return (
-                          <div key={q.id} className={`lesson-q${open ? ' is-open' : ''}`}>
-                            <button
-                              type="button"
-                              className="lesson-q-head"
-                              onClick={() => setOpenQuestion(open ? null : q.id)}
-                            >
-                              <span className="lesson-q-avatar">
-                                {(q.member_name || 'M').slice(0, 1).toUpperCase()}
-                              </span>
-                              <span className="lesson-q-copy">
-                                <b>{q.member_name || 'Member'}</b>
-                                <em>{lesson ? lesson.title : 'Lesson removed'}</em>
-                              </span>
-                              <span className="lesson-q-count">
-                                {q.replies.length ? `${q.replies.length} reply` : 'Answer'}
-                              </span>
-                            </button>
+                    <div className="lesson-q-groups">
+                      {questionsByLesson().map((group) => (
+                        <section key={group.key} className="lesson-q-group">
+                          <header className="lesson-q-group-head">
+                            <span className="lesson-q-group-thumb">
+                              {group.lesson?.thumbnail ? (
+                                <img src={group.lesson.thumbnail} alt="" />
+                              ) : (
+                                <i aria-hidden="true">▶</i>
+                              )}
+                            </span>
+                            <div className="lesson-q-group-copy">
+                              <b>{group.lesson ? group.lesson.title : 'Lesson removed'}</b>
+                              <em>
+                                {group.items.length} question
+                                {group.items.length === 1 ? '' : 's'}
+                              </em>
+                            </div>
+                          </header>
 
-                            {open && (
-                              <div className="lesson-q-body">
-                                <p className="lesson-q-text">{q.body}</p>
-
-                                {q.replies.map((r) => (
-                                  <div key={r.id} className="lesson-a">
-                                    <b>{r.author_name || 'CeylonTraders'}</b>
-                                    <p>{r.body}</p>
-                                  </div>
-                                ))}
-
-                                <div className="lesson-reply-form">
-                                  <input
-                                    value={replyDraft[q.id] || ''}
-                                    onChange={(e) =>
-                                      setReplyDraft({ ...replyDraft, [q.id]: e.target.value })
-                                    }
-                                    placeholder="Write your answer…"
-                                  />
+                          <div className="lesson-q-list">
+                            {group.items.map((q) => {
+                              const open = openQuestion === q.id;
+                              return (
+                                <div key={q.id} className={`lesson-q${open ? ' is-open' : ''}`}>
                                   <button
                                     type="button"
-                                    className="btn btn-primary btn-sm"
-                                    onClick={() => sendLessonReply(q)}
+                                    className="lesson-q-head"
+                                    onClick={() => setOpenQuestion(open ? null : q.id)}
                                   >
-                                    Reply
+                                    <span className="lesson-q-avatar">
+                                      {(q.member_name || 'M').slice(0, 1).toUpperCase()}
+                                    </span>
+                                    <span className="lesson-q-copy">
+                                      <b>{q.member_name || 'Member'}</b>
+                                      {!open && (
+                                        <em>
+                                          {q.body.slice(0, 70)}
+                                          {q.body.length > 70 ? '…' : ''}
+                                        </em>
+                                      )}
+                                    </span>
+                                    <span className="lesson-q-count">
+                                      {q.replies.length
+                                        ? `${q.replies.length} message${q.replies.length === 1 ? '' : 's'}`
+                                        : 'Answer'}
+                                    </span>
                                   </button>
-                                  <button
-                                    type="button"
-                                    className="btn btn-glass btn-sm"
-                                    onClick={() => removeQuestion(q)}
-                                  >
-                                    Delete
-                                  </button>
+
+                                  {open && (
+                                    <div className="lesson-q-body">
+                                      <div className="lesson-q-thread">
+                                        <div className="lesson-q-comment is-member">
+                                          <span className="lesson-q-mini">
+                                            {(q.member_name || 'M').slice(0, 1).toUpperCase()}
+                                          </span>
+                                          <div>
+                                            <b>{q.member_name || 'Member'}</b>
+                                            <p>{q.body}</p>
+                                          </div>
+                                        </div>
+
+                                        {q.replies.map((r) => {
+                                          const mine = r.author !== 'member';
+                                          return (
+                                            <div
+                                              key={r.id}
+                                              className={`lesson-q-comment ${
+                                                mine ? 'is-admin' : 'is-member'
+                                              }`}
+                                            >
+                                              <span className="lesson-q-mini">
+                                                {mine
+                                                  ? 'CT'
+                                                  : (q.member_name || 'M')
+                                                      .slice(0, 1)
+                                                      .toUpperCase()}
+                                              </span>
+                                              <div>
+                                                <b>
+                                                  {mine ? r.author_name || 'CeylonTraders' : q.member_name || 'Member'}
+                                                </b>
+                                                <p>{r.body}</p>
+                                              </div>
+                                            </div>
+                                          );
+                                        })}
+                                      </div>
+
+                                      <div className="lesson-reply-form">
+                                        <input
+                                          value={replyDraft[q.id] || ''}
+                                          onChange={(e) =>
+                                            setReplyDraft({ ...replyDraft, [q.id]: e.target.value })
+                                          }
+                                          onKeyDown={(e) => {
+                                            if (e.key === 'Enter') {
+                                              e.preventDefault();
+                                              sendLessonReply(q);
+                                            }
+                                          }}
+                                          placeholder="Write your answer…"
+                                        />
+                                        <button
+                                          type="button"
+                                          className="btn btn-primary btn-sm"
+                                          onClick={() => sendLessonReply(q)}
+                                        >
+                                          Reply
+                                        </button>
+                                        <button
+                                          type="button"
+                                          className="btn btn-glass btn-sm"
+                                          onClick={() => removeQuestion(q)}
+                                        >
+                                          Delete
+                                        </button>
+                                      </div>
+
+                                      {q.member_email && (
+                                        <p className="form-hint" style={{ marginTop: 8 }}>
+                                          {q.member_email}
+                                        </p>
+                                      )}
+                                    </div>
+                                  )}
                                 </div>
-
-                                {q.member_email && (
-                                  <p className="form-hint" style={{ marginTop: 8 }}>
-                                    {q.member_email}
-                                  </p>
-                                )}
-                              </div>
-                            )}
+                              );
+                            })}
                           </div>
-                        );
-                      })}
+                        </section>
+                      ))}
                     </div>
                   )}
                 </div>

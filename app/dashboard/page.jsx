@@ -66,6 +66,22 @@ function initials(name = '') {
     .toUpperCase();
 }
 
+// "2 m ago" / "Yesterday" / "4 Dec" — small, human timestamps for comments
+function when(iso) {
+  if (!iso) return '';
+  const then = new Date(iso).getTime();
+  if (Number.isNaN(then)) return '';
+  const mins = Math.round((Date.now() - then) / 60000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins} min ago`;
+  const hrs = Math.round(mins / 60);
+  if (hrs < 24) return `${hrs} h ago`;
+  const days = Math.round(hrs / 24);
+  if (days === 1) return 'Yesterday';
+  if (days < 7) return `${days} days ago`;
+  return new Date(then).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}
+
 export default function DashboardPage() {
   const router = useRouter();
   const [member, setMember] = useState(null);
@@ -81,6 +97,9 @@ export default function DashboardPage() {
   const [askText, setAskText] = useState('');
   const [askBusy, setAskBusy] = useState(false);
   const [askNote, setAskNote] = useState('');
+  const [replyDraft, setReplyDraft] = useState({});
+  const [replyBusy, setReplyBusy] = useState(null);
+  const [lessonsLit, setLessonsLit] = useState(false);
 
   useEffect(() => {
     fetch('/api/auth/me')
@@ -161,6 +180,47 @@ export default function DashboardPage() {
     }
   }
 
+  // a member adds a comment to their own thread — a real conversation
+  async function sendFollowUp(questionId) {
+    if (!openLesson) return;
+    const text = (replyDraft[questionId] || '').trim();
+    if (text.length < 2) return;
+    setReplyBusy(questionId);
+    setAskNote('');
+    try {
+      const res = await fetch('/api/lessons/thread', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          lesson_id: openLesson.id,
+          question_id: questionId,
+          body: text,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setAskNote(data.error || 'Could not send your reply.');
+        return;
+      }
+      setReplyDraft((d) => ({ ...d, [questionId]: '' }));
+      const again = await fetch(`/api/lessons/thread?lesson=${encodeURIComponent(openLesson.id)}`);
+      const next = await again.json();
+      if (again.ok) setThread(next.thread || []);
+    } catch {
+      setAskNote('Could not send your reply.');
+    } finally {
+      setReplyBusy(null);
+    }
+  }
+
+  function jumpToLessons() {
+    const el = document.getElementById('lessons');
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setLessonsLit(true);
+    setTimeout(() => setLessonsLit(false), 2200);
+  }
+
   async function changePhoto(e) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -217,6 +277,14 @@ export default function DashboardPage() {
               <Link href="/analysis" className="btn-signout dash-ghost">
                 <span>Analysis</span>
               </Link>
+              <button
+                type="button"
+                className="btn-signout dash-ghost dash-ghost-lessons"
+                onClick={jumpToLessons}
+              >
+                <span>Lessons</span>
+                {lessons.length > 0 && <i className="dash-ghost-count">{lessons.length}</i>}
+              </button>
               <Link href="/" className="btn-signout dash-ghost">
                 <span>View site</span>
               </Link>
@@ -386,7 +454,10 @@ export default function DashboardPage() {
         </section>
 
         {/* ---------- lessons ---------- */}
-        <section className="dash-section lessons-section">
+        <section
+          id="lessons"
+          className={`dash-section lessons-section${lessonsLit ? ' is-lit' : ''}`}
+        >
           <SectionBar label="Lessons" meta={`${lessons.length} video${lessons.length === 1 ? '' : 's'}`} />
           <h2 className="dash-h2">Learn with us.</h2>
           <p className="dash-sub">
@@ -551,25 +622,84 @@ export default function DashboardPage() {
               {threadBusy && <p className="form-hint">Loading your questions…</p>}
 
               {!threadBusy && thread.length > 0 && (
-                <div className="lesson-thread">
-                  {thread.map((q) => (
-                    <div key={q.id} className="lesson-msg is-member">
-                      <span className="lesson-msg-who">You</span>
-                      <p>{q.body}</p>
-                      {q.replies.map((r) => (
-                        <div key={r.id} className="lesson-reply">
-                          <span className="lesson-msg-who is-admin">
-                            {r.author_name || 'CeylonTraders'}
+                <>
+                  <div className="form-section" style={{ marginTop: 22 }}>
+                    <span>Your questions on this lesson</span>
+                  </div>
+
+                  <div className="lesson-thread">
+                    {thread.map((q) => (
+                      <article key={q.id} className="lesson-comment-card">
+                        <div className="lesson-comment is-member">
+                          <span className="lesson-avatar is-member">
+                            {member.avatar ? (
+                              <img src={member.avatar} alt="" />
+                            ) : (
+                              initials(member.name) || 'You'
+                            )}
                           </span>
-                          <p>{r.body}</p>
+                          <div className="lesson-comment-body">
+                            <div className="lesson-comment-head">
+                              <b>You</b>
+                              <time>{when(q.created_at)}</time>
+                            </div>
+                            <p>{q.body}</p>
+                          </div>
                         </div>
-                      ))}
-                      {q.replies.length === 0 && (
-                        <span className="lesson-pending">Waiting for the team to answer…</span>
-                      )}
-                    </div>
-                  ))}
-                </div>
+
+                        {q.replies.map((r) => {
+                          const mine = r.author === 'member';
+                          return (
+                            <div
+                              key={r.id}
+                              className={`lesson-comment ${mine ? 'is-member' : 'is-admin'}`}
+                            >
+                              <span className={`lesson-avatar ${mine ? 'is-member' : 'is-admin'}`}>
+                                {mine ? initials(member.name) || 'You' : 'CT'}
+                              </span>
+                              <div className="lesson-comment-body">
+                                <div className="lesson-comment-head">
+                                  <b>{mine ? 'You' : r.author_name || 'CeylonTraders'}</b>
+                                  {!mine && <i className="lesson-badge">Team</i>}
+                                  <time>{when(r.created_at)}</time>
+                                </div>
+                                <p>{r.body}</p>
+                              </div>
+                            </div>
+                          );
+                        })}
+
+                        {q.replies.length === 0 && (
+                          <span className="lesson-pending">Waiting for the team to answer…</span>
+                        )}
+
+                        <form
+                          className="lesson-followup"
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            sendFollowUp(q.id);
+                          }}
+                        >
+                          <input
+                            value={replyDraft[q.id] || ''}
+                            onChange={(e) =>
+                              setReplyDraft((d) => ({ ...d, [q.id]: e.target.value }))
+                            }
+                            placeholder="Reply on this thread…"
+                            maxLength={1200}
+                            aria-label="Reply on this question"
+                          />
+                          <button
+                            className="btn btn-glass btn-sm"
+                            disabled={replyBusy === q.id || !(replyDraft[q.id] || '').trim()}
+                          >
+                            {replyBusy === q.id ? <span className="spinner" /> : 'Reply'}
+                          </button>
+                        </form>
+                      </article>
+                    ))}
+                  </div>
+                </>
               )}
             </div>
           </div>

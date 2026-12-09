@@ -13018,3 +13018,343 @@ html[data-homedark='on'] .credit-icon {
     animation: none;
   }
 }
+
+/* ============================================================
+   LESSONS — comment threads (member ⇄ admin), the per-video
+   question inbox and the Lessons pill in the dashboard bar
+   ============================================================ */
+
+/* Lessons pill in the dashboard bar — jumps straight to the section */
+.dash-ghost-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 7px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 10.5px;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.lessons-section {
+  scroll-margin-top: 104px;
+}
+
+.lessons-section.is-lit {
+  animation: lessonsLit 1.8s var(--polish-ease) both;
+}
+
+@keyframes lessonsLit {
+  0% {
+    box-shadow: 0 0 0 0 rgba(34, 101, 226, 0);
+  }
+  25% {
+    box-shadow: 0 0 0 4px rgba(34, 101, 226, 0.16);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(34, 101, 226, 0);
+  }
+}
+
+/* ---------- member side: one question = one comment thread ---------- */
+.lesson-comment-card {
+  padding: 6px 16px 12px;
+  border-radius: 18px;
+  border: 1px solid var(--line-soft);
+  background: #fff;
+  box-shadow: 0 20px 44px -36px rgba(16, 24, 40, 0.4);
+  animation: lessonIn 0.4s var(--polish-ease) both;
+}
+
+.lesson-comment {
+  display: flex;
+  gap: 11px;
+  padding: 11px 0;
+}
+
+.lesson-comment + .lesson-comment {
+  border-top: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.lesson-avatar {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-top: 1px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #e9edf5;
+  color: #39404d;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.lesson-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.lesson-avatar.is-admin {
+  background: linear-gradient(135deg, #0e1013, #23262c);
+  color: #ffd83d;
+  border-color: transparent;
+}
+
+.lesson-comment-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.lesson-comment-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 3px;
+}
+
+.lesson-comment-head b {
+  font-size: 12.5px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.lesson-comment-head time {
+  font-size: 11px;
+  color: var(--ink-4);
+}
+
+.lesson-comment-body p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.62;
+  color: var(--ink-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.lesson-comment.is-admin .lesson-comment-body {
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: rgba(52, 199, 123, 0.07);
+  border: 1px solid rgba(52, 199, 123, 0.25);
+}
+
+.lesson-badge {
+  font-style: normal;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  color: #0f7d54;
+  background: rgba(52, 199, 123, 0.14);
+}
+
+.lesson-followup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.lesson-followup input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 9px 15px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--bg-soft);
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  transition: border-color 0.2s var(--polish-ease), box-shadow 0.25s var(--polish-ease),
+    background 0.2s var(--polish-ease);
+}
+
+.lesson-followup input:focus-visible {
+  outline: none;
+  background: #fff;
+  border-color: rgba(29, 29, 31, 0.28);
+  box-shadow: var(--ring);
+}
+
+.lesson-followup .btn {
+  flex: 0 0 auto;
+  border-radius: 999px;
+}
+
+/* ---------- admin side: every video keeps its own thread ---------- */
+.lesson-q-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.lesson-q-group {
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid var(--line-soft);
+  background: #fff;
+  box-shadow: 0 22px 48px -42px rgba(16, 24, 40, 0.45);
+}
+
+.lesson-q-group-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.lesson-q-group-thumb {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  aspect-ratio: 16 / 9;
+  border-radius: 9px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #e8ecf6, #dfe4f2);
+  color: #5b6472;
+}
+
+.lesson-q-group-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.lesson-q-group-thumb i {
+  font-style: normal;
+  font-size: 11px;
+}
+
+.lesson-q-group-copy b {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.lesson-q-group-copy em {
+  font-style: normal;
+  font-size: 11.5px;
+  color: var(--ink-4);
+}
+
+.lesson-q-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 4px 0 12px;
+}
+
+.lesson-q-comment {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.lesson-q-comment.is-admin {
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: rgba(52, 199, 123, 0.07);
+  border: 1px solid rgba(52, 199, 123, 0.22);
+}
+
+.lesson-q-mini {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #e9edf5;
+  color: #39404d;
+  font-size: 9.5px;
+  font-weight: 700;
+}
+
+.lesson-q-comment.is-admin .lesson-q-mini {
+  background: #0e1013;
+  color: #ffd83d;
+}
+
+.lesson-q-comment b {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.lesson-q-comment p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .lesson-comment-card {
+    padding: 4px 13px 12px;
+  }
+
+  .lesson-followup {
+    flex-wrap: nowrap;
+  }
+
+  .lesson-followup input {
+    flex: 1 1 auto;
+    padding: 9px 13px;
+  }
+
+  .lesson-q-group {
+    padding: 12px;
+  }
+
+  .lesson-q-group-thumb {
+    width: 58px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lesson-comment-card,
+  .lessons-section.is-lit {
+    animation: none;
+  }
+}
+
+/* the Lessons pill stays reachable on phones, where the other ghosts fold away */
+@media (max-width: 760px) {
+  .btn-signout.dash-ghost.dash-ghost-lessons {
+    display: inline-flex;
+    padding: 7px 12px;
+    font-size: 12.5px;
+  }
+
+  .dash-ghost-count {
+    height: 16px;
+    min-width: 16px;
+    font-size: 10px;
+  }
+}
