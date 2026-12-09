@@ -553,3 +553,9 @@ order by column_name;
 -- ============================================================================
 --  Done. Nothing else to run.
 -- ============================================================================
+
+-- ----------------------------------------------------------------------------
+--  Last line, always: refresh Supabase's schema cache so the site sees any new
+--  table the moment this script finishes.
+-- ----------------------------------------------------------------------------
+notify pgrst, 'reload schema';

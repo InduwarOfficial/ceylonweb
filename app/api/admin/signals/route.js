@@ -11,6 +11,7 @@ import {
   composeSignalHtml,
   normaliseAudience,
   normaliseDirection,
+  SIGNALS_SETUP_SQL,
 } from '../../../../lib/signals';
 
 const SECTIONS = ['signals'];
@@ -21,7 +22,26 @@ const META =
 const SETUP_NOTE = 'Signals are not set up yet — run supabase/INSTALL-ALL.sql once.';
 
 const isMissing = (e) =>
-  e && (e.code === '42P01' || e.code === 'PGRST205' || /does not exist|schema cache/i.test(e.message || ''));
+  e &&
+  (e.code === '42P01' ||
+    e.code === 'PGRST204' ||
+    e.code === 'PGRST205' ||
+    /does not exist|schema cache|could not find the table/i.test(e.message || ''));
+
+// Which Supabase project the live site is actually talking to — the admin can
+// compare it with the project open in the Supabase dashboard when the table
+// seems to be missing.
+function projectHost() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+  return url.replace(/^https?:\/\//, '').replace(/\/.*$/, '') || 'not configured';
+}
+
+const setupPayload = () => ({
+  setupRequired: true,
+  setupSql: SIGNALS_SETUP_SQL,
+  projectHost: projectHost(),
+  message: SETUP_NOTE,
+});
 
 function readForm(body = {}) {
   return {
@@ -65,7 +85,7 @@ export async function GET(request) {
       .order('created_at', { ascending: false });
 
     if (error) {
-      if (isMissing(error)) return NextResponse.json({ signals: [], setupRequired: true, message: SETUP_NOTE });
+      if (isMissing(error)) return NextResponse.json({ signals: [], ...setupPayload() });
       throw error;
     }
     return NextResponse.json({ signals: data || [] });
@@ -102,10 +122,10 @@ export async function POST(request) {
       .select(META)
       .single();
 
-    if (error) {
-      if (isMissing(error)) return NextResponse.json({ error: SETUP_NOTE }, { status: 500 });
-      throw error;
-    }
+    // The table may not exist yet. The email matters more than the history
+    // row, so we send it anyway and tell the admin how to switch saving on.
+    const notSetUp = !!error && isMissing(error);
+    if (error && !notSetUp) throw error;
 
     // who gets it?
     const test = !!body.test;
@@ -130,6 +150,18 @@ export async function POST(request) {
         subject: built.subject,
         text: built.text,
         html,
+      });
+    }
+
+    if (mail.sent && notSetUp) {
+      return NextResponse.json({
+        success: true,
+        sent: mail.delivered,
+        failed: mail.failed || 0,
+        ...setupPayload(),
+        message: test
+          ? `Test signal sent to you (${mail.delivered} address).`
+          : `Signal emailed to ${mail.delivered} member${mail.delivered === 1 ? '' : 's'}.`,
       });
     }
 
@@ -163,8 +195,11 @@ export async function POST(request) {
       success: true,
       signal: saved,
       sent: 0,
+      ...(notSetUp ? setupPayload() : {}),
       warning: mail.reason || 'The signal was saved, but the email did not go out.',
-      message: 'Signal saved — the email did not go out yet.',
+      message: notSetUp
+        ? 'Signal not saved — run the setup SQL, then send again.'
+        : 'Signal saved — the email did not go out yet.',
     });
   } catch (e) {
     console.error('[admin/signals] POST error:', e);
@@ -191,7 +226,9 @@ export async function PUT(request) {
       .maybeSingle();
 
     if (readError) {
-      if (isMissing(readError)) return NextResponse.json({ error: SETUP_NOTE }, { status: 500 });
+      if (isMissing(readError)) {
+        return NextResponse.json({ error: SETUP_NOTE, ...setupPayload() }, { status: 500 });
+      }
       throw readError;
     }
     if (!existing) return NextResponse.json({ error: 'That signal is gone.' }, { status: 404 });

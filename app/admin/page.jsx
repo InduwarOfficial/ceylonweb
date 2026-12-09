@@ -346,6 +346,7 @@ export default function AdminPage() {
   const [events, setEvents] = useState([]);
   const [signals, setSignals] = useState([]);
   const [signalsNote, setSignalsNote] = useState('');
+  const [signalsSetup, setSignalsSetup] = useState(null);
   const [signalBusy, setSignalBusy] = useState('');
   const [editingSignal, setEditingSignal] = useState(null);
   const [eventsNote, setEventsNote] = useState('');
@@ -1793,9 +1794,11 @@ export default function AdminPage() {
         return;
       }
       setSignals(data.signals || []);
-      if (data.setupRequired) {
-        setSignalsNote('Run supabase/INSTALL-ALL.sql once to add the signals table.');
-      }
+      setSignalsSetup(
+        data.setupRequired
+          ? { sql: data.setupSql || '', projectHost: data.projectHost || '', message: data.message || '' }
+          : null
+      );
     } catch {
       setSignalsNote('Could not load the saved signals.');
     }
@@ -1846,6 +1849,13 @@ export default function AdminPage() {
       if (!res.ok) {
         flash(null, data.error || 'Could not send that signal.');
         return;
+      }
+      if (data.setupRequired) {
+        setSignalsSetup({
+          sql: data.setupSql || '',
+          projectHost: data.projectHost || '',
+          message: data.message || '',
+        });
       }
       flash(data.warning ? `${data.message} ${data.warning}` : data.message);
       if (!test) {
@@ -4493,6 +4503,57 @@ export default function AdminPage() {
                   </p>
 
                   {signalsNote && <div className="form-error">{signalsNote}</div>}
+
+                  {signalsSetup && (
+                    <div className="sig-setup">
+                      <div className="sig-setup-head">
+                        <span className="sig-setup-icon" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M12 3 21 8v8l-9 5-9-5V8l9-5Z" />
+                            <path d="M12 12v9M12 12 3 8m9 4 9-4" />
+                          </svg>
+                        </span>
+                        <div className="sig-setup-copy">
+                          <b className="sig-setup-title">
+                            One-time setup: the signals table is not in your database yet
+                          </b>
+                          <p>
+                            Emails still send, but nothing is saved in the list until this runs.
+                            Open <b>Supabase → SQL Editor</b>, paste the lines below and press{' '}
+                            <b>Run</b>. The last line refreshes Supabase&apos;s schema cache — that
+                            is the step that makes the site notice the new table.
+                          </p>
+                          <p className="sig-setup-host">
+                            The site is connected to <b>{signalsSetup.projectHost}</b> — make sure
+                            that is the same project you are running the SQL in.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          className="btn btn-glass btn-sm"
+                          onClick={() => {
+                            const sql = signalsSetup.sql;
+                            if (navigator.clipboard?.writeText) {
+                              navigator.clipboard.writeText(sql).then(
+                                () => flash('Setup SQL copied — paste it into the Supabase SQL Editor.'),
+                                () => flash(null, 'Could not copy. Select the text and copy it manually.')
+                              );
+                            }
+                          }}
+                        >
+                          Copy SQL
+                        </button>
+                      </div>
+                      <pre className="sig-setup-sql">{signalsSetup.sql}</pre>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        onClick={loadSignals}
+                      >
+                        I have run it — check again
+                      </button>
+                    </div>
+                  )}
 
                   <div className="sig-form-grid">
                     <form
