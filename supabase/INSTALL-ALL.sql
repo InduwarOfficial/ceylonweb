@@ -392,6 +392,27 @@ create index if not exists lessons_created_idx        on public.lessons (created
 create index if not exists lesson_questions_lesson_idx on public.lesson_questions (lesson_id, created_at);
 create index if not exists lesson_replies_question_idx on public.lesson_replies (question_id, created_at);
 
+-- ----------------------------------------------------------------------------
+--  9c. EDUCATIONAL PDFs — the admin uploads a PDF (title, note, the file
+--      itself) and chooses who gets it: existing members, new members, or
+--      both. Members see it in their dashboard and download it.
+-- ----------------------------------------------------------------------------
+create table if not exists public.education_pdfs (
+  id          uuid primary key default gen_random_uuid(),
+  title       text not null,
+  description text default '',
+  audience    text not null default 'both',   -- 'existing' | 'new' | 'both'
+  file_name   text default 'lesson.pdf',
+  mime_type   text default 'application/pdf',
+  size_bytes  int  not null default 0,
+  file_data   text not null,                  -- the PDF itself, base64 encoded
+  position    int  not null default 0,
+  published   boolean not null default true,
+  created_at  timestamptz not null default now()
+);
+
+create index if not exists education_pdfs_created_idx on public.education_pdfs (created_at desc);
+
 
 -- ============================================================================
 --  10. Permissions + row level security
@@ -413,6 +434,7 @@ alter table public.guide_videos           enable row level security;
 alter table public.lessons                enable row level security;
 alter table public.lesson_questions       enable row level security;
 alter table public.lesson_replies         enable row level security;
+alter table public.education_pdfs         enable row level security;
 
 grant all privileges on all tables    in schema public to service_role;
 grant all privileges on all sequences in schema public to service_role;
@@ -439,6 +461,7 @@ union all select 'guide_videos',           count(*) from public.guide_videos
 union all select 'lessons',                count(*) from public.lessons
 union all select 'lesson_questions',       count(*) from public.lesson_questions
 union all select 'lesson_replies',         count(*) from public.lesson_replies
+union all select 'education_pdfs',         count(*) from public.education_pdfs
 order by table_name;
 
 -- every settings column the site expects (should be 37 rows)

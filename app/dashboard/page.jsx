@@ -82,6 +82,14 @@ function when(iso) {
   return new Date(then).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
 
+// 480 KB / 1.4 MB — the size chip on a PDF card
+function fileSize(bytes) {
+  const n = Number(bytes) || 0;
+  if (!n) return 'PDF';
+  if (n < 1024 * 1024) return `${Math.max(1, Math.round(n / 1024))} KB`;
+  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 export default function DashboardPage() {
   const router = useRouter();
   const [member, setMember] = useState(null);
@@ -100,6 +108,9 @@ export default function DashboardPage() {
   const [replyDraft, setReplyDraft] = useState({});
   const [replyBusy, setReplyBusy] = useState(null);
   const [lessonsLit, setLessonsLit] = useState(false);
+
+  /* ---- educational PDFs ---- */
+  const [pdfs, setPdfs] = useState([]);
 
   useEffect(() => {
     fetch('/api/auth/me')
@@ -124,6 +135,10 @@ export default function DashboardPage() {
   }
   useEffect(() => {
     if (!member) return;
+    fetch('/api/pdfs')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setPdfs(d?.pdfs || []))
+      .catch(() => {});
     fetch('/api/lessons')
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => setLessons(d?.lessons || []))
@@ -213,6 +228,13 @@ export default function DashboardPage() {
     }
   }
 
+  function jumpToPdfs() {
+    const el = document.getElementById('pdfs');
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setLessonsLit(false);
+  }
+
   function jumpToLessons() {
     const el = document.getElementById('lessons');
     if (!el) return;
@@ -285,6 +307,16 @@ export default function DashboardPage() {
                 <span>Lessons</span>
                 {lessons.length > 0 && <i className="dash-ghost-count">{lessons.length}</i>}
               </button>
+              {pdfs.length > 0 && (
+                <button
+                  type="button"
+                  className="btn-signout dash-ghost dash-ghost-pdfs"
+                  onClick={jumpToPdfs}
+                >
+                  <span>PDFs</span>
+                  <i className="dash-ghost-count">{pdfs.length}</i>
+                </button>
+              )}
               <Link href="/" className="btn-signout dash-ghost">
                 <span>View site</span>
               </Link>
@@ -504,6 +536,82 @@ export default function DashboardPage() {
                     <span className="lesson-watch">Watch lesson</span>
                   </span>
                 </button>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* ---------- educational pdfs ---------- */}
+        <section id="pdfs" className="dash-section pdfs-section">
+          <SectionBar
+            label="Educational PDFs"
+            meta={`${pdfs.length} file${pdfs.length === 1 ? '' : 's'}`}
+          />
+          <h2 className="dash-h2">Read it. Keep it.</h2>
+          <p className="dash-sub">
+            Guides our team put together — open one here in the site, or download it and keep it
+            next to your charts.
+          </p>
+
+          {pdfs.length === 0 ? (
+            <div className="pdfs-empty">
+              <span className="pdfs-empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round">
+                  <path d="M7 3h7l4 4v14H7V3Z" />
+                  <path d="M14 3v4h4M9.6 12.6h4.8M9.6 15.8h3.2" />
+                </svg>
+              </span>
+              <b>No PDFs yet.</b>
+              <p>New handouts will land here — check back soon.</p>
+            </div>
+          ) : (
+            <div className="pdf-grid">
+              {pdfs.map((pdf, i) => (
+                <article
+                  className="pdf-card"
+                  key={pdf.id}
+                  style={{ animationDelay: `${i * 70}ms` }}
+                >
+                  <span className="pdf-card-glow" aria-hidden="true" />
+                  <div className="pdf-card-top">
+                    <span className="pdf-card-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round">
+                      <path d="M7 3h7l4 4v14H7V3Z" />
+                      <path d="M14 3v4h4M9.6 12.6h4.8M9.6 15.8h3.2" />
+                    </svg>
+                  </span>
+
+                    <div className="pdf-card-copy">
+                      <b>{pdf.title}</b>
+                      {pdf.description && <em>{pdf.description}</em>}
+                      <span className="pdf-card-meta">
+                        <i>PDF</i>
+                        {fileSize(pdf.size_bytes)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="pdf-card-actions">
+                    <a
+                      className="btn btn-primary btn-sm"
+                      href={`/api/pdfs/file?id=${encodeURIComponent(pdf.id)}&download=1`}
+                      download={pdf.file_name || `${pdf.title}.pdf`}
+                    >
+                      <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M8 2.5v7.5M4.8 7.2 8 10.4l3.2-3.2M3.2 12.6h9.6" />
+                      </svg>
+                      Download
+                    </a>
+                    <a
+                      className="btn btn-glass btn-sm"
+                      href={`/api/pdfs/file?id=${encodeURIComponent(pdf.id)}`}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                    >
+                      Read
+                    </a>
+                  </div>
+                </article>
               ))}
             </div>
           )}

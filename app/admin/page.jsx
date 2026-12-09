@@ -24,6 +24,7 @@ const ICONS = {
   appearance: 'M12 3a9 9 0 1 0 0 18V3Zm0 0a9 9 0 0 1 0 18',
   guides: 'M10 8.5v7l6-3.5-6-3.5ZM4 5h16v14H4z',
   lessons: 'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5V5.5Zm3.5 1.5h8M7.5 10h6',
+  pdfs: 'M7 3h7l4 4v14H7V3Zm7 0v4h4M9.5 12.5h5M9.5 16h3.5',
   images: 'M4 5h16v14H4zM4 15l4.5-4.5 3 3L15 9l5 5M8 9.2a1.1 1.1 0 1 0 0-2.2 1.1 1.1 0 0 0 0 2.2Z',
   admins: 'M12 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-7 8v-1a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v1M17 8.5l1.5 1.5L21 7.5',
 };
@@ -57,6 +58,7 @@ const TAB_GROUPS = [
       { id: 'analysis', label: 'Analysis' },
       { id: 'guides', label: 'Guides' },
       { id: 'lessons', label: 'Lessons' },
+      { id: 'pdfs', label: 'Educational PDFs' },
       { id: 'ai', label: 'AI & Bot' },
     ],
   },
@@ -309,6 +311,21 @@ export default function AdminPage() {
   const [editingLesson, setEditingLesson] = useState(null);
   const [replyDraft, setReplyDraft] = useState({});
   const [openQuestion, setOpenQuestion] = useState(null);
+
+  /* ---- educational PDFs ---- */
+  const EMPTY_PDF = {
+    title: '',
+    description: '',
+    audience: 'both',
+    file_data: '',
+    file_name: '',
+    size_bytes: 0,
+  };
+  const [pdfs, setPdfs] = useState([]);
+  const [pdfsNote, setPdfsNote] = useState('');
+  const [pdfForm, setPdfForm] = useState(EMPTY_PDF);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [editingPdf, setEditingPdf] = useState(null);
   const [guidesNote, setGuidesNote] = useState('');
   const [guideBusy, setGuideBusy] = useState(false);
   const emptyGuide = { platform: 'Exness', title: '', youtube_url: '', thumbnail: '' };
@@ -1428,6 +1445,189 @@ export default function AdminPage() {
     return groups;
   }
 
+  /* ---------------- Educational PDFs ---------------- */
+  async function loadPdfs() {
+    setPdfsNote('');
+    try {
+      const res = await adminFetch('/api/admin/pdfs');
+      const data = await res.json();
+      if (!res.ok) {
+        setPdfsNote(data.error || 'Could not load the PDF library.');
+        return;
+      }
+      setPdfs(data.pdfs || []);
+      if (data.setupRequired) setPdfsNote(data.message || 'Run supabase/INSTALL-ALL.sql to enable PDFs.');
+    } catch {
+      setPdfsNote('Could not load the PDF library.');
+    }
+  }
+
+  // read the chosen file once — it travels to the API as base64
+  function readPdfFile(file) {
+    return new Promise((resolve, reject) => {
+      if (!file) {
+        reject(new Error('Choose a PDF file first.'));
+        return;
+      }
+      const looksPdf =
+        file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
+      if (!looksPdf) {
+        reject(new Error('Please choose a PDF file.'));
+        return;
+      }
+      if (file.size > 2_600_000) {
+        reject(new Error('That PDF is too large — please keep it under 2.5 MB.'));
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () =>
+        resolve({
+          file_data: String(reader.result || ''),
+          file_name: file.name || 'ceylontraders.pdf',
+          size_bytes: file.size || 0,
+        });
+      reader.onerror = () => reject(new Error('Could not read that file.'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function pickPdfFile(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setPdfsNote('');
+    try {
+      const picked = await readPdfFile(file);
+      setPdfForm((f) => ({ ...f, ...picked }));
+    } catch (err) {
+      flash(null, err.message);
+    }
+  }
+
+  // a new file dropped onto an existing row
+  async function onPickReplacement(pdf, e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const picked = await readPdfFile(file);
+      await replacePdfFile(pdf, picked);
+    } catch (err) {
+      flash(null, err.message);
+    }
+  }
+
+  async function savePdf(e) {
+    e?.preventDefault();
+    setPdfsNote('');
+    const title = (editingPdf ? editingPdf.title : pdfForm.title || '').trim();
+    if (!title) {
+      flash(null, 'Give the PDF a name.');
+      return;
+    }
+    if (!editingPdf && !pdfForm.file_data) {
+      flash(null, 'Choose a PDF file first.');
+      return;
+    }
+    setPdfBusy(true);
+    try {
+      const payload = editingPdf
+        ? {
+            id: editingPdf.id,
+            title: editingPdf.title,
+            description: editingPdf.description || '',
+            audience: editingPdf.audience || 'both',
+          }
+        : {
+            title,
+            description: pdfForm.description,
+            audience: pdfForm.audience,
+            file_data: pdfForm.file_data,
+            file_name: pdfForm.file_name,
+            size_bytes: pdfForm.size_bytes,
+          };
+
+      const res = await adminFetch('/api/admin/pdfs', {
+        method: editingPdf ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        flash(null, data.error || 'Could not save that PDF.');
+        return;
+      }
+      flash(data.message || 'PDF saved.');
+      setPdfForm(EMPTY_PDF);
+      setEditingPdf(null);
+      loadPdfs();
+    } catch {
+      flash(null, 'Could not save that PDF.');
+    } finally {
+      setPdfBusy(false);
+    }
+  }
+
+  // swap the file on an existing entry, keeping its name and audience
+  async function replacePdfFile(pdf, picked) {
+    setPdfBusy(true);
+    try {
+      const res = await adminFetch('/api/admin/pdfs', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: pdf.id, ...picked }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        flash(null, data.error || 'Could not replace that file.');
+        return;
+      }
+      flash('New file is live for members.');
+      loadPdfs();
+    } catch {
+      flash(null, 'Could not replace that file.');
+    } finally {
+      setPdfBusy(false);
+    }
+  }
+
+  async function removePdf(pdf) {
+    if (!window.confirm(`Remove “${pdf.title}” for everyone?`)) return;
+    const res = await adminFetch(`/api/admin/pdfs?id=${encodeURIComponent(pdf.id)}`, {
+      method: 'DELETE',
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      flash(null, data.error || 'Could not remove that PDF.');
+      return;
+    }
+    flash(data.message || 'PDF removed.');
+    if (editingPdf?.id === pdf.id) setEditingPdf(null);
+    loadPdfs();
+  }
+
+  async function togglePdfPublished(pdf) {
+    const res = await adminFetch('/api/admin/pdfs', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: pdf.id, published: !pdf.published }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      flash(null, data.error || 'Could not change that PDF.');
+      return;
+    }
+    flash(data.pdf?.published ? 'PDF is live for members.' : 'PDF hidden from members.');
+    loadPdfs();
+  }
+
+  function prettySize(bytes) {
+    const n = Number(bytes) || 0;
+    if (!n) return 'PDF';
+    if (n < 1024 * 1024) return `${Math.max(1, Math.round(n / 1024))} KB`;
+    return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
   async function addGuide(e) {
     e.preventDefault();
     setGuidesNote('');
@@ -1655,6 +1855,7 @@ export default function AdminPage() {
     if (tab === 'admins') loadAdmins();
     if (tab === 'guides') loadGuides();
     if (tab === 'lessons') loadLessons();
+    if (tab === 'pdfs') loadPdfs();
   }, [tab]);
 
   const visibleGroups = TAB_GROUPS.map((g) => ({
@@ -3449,6 +3650,229 @@ export default function AdminPage() {
                             })}
                           </div>
                         </section>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* ================= EDUCATIONAL PDFs ================= */}
+              {tab === 'pdfs' && (
+                <div className="admin-panel">
+                  <h2>Educational PDFs</h2>
+                  <p className="panel-sub">
+                    Upload a PDF once and choose who gets it — existing members, new members, or
+                    both. It shows up in their dashboard under “Educational PDFs”, where they can
+                    read it or download it. You can replace the file or remove it at any time.
+                  </p>
+
+                  {pdfsNote && <div className="form-error">{pdfsNote}</div>}
+
+                  <form onSubmit={savePdf}>
+                    <div className="form-section">
+                      <span>{editingPdf ? `Editing: ${editingPdf.title}` : 'Add a PDF'}</span>
+                    </div>
+
+                    <div className="pdf-form-grid">
+                      <div className="pdf-drop">
+                        <input
+                          id="pdf-file"
+                          type="file"
+                          accept="application/pdf,.pdf"
+                          onChange={pickPdfFile}
+                          hidden
+                        />
+                        <label htmlFor="pdf-file" className="pdf-drop-box">
+                          <span className="pdf-drop-icon" aria-hidden="true">
+                            <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+                              <path
+                                d="M7 3h7l4 4v14H7V3Z"
+                                stroke="currentColor"
+                                strokeWidth="1.5"
+                                strokeLinejoin="round"
+                              />
+                              <path d="M14 3v4h4" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+                              <path
+                                d="M9.6 12.6h4.8M9.6 15.8h3.2"
+                                stroke="currentColor"
+                                strokeWidth="1.5"
+                                strokeLinecap="round"
+                              />
+                            </svg>
+                          </span>
+                          <b>{pdfForm.file_name || 'Choose a PDF'}</b>
+                          <em>
+                            {pdfForm.file_name
+                              ? `${prettySize(pdfForm.size_bytes)} · click to swap`
+                              : 'Up to 2.5 MB · click to browse'}
+                          </em>
+                        </label>
+                      </div>
+
+                      <div className="pdf-form-fields">
+                        <div className="form-group">
+                          <label>PDF name</label>
+                          <input
+                            value={editingPdf ? editingPdf.title : pdfForm.title}
+                            onChange={(e) =>
+                              editingPdf
+                                ? setEditingPdf({ ...editingPdf, title: e.target.value })
+                                : setPdfForm({ ...pdfForm, title: e.target.value })
+                            }
+                            placeholder="Candlestick basics — handout"
+                          />
+                        </div>
+
+                        <div className="form-group">
+                          <label>Short note (optional)</label>
+                          <input
+                            value={editingPdf ? editingPdf.description || '' : pdfForm.description}
+                            onChange={(e) =>
+                              editingPdf
+                                ? setEditingPdf({ ...editingPdf, description: e.target.value })
+                                : setPdfForm({ ...pdfForm, description: e.target.value })
+                            }
+                            placeholder="What this PDF covers"
+                          />
+                        </div>
+
+                        <div className="form-group">
+                          <label>Who can see it</label>
+                          <div className="pdf-audience">
+                            {[
+                              { key: 'existing', label: 'Existing members' },
+                              { key: 'new', label: 'New members' },
+                            ].map((opt) => {
+                              const aud = editingPdf ? editingPdf.audience || 'both' : pdfForm.audience;
+                              const on = aud === 'both' || aud === opt.key;
+                              return (
+                                <button
+                                  type="button"
+                                  key={opt.key}
+                                  className={`pdf-aud${on ? ' is-on' : ''}`}
+                                  onClick={() => {
+                                    const hasExisting = aud === 'both' || aud === 'existing';
+                                    const hasNew = aud === 'both' || aud === 'new';
+                                    let nextExisting = opt.key === 'existing' ? !hasExisting : hasExisting;
+                                    let nextNew = opt.key === 'new' ? !hasNew : hasNew;
+                                    if (!nextExisting && !nextNew) return; // never leave it empty
+                                    const next =
+                                      nextExisting && nextNew
+                                        ? 'both'
+                                        : nextExisting
+                                          ? 'existing'
+                                          : 'new';
+                                    if (editingPdf) setEditingPdf({ ...editingPdf, audience: next });
+                                    else setPdfForm({ ...pdfForm, audience: next });
+                                  }}
+                                >
+                                  <span className="pdf-aud-tick" aria-hidden="true">
+                                    {on ? '✓' : ''}
+                                  </span>
+                                  {opt.label}
+                                </button>
+                              );
+                            })}
+                            <span className="pdf-aud-note">
+                              {((editingPdf ? editingPdf.audience : pdfForm.audience) === 'both' ||
+                              !(editingPdf ? editingPdf.audience : pdfForm.audience))
+                                ? 'Both groups will see this PDF.'
+                                : (editingPdf ? editingPdf.audience : pdfForm.audience) === 'new'
+                                  ? 'Only new members will see this PDF.'
+                                  : 'Only existing members will see this PDF.'}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 18 }}>
+                      <button className="btn btn-primary btn-sm" disabled={pdfBusy}>
+                        {pdfBusy ? <span className="spinner" /> : editingPdf ? 'Save changes' : 'Publish PDF'}
+                      </button>
+                      {editingPdf && (
+                        <button
+                          type="button"
+                          className="btn btn-glass btn-sm"
+                          onClick={() => {
+                            setEditingPdf(null);
+                            setPdfForm(EMPTY_PDF);
+                          }}
+                        >
+                          Cancel
+                        </button>
+                      )}
+                    </div>
+                  </form>
+
+                  <div className="form-section" style={{ marginTop: 34 }}>
+                    <span>PDF library ({pdfs.length})</span>
+                  </div>
+
+                  {pdfs.length === 0 ? (
+                    <p className="form-hint">No PDFs yet. Choose a file above and press “Publish PDF”.</p>
+                  ) : (
+                    <div className="pdf-admin-list">
+                      {pdfs.map((p) => (
+                        <div key={p.id} className="pdf-admin-row">
+                          <span className="pdf-admin-badge" aria-hidden="true">
+                            PDF
+                          </span>
+                          <div className="pdf-admin-copy">
+                            <b>{p.title}</b>
+                            <em>
+                              {prettySize(p.size_bytes)}
+                              {' · '}
+                              {p.audience === 'both'
+                                ? 'Existing + new members'
+                                : p.audience === 'new'
+                                  ? 'New members only'
+                                  : 'Existing members only'}
+                              {p.published ? '' : ' · hidden'}
+                            </em>
+                          </div>
+                          <div className="row-actions">
+                            <label className="btn btn-glass btn-sm pdf-replace">
+                              Replace
+                              <input
+                                type="file"
+                                accept="application/pdf,.pdf"
+                                onChange={(e) => onPickReplacement(p, e)}
+                                hidden
+                              />
+                            </label>
+                            <button
+                              type="button"
+                              className="btn btn-glass btn-sm"
+                              onClick={() => {
+                                setEditingPdf({
+                                  id: p.id,
+                                  title: p.title,
+                                  description: p.description || '',
+                                  audience: p.audience || 'both',
+                                });
+                                setPdfForm(EMPTY_PDF);
+                                window.scrollTo({ top: 0, behavior: 'smooth' });
+                              }}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-glass btn-sm"
+                              onClick={() => togglePdfPublished(p)}
+                            >
+                              {p.published ? 'Hide' : 'Show'}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-glass btn-sm"
+                              onClick={() => removePdf(p)}
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </div>
                       ))}
                     </div>
                   )}
