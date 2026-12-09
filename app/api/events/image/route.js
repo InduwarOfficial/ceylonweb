@@ -8,6 +8,10 @@ import { getSupabaseAdmin } from '../../../../lib/supabase';
 export async function GET(request) {
   const id = new URL(request.url).searchParams.get('id');
   if (!id) return NextResponse.json({ error: 'Which photo?' }, { status: 400 });
+  // ids are uuids — anything else can never match, so skip the round trip
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+    return NextResponse.json({ error: 'Not found.' }, { status: 404 });
+  }
 
   try {
     const supabase = getSupabaseAdmin();
@@ -35,7 +39,12 @@ export async function GET(request) {
       },
     });
   } catch (e) {
-    console.error('[events/image] GET error:', e);
-    return NextResponse.json({ error: 'Could not load that photo.' }, { status: 500 });
+    // a missing table/row should read as "not found", not as a crash
+    const missing = /does not exist|invalid input syntax|PGRST/i.test(String(e?.message || e));
+    console.error('[events/image] GET error:', e?.message || e);
+    return NextResponse.json(
+      { error: missing ? 'Not found.' : 'Could not load that photo.' },
+      { status: missing ? 404 : 500 }
+    );
   }
 }
