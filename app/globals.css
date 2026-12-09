@@ -13358,3 +13358,76 @@ html[data-homedark='on'] .credit-icon {
     font-size: 10px;
   }
 }
+
+/* ============================================================
+   ADMIN CARDS — the aurora rim, always on
+   A full ring of colour with no transparent gaps, so the edge
+   never fades out: it keeps turning, in the same brand colours.
+   ============================================================ */
+
+.admin-panel,
+.lesson-admin-row,
+.lesson-q-group {
+  position: relative;
+  isolation: isolate;
+}
+
+.admin-panel::before,
+.lesson-admin-row::before,
+.lesson-q-group::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  padding: 1.4px;
+  background: conic-gradient(
+    from var(--angle),
+    rgba(var(--aurora-1), 1) 0deg,
+    rgba(var(--aurora-2), 1) 80deg,
+    rgba(var(--aurora-4), 1) 160deg,
+    rgba(var(--aurora-3), 1) 240deg,
+    rgba(var(--aurora-2), 1) 300deg,
+    rgba(var(--aurora-1), 1) 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  filter: saturate(1.55);
+  animation: spinAngle 6.5s linear infinite;
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+/* the panel itself wears a softer rim so the inner cards stay the stars */
+.admin-panel::before {
+  padding: 1.6px;
+  opacity: 0.5;
+}
+
+/* keep every child above the rim */
+.admin-panel > *,
+.lesson-admin-row > *,
+.lesson-q-group > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* the rim replaces the flat hairline */
+.lesson-admin-row,
+.lesson-q-group {
+  border-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-panel::before,
+  .lesson-admin-row::before,
+  .lesson-q-group::before {
+    animation: none;
+  }
+}
