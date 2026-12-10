@@ -29,6 +29,7 @@ function shape(data) {
     // ROUND 53 — the From every email uses (empty = the SMTP user)
     sender_email: data.sender_email || '',
     sender_name: data.sender_name || 'CeylonTraders',
+    mail_routes: data.mail_routes && typeof data.mail_routes === 'object' ? data.mail_routes : {},
     smtp_secure: !!data.smtp_secure,
     has_pass: !!data.smtp_pass,
     // AI + live chat
@@ -123,7 +124,7 @@ export async function POST(request) {
   const supabase = getSupabaseAdmin();
 
   if (body.action === 'smtp-check') {
-    const result = await checkSmtp();
+    const result = await checkSmtp(body.account_id || null);
     return NextResponse.json(result, { status: result.ok ? 200 : 400 });
   }
 
@@ -237,6 +238,9 @@ export async function POST(request) {
   };
   // ROUND 53 — sender name + sender email for every outgoing message
   if (body.sender_email !== undefined) updateData.sender_email = String(body.sender_email || '').trim();
+  if (body.mail_routes !== undefined && body.mail_routes && typeof body.mail_routes === 'object') {
+    updateData.mail_routes = body.mail_routes;
+  }
   if (body.sender_name !== undefined)
     updateData.sender_name = String(body.sender_name || '').trim() || 'CeylonTraders';
 
@@ -475,6 +479,7 @@ export async function POST(request) {
 
   // ROUND 53 columns — an older database simply saves the rest
   for (const column of [
+    'mail_routes',
     'sender_email',
     'sender_name',
     'quick_share_email',

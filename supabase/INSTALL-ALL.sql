@@ -636,6 +636,42 @@ alter table public.site_settings add column if not exists sender_name    text de
 select 'member_verifications', count(*) from public.member_verifications;
 
 -- ============================================================================
+--  21. Mail accounts  (ROUND 53)
+--      One Gmail account used to send everything. Now each kind of email can
+--      have its own SMTP account: approvals from one mailbox, contact messages
+--      from another, member verification codes from a third, and so on.
+--      site_settings.mail_routes maps a purpose -> mail_accounts.id
+-- ============================================================================
+create table if not exists public.mail_accounts (
+  id           uuid primary key default gen_random_uuid(),
+  name         text not null,
+  host         text not null default '',
+  port         int  not null default 587,
+  username     text default '',
+  password     text default '',
+  secure       boolean not null default false,
+  sender_name  text default 'CeylonTraders',
+  sender_email text default '',
+  reply_to     text default '',
+  is_default   boolean not null default false,
+  enabled      boolean not null default true,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz
+);
+
+alter table public.mail_accounts enable row level security;
+
+-- only one account can be the default one
+create unique index if not exists mail_accounts_one_default
+  on public.mail_accounts (is_default) where is_default;
+
+-- purpose -> account id  ({} = every email uses the default account)
+alter table public.site_settings add column if not exists mail_routes jsonb not null default '{}'::jsonb;
+
+-- everything the site expects to exist, in one place
+select 'mail_accounts', count(*) from public.mail_accounts;
+
+-- ============================================================================
 --  Done. Nothing else to run.
 -- ============================================================================
 

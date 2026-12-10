@@ -1259,8 +1259,121 @@ export default function AdminPage() {
     if (res.ok) {
       setSettings(data.settings);
       setSmtpPass('');
-      flash(intent === 'sender' ? 'Sender saved — every email now leaves with it.' : 'Email settings saved.');
+      flash(
+        intent === 'sender'
+          ? 'Sender saved — every email now leaves with it.'
+          : intent === 'routes'
+            ? 'Saved — each kind of email now uses the mailbox you picked.'
+            : 'Email settings saved.'
+      );
     } else flash(null, data.error);
+  }
+
+  /* ---------------- ROUND 53 — one SMTP per kind of email ---------------- */
+  const [mailAccounts, setMailAccounts] = useState([]);
+  const [mailPurposes, setMailPurposes] = useState([]);
+  const [mailReady, setMailReady] = useState(true);
+  const [mailForm, setMailForm] = useState(null);
+  const [mailBusy, setMailBusy] = useState('');
+  const [mailNote, setMailNote] = useState({ type: '', text: '' });
+
+  const loadMailAccounts = useCallback(async () => {
+    try {
+      const res = await adminFetch('/api/admin/mail-accounts');
+      const data = await res.json();
+      if (!res.ok) return;
+      setMailAccounts(Array.isArray(data.accounts) ? data.accounts : []);
+      setMailPurposes(Array.isArray(data.purposes) ? data.purposes : []);
+      setMailReady(data.ready !== false);
+    } catch (err) {
+      setMailNote({ type: 'error', text: err.message });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (tab === 'email') loadMailAccounts();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab]);
+
+  async function saveMailAccount(e) {
+    if (e) e.preventDefault();
+    if (!mailForm) return;
+    setMailBusy('save');
+    setMailNote({ type: '', text: '' });
+    try {
+      const res = await adminFetch('/api/admin/mail-accounts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'save', account: mailForm }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not save the account.');
+      setMailNote({ type: 'ok', text: data.message || 'Account saved.' });
+      setMailForm(null);
+      await loadMailAccounts();
+    } catch (err) {
+      setMailNote({ type: 'error', text: err.message });
+    } finally {
+      setMailBusy('');
+    }
+  }
+
+  async function mailAccountAction(action, id, extra = {}) {
+    setMailBusy(action + id);
+    setMailNote({ type: '', text: '' });
+    try {
+      const res = await adminFetch('/api/admin/mail-accounts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, id, ...extra }),
+      });
+      const data = await res.json();
+      if (action === 'check') {
+        const facts = data.facts
+          ? ` (${data.facts.host}:${data.facts.port}, password ${data.facts.password})`
+          : '';
+        setMailNote({ type: data.ok ? 'ok' : 'error', text: (data.message || '') + facts });
+      } else if (!res.ok) {
+        setMailNote({ type: 'error', text: data.error || 'That did not work.' });
+      } else {
+        setMailNote({ type: 'ok', text: data.message || 'Done.' });
+      }
+      await loadMailAccounts();
+    } catch (err) {
+      setMailNote({ type: 'error', text: err.message });
+    } finally {
+      setMailBusy('');
+    }
+  }
+
+  async function removeMailAccount(account) {
+    if (!window.confirm(`Remove “${account.name}”? Emails routed to it go back to the default account.`))
+      return;
+    setMailBusy('del' + account.id);
+    try {
+      const res = await adminFetch(`/api/admin/mail-accounts?id=${encodeURIComponent(account.id)}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json();
+      setMailNote(
+        res.ok
+          ? { type: 'ok', text: data.message || 'Account removed.' }
+          : { type: 'error', text: data.error || 'Could not remove it.' }
+      );
+      await loadMailAccounts();
+    } catch (err) {
+      setMailNote({ type: 'error', text: err.message });
+    } finally {
+      setMailBusy('');
+    }
+  }
+
+  function setRoute(purpose, accountId) {
+    const routes = { ...(settings.mail_routes || {}) };
+    if (accountId) routes[purpose] = accountId;
+    else delete routes[purpose];
+    setSettings({ ...settings, mail_routes: routes });
   }
 
   /* ROUND 53 — log in to the SMTP server and report exactly what it says */
@@ -3180,6 +3293,366 @@ export default function AdminPage() {
                     separate inbox for approvals, contact messages and live chat below — or keep one
                     address for everything.
                   </p>
+
+                  {/* ================= MAIL ACCOUNTS ================= */}
+                  <div className="mail-accts">
+                    <div className="form-section">
+                      <span>Mail accounts — one SMTP per kind of email</span>
+                    </div>
+
+                    <p className="form-hint" style={{ marginTop: -4, marginBottom: 16 }}>
+                      Add as many mailboxes as you like. Each one can send its own kind of email, so
+                      approval alerts can leave from one Gmail account and member codes from
+                      another. Nothing here is required: with no accounts, everything keeps using the
+                      main SMTP settings below.
+                    </p>
+
+                    {!mailReady && (
+                      <div className="form-error" style={{ marginBottom: 14 }}>
+                        The <code>mail_accounts</code> table is missing — run{' '}
+                        <code>supabase/INSTALL-ALL.sql</code> in Supabase, then reload this page.
+                      </div>
+                    )}
+
+                    {mailNote.text && (
+                      <div
+                        className={mailNote.type === 'ok' ? 'form-success' : 'form-error'}
+                        style={{ marginBottom: 14 }}
+                      >
+                        {mailNote.text}
+                      </div>
+                    )}
+
+                    {mailAccounts.length === 0 && mailReady && !mailForm && (
+                      <div className="mail-empty">
+                        No extra mailboxes yet — every email uses the main SMTP account below.
+                      </div>
+                    )}
+
+                    {mailAccounts.map((account) => (
+                      <div
+                        key={account.id}
+                        className={`mail-acct${account.enabled ? '' : ' is-off'}`}
+                      >
+                        <div className="mail-acct-main">
+                          <b>{account.name}</b>
+                          <em>
+                            {account.username || 'no username'} · {account.host}:
+                            {account.port}
+                            {account.secure ? ' · SSL' : ' · STARTTLS'}
+                          </em>
+                          <div className="mail-acct-tags">
+                            {account.is_default && <span className="mail-tag is-default">Default</span>}
+                            {!account.enabled && <span className="mail-tag is-off">Switched off</span>}
+                            {!account.has_pass && <span className="mail-tag is-warn">No password</span>}
+                            <span className="mail-tag">
+                              {account.sender_name || 'CeylonTraders'} &lt;
+                              {account.sender_email || account.username}&gt;
+                            </span>
+                          </div>
+                        </div>
+                        <div className="mail-acct-actions">
+                          <button
+                            type="button"
+                            className="btn btn-glass btn-sm"
+                            onClick={() => {
+                              setMailForm({
+                                id: account.id,
+                                name: account.name,
+                                host: account.host,
+                                port: account.port,
+                                username: account.username,
+                                password: '',
+                                secure: account.secure,
+                                sender_name: account.sender_name,
+                                sender_email: account.sender_email,
+                                reply_to: account.reply_to,
+                                is_default: account.is_default,
+                                enabled: account.enabled,
+                              });
+                              setMailNote({ type: '', text: '' });
+                            }}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-glass btn-sm"
+                            disabled={mailBusy === 'check' + account.id}
+                            onClick={() => mailAccountAction('check', account.id)}
+                          >
+                            {mailBusy === 'check' + account.id ? <span className="spinner" /> : 'Check login'}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-glass btn-sm"
+                            disabled={mailBusy === 'test' + account.id}
+                            onClick={() => mailAccountAction('test', account.id)}
+                          >
+                            {mailBusy === 'test' + account.id ? <span className="spinner" /> : 'Send test'}
+                          </button>
+                          {!account.is_default && (
+                            <button
+                              type="button"
+                              className="btn btn-glass btn-sm"
+                              disabled={mailBusy === 'default' + account.id}
+                              onClick={() => mailAccountAction('default', account.id)}
+                            >
+                              Make default
+                            </button>
+                          )}
+                          {!account.is_default && (
+                            <button
+                              type="button"
+                              className="btn btn-glass btn-sm is-danger"
+                              disabled={mailBusy === 'del' + account.id}
+                              onClick={() => removeMailAccount(account)}
+                            >
+                              Remove
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+
+                    {/* ---------- add / edit form ---------- */}
+                    {mailForm ? (
+                      <form className="mail-form" onSubmit={saveMailAccount}>
+                        <div className="mail-form-head">
+                          <b>{mailForm.id ? 'Edit mailbox' : 'Add a mailbox'}</b>
+                          <button
+                            type="button"
+                            className="mail-form-x"
+                            onClick={() => setMailForm(null)}
+                            aria-label="Close"
+                          >
+                            ×
+                          </button>
+                        </div>
+
+                        <div className="form-row">
+                          <div className="form-group">
+                            <label>Name in this panel</label>
+                            <input
+                              value={mailForm.name}
+                              onChange={(e) => setMailForm({ ...mailForm, name: e.target.value })}
+                              placeholder="Gmail — orders"
+                            />
+                          </div>
+                          <div className="form-group">
+                            <label>Username (full email address)</label>
+                            <input
+                              type="email"
+                              value={mailForm.username}
+                              onChange={(e) =>
+                                setMailForm({ ...mailForm, username: e.target.value })
+                              }
+                              placeholder="orders@ceylontraders.com"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="form-row">
+                          <div className="form-group">
+                            <label>SMTP host</label>
+                            <input
+                              value={mailForm.host}
+                              onChange={(e) => setMailForm({ ...mailForm, host: e.target.value })}
+                              placeholder="smtp.gmail.com"
+                            />
+                          </div>
+                          <div className="form-group">
+                            <label>Port</label>
+                            <input
+                              type="number"
+                              value={mailForm.port}
+                              onChange={(e) =>
+                                setMailForm({ ...mailForm, port: e.target.value })
+                              }
+                              placeholder="587"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="form-group">
+                          <label>
+                            Password{' '}
+                            {mailForm.id && <span className="field-hint">(blank = keep the saved one)</span>}
+                          </label>
+                          <input
+                            type="password"
+                            value={mailForm.password}
+                            onChange={(e) =>
+                              setMailForm({ ...mailForm, password: e.target.value })
+                            }
+                            placeholder="16 character App Password for Gmail"
+                          />
+                        </div>
+
+                        <div className="form-row">
+                          <div className="form-group">
+                            <label>Sender name</label>
+                            <input
+                              value={mailForm.sender_name}
+                              onChange={(e) =>
+                                setMailForm({ ...mailForm, sender_name: e.target.value })
+                              }
+                              placeholder="CeylonTraders"
+                            />
+                          </div>
+                          <div className="form-group">
+                            <label>Sender email (From)</label>
+                            <input
+                              type="email"
+                              value={mailForm.sender_email}
+                              onChange={(e) =>
+                                setMailForm({ ...mailForm, sender_email: e.target.value })
+                              }
+                              placeholder={mailForm.username || 'you@gmail.com'}
+                            />
+                          </div>
+                        </div>
+
+                        <div className="form-group">
+                          <label>Reply-To (optional)</label>
+                          <input
+                            type="email"
+                            value={mailForm.reply_to}
+                            onChange={(e) => setMailForm({ ...mailForm, reply_to: e.target.value })}
+                            placeholder="Where a reply should land"
+                          />
+                        </div>
+
+                        <label className="adm-check">
+                          <input
+                            type="checkbox"
+                            checked={!!mailForm.secure}
+                            onChange={(e) => setMailForm({ ...mailForm, secure: e.target.checked })}
+                          />
+                          Use SSL (port 465). Ports 587 and 25 upgrade on their own.
+                        </label>
+                        <label className="adm-check">
+                          <input
+                            type="checkbox"
+                            checked={!!mailForm.is_default}
+                            onChange={(e) =>
+                              setMailForm({ ...mailForm, is_default: e.target.checked })
+                            }
+                          />
+                          Make this the default account
+                        </label>
+                        <label className="adm-check">
+                          <input
+                            type="checkbox"
+                            checked={mailForm.enabled !== false}
+                            onChange={(e) => setMailForm({ ...mailForm, enabled: e.target.checked })}
+                          />
+                          Switched on
+                        </label>
+
+                        <div style={{ display: 'flex', gap: 10, marginTop: 14, flexWrap: 'wrap' }}>
+                          <button className="btn btn-primary btn-sm" disabled={mailBusy === 'save'}>
+                            {mailBusy === 'save' ? <span className="spinner" /> : 'Save mailbox'}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-glass btn-sm"
+                            onClick={() => {
+                              setMailForm({
+                                name: '',
+                                host: 'smtp.gmail.com',
+                                port: 587,
+                                username: '',
+                                password: '',
+                                secure: false,
+                                sender_name: 'CeylonTraders',
+                                sender_email: '',
+                                reply_to: '',
+                                is_default: mailAccounts.length === 0,
+                                enabled: true,
+                              });
+                            }}
+                          >
+                            Gmail preset
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn-glass btn-sm"
+                        onClick={() =>
+                          setMailForm({
+                            name: '',
+                            host: 'smtp.gmail.com',
+                            port: 587,
+                            username: '',
+                            password: '',
+                            secure: false,
+                            sender_name: 'CeylonTraders',
+                            sender_email: '',
+                            reply_to: '',
+                            is_default: mailAccounts.length === 0,
+                            enabled: true,
+                          })
+                        }
+                        style={{ marginTop: 4 }}
+                      >
+                        + Add a mailbox
+                      </button>
+                    )}
+
+                    {/* ---------- which account sends what ---------- */}
+                    <form className="mail-routes" onSubmit={saveSettings}>
+                      <h3>Which mailbox sends what</h3>
+                      <p className="field-hint" style={{ marginTop: -2 }}>
+                        Leave a row on <b>Default</b> to use the account marked default (or the main
+                        SMTP settings when there is none).
+                      </p>
+
+                      {(mailPurposes.length
+                        ? mailPurposes
+                        : [
+                            { id: 'approvals', label: 'New member / ID approval' },
+                            { id: 'contact', label: 'Contact messages' },
+                            { id: 'livechat', label: 'Live chat requests' },
+                            { id: 'quickshare', label: 'Quick share approvals' },
+                            { id: 'verify', label: 'Member verification codes' },
+                            { id: 'signals', label: 'Signal broadcasts' },
+                            { id: 'test', label: 'Test emails' },
+                          ]
+                      ).map((purpose) => (
+                        <div className="mail-route" key={purpose.id}>
+                          <div className="mail-route-label">
+                            <b>{purpose.label}</b>
+                            {purpose.hint && <em>{purpose.hint}</em>}
+                          </div>
+                          <select
+                            value={(settings.mail_routes || {})[purpose.id] || ''}
+                            onChange={(e) => setRoute(purpose.id, e.target.value)}
+                          >
+                            <option value="">Default account</option>
+                            {mailAccounts
+                              .filter((a) => a.enabled)
+                              .map((a) => (
+                                <option key={a.id} value={a.id}>
+                                  {a.name}
+                                </option>
+                              ))}
+                          </select>
+                        </div>
+                      ))}
+
+                      <button
+                        type="submit"
+                        className="btn btn-primary btn-sm"
+                        data-intent="routes"
+                        style={{ marginTop: 14 }}
+                      >
+                        Save which mailbox sends what
+                      </button>
+                    </form>
+                  </div>
 
                   <form onSubmit={saveSettings} style={{ maxWidth: 620 }}>
                     {/* ROUND 53 — who the mail comes from */}
