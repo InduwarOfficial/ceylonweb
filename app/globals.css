@@ -17035,3 +17035,164 @@ html[data-homedark='on'] .navbar .nav-strip {
     width: 100%;
   }
 }
+
+/* ==========================================================
+   R53 — the member dashboard on a phone, tidied up.
+
+   Before: the bar wrapped into two rows with the avatar wedged between
+   buttons, a 96px empty band sat above it, and every meta row pushed its
+   label to the right edge with the icon stranded on the left.
+   ========================================================== */
+
+/* the four links are a group, so the bar can move them as one */
+.dash-bar-links {
+  display: contents;
+}
+
+@media (max-width: 700px) {
+  /* no fixed site navbar on this page — lose the big empty band */
+  .dashboard-wrap {
+    padding-top: 10px;
+  }
+
+  .dash-bar {
+    flex-wrap: wrap;
+    row-gap: 10px;
+    padding: 10px 12px;
+    border-radius: 24px;
+  }
+
+  /* let the bar's own children take part in the wrap */
+  .dash-bar-right {
+    display: contents;
+  }
+
+  .dash-bar .logo {
+    order: 0;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  /* who you are + sign out stay on the top row, right side */
+  .dash-bar .dash-who {
+    order: 1;
+    margin-left: auto;
+    padding: 4px;
+    background: transparent;
+  }
+
+  .dash-bar .dash-who-avatar {
+    width: 32px;
+    height: 32px;
+  }
+
+  .dash-bar .btn-signout:not(.dash-ghost) {
+    order: 2;
+    flex: 0 0 auto;
+    padding: 9px 14px;
+  }
+
+  /* the links become their own swipeable row */
+  .dash-bar-links {
+    order: 3;
+    display: flex;
+    flex-basis: 100%;
+    width: 100%;
+    gap: 7px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 1px;
+  }
+
+  .dash-bar-links::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* an older rule hides every ghost button on phones — these four belong */
+  .dash-bar-links .dash-ghost {
+    display: inline-flex;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 7px 12px;
+    font-size: 12.5px;
+  }
+
+  /* the hero mark and the bar avatar say the same thing — keep one */
+  .dash-bar .dash-who-text {
+    display: none;
+  }
+}
+
+@media (max-width: 620px) {
+  /* meta rows: icon, then the label above its value, all left aligned */
+  .dash-meta {
+    margin-top: 20px;
+  }
+
+  .dash-meta-item {
+    justify-content: flex-start;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+  }
+
+  .dash-meta-ico {
+    display: grid;
+  }
+
+  /* the icon is a span too, so only the text block stretches */
+  .dash-meta-item > span:not(.dash-meta-ico) {
+    flex: 1 1 auto;
+    align-items: flex-start;
+    min-width: 0;
+  }
+
+  .dash-meta-item .dash-meta-ico {
+    flex: 0 0 30px;
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+  }
+
+  .dash-meta-item small {
+    margin: 0 0 3px;
+    font-size: 9.5px;
+    letter-spacing: 0.1em;
+  }
+
+  .dash-meta-item b {
+    font-size: 14px;
+    text-align: left;
+    word-break: break-word;
+  }
+
+  .dash-meta-item:last-child {
+    border-bottom: 0;
+  }
+}
+
+/* R53 — very narrow phones: keep all four bar links on one line */
+@media (max-width: 380px) {
+  .dash-bar {
+    padding: 9px 10px;
+  }
+
+  .dash-bar-links {
+    gap: 6px;
+  }
+
+  .dash-bar-links .dash-ghost {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+
+  .dash-bar .btn-signout:not(.dash-ghost) {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+
+  .dash-hero-text h1 {
+    font-size: 30px;
+  }
+}

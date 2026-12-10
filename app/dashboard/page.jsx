@@ -47,6 +47,14 @@ const GROUPS = [
   },
 ];
 
+// 1994-01-05 -> 05 Jan 1994, and anything odd is shown as it came
+function niceDate(value) {
+  if (!value) return '';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return String(value);
+  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
 const META_ICONS = {
   email: 'M3 6h18v12H3zM3.4 6.6 12 13l8.6-6.4',
   phone:
@@ -307,20 +315,22 @@ export default function DashboardPage() {
             </Link>
 
             <div className="dash-bar-right">
-              <Link href="/analysis" className="btn-signout dash-ghost">
-                <span>Analysis</span>
-              </Link>
-              <Link href="/lessons" className="btn-signout dash-ghost dash-ghost-lessons">
-                <span>Lessons</span>
-                {lessons.length > 0 && <i className="dash-ghost-count">{lessons.length}</i>}
-              </Link>
-              <Link href="/pdfs" className="btn-signout dash-ghost dash-ghost-pdfs">
-                <span>PDF</span>
-                {newPdfCount > 0 && <i className="dash-ghost-count">{newPdfCount}</i>}
-              </Link>
-              <Link href="/" className="btn-signout dash-ghost">
-                <span>View site</span>
-              </Link>
+              <div className="dash-bar-links">
+                <Link href="/analysis" className="btn-signout dash-ghost">
+                  <span>Analysis</span>
+                </Link>
+                <Link href="/lessons" className="btn-signout dash-ghost dash-ghost-lessons">
+                  <span>Lessons</span>
+                  {lessons.length > 0 && <i className="dash-ghost-count">{lessons.length}</i>}
+                </Link>
+                <Link href="/pdfs" className="btn-signout dash-ghost dash-ghost-pdfs">
+                  <span>PDF</span>
+                  {newPdfCount > 0 && <i className="dash-ghost-count">{newPdfCount}</i>}
+                </Link>
+                <Link href="/" className="btn-signout dash-ghost">
+                  <span>View site</span>
+                </Link>
+              </div>
               <span className="dash-who">
                 <span className="dash-who-avatar">
                   {member.avatar ? (
@@ -436,13 +446,15 @@ export default function DashboardPage() {
                 <b className="cap">{member.city}</b>
               </span>
             </div>
-            <div className="dash-meta-item">
-              <MetaIcon name="birthday" />
-              <span>
-                <small>Birthday</small>
-                <b>{member.birthday}</b>
-              </span>
-            </div>
+            {member.birthday && (
+              <div className="dash-meta-item">
+                <MetaIcon name="birthday" />
+                <span>
+                  <small>Birthday</small>
+                  <b>{niceDate(member.birthday)}</b>
+                </span>
+              </div>
+            )}
             {member.platform && (
               <div className="dash-meta-item">
                 <MetaIcon name="platform" />
