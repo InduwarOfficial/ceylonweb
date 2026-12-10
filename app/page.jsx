@@ -13,6 +13,7 @@ import SiteImage from '../components/SiteImage';
 import { platformUrl } from '../lib/platformLinks';
 import MarketTape from '../components/MarketTape';
 import EventPhotos from '../components/EventPhotos';
+import PnlSection from '../components/PnlSection';
 
 const PLATFORMS = [
   {
@@ -882,6 +883,9 @@ export default function HomePage() {
       </section>
 
       <div className="glass-rule" aria-hidden="true" />
+
+      {/* ===================== PNL (dark) ===================== */}
+      <PnlSection member={member} onNeedsAuth={(mode) => openAuth(mode || 'signin')} />
 
       {/* ===================== FAQ ===================== */}
       <section className="section tint-sand" id="faq">

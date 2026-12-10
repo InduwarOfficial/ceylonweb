@@ -699,6 +699,42 @@ begin
 end $block$;
 
 -- ============================================================================
+--  23. PNL board  (ROUND 61)
+--      One row per trading result: the date, the pips, the money it made on a
+--      0.01 lot, and the screenshots that prove it. The home page reads the
+--      rows; the pictures are served by /api/pnl/image to signed-in members
+--      only, so a visitor can never open one.
+-- ============================================================================
+create table if not exists public.pnl_entries (
+  id         uuid primary key default gen_random_uuid(),
+  trade_date date,
+  pips       numeric not null default 0,
+  profit     numeric not null default 0,
+  note       text default '',
+  published  boolean not null default true,
+  position   int not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists pnl_entries_date_idx on public.pnl_entries (trade_date desc);
+
+create table if not exists public.pnl_images (
+  id         uuid primary key default gen_random_uuid(),
+  entry_id   uuid not null references public.pnl_entries(id) on delete cascade,
+  data       text not null,
+  position   int not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists pnl_images_entry_idx on public.pnl_images (entry_id, position);
+
+alter table public.pnl_entries enable row level security;
+alter table public.pnl_images  enable row level security;
+
+grant all privileges on public.pnl_entries to service_role;
+grant all privileges on public.pnl_images  to service_role;
+
+-- ============================================================================
 --  Done. Nothing else to run.
 -- ============================================================================
 

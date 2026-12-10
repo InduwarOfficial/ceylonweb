@@ -28,6 +28,7 @@ const ICONS = {
   pdfs: 'M7 3h7l4 4v14H7V3Zm7 0v4h4M9.5 12.5h5M9.5 16h3.5',
   events: 'M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5V19H4V6.5ZM4 10h16M8 3v4m8-4v4M8.5 13.5h3v3h-3z',
   signals: 'M3 17.5 9 11l4 4 7.5-7.5M21 7.5h-4.5M21 7.5V12',
+  pnl: 'M4 18.5h16M6.5 15.5V9m4.5 6.5V5.5m4.5 10V11m4.5 4.5V7.5',
   images: 'M4 5h16v14H4zM4 15l4.5-4.5 3 3L15 9l5 5M8 9.2a1.1 1.1 0 1 0 0-2.2 1.1 1.1 0 0 0 0 2.2Z',
   admins: 'M12 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-7 8v-1a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v1M17 8.5l1.5 1.5L21 7.5',
 };
@@ -63,6 +64,7 @@ const TAB_GROUPS = [
       { id: 'lessons', label: 'Lessons' },
       { id: 'pdfs', label: 'Educational PDFs' },
       { id: 'events', label: 'Events' },
+      { id: 'pnl', label: 'PNL' },
       { id: 'signals', label: 'Signals' },
       { id: 'ai', label: 'AI & Bot' },
     ],
@@ -422,6 +424,20 @@ export default function AdminPage() {
   const [pdfForm, setPdfForm] = useState(EMPTY_PDF);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [editingPdf, setEditingPdf] = useState(null);
+
+  /* ---- ROUND 61: PNL board ---- */
+  const today = () => new Date().toISOString().slice(0, 10);
+  const [pnlEntries, setPnlEntries] = useState([]);
+  const [pnlNote, setPnlNote] = useState('');
+  const [pnlBusy, setPnlBusy] = useState(false);
+  const [pnlShots, setPnlShots] = useState([]);
+  const [pnlShotBusy, setPnlShotBusy] = useState(false);
+  const [pnlForm, setPnlForm] = useState({
+    trade_date: today(),
+    pips: '',
+    profit: '',
+    note: '',
+  });
 
   /* ---- events ---- */
   const EMPTY_EVENT = {
@@ -1979,6 +1995,111 @@ export default function AdminPage() {
   }
 
   /* ---------------- Events ---------------- */
+  /* ---------------- ROUND 61: PNL board ---------------- */
+  async function loadPnl() {
+    setPnlNote('');
+    try {
+      const res = await adminFetch('/api/admin/pnl');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setPnlNote(data.error || 'Could not load the PNL entries.');
+        return;
+      }
+      setPnlEntries(data.entries || []);
+      if (data.setupRequired) {
+        setPnlNote('Run supabase/INSTALL-ALL.sql once to add the PNL tables.');
+      }
+    } catch {
+      setPnlNote('Could not load the PNL entries.');
+    }
+  }
+
+  // screenshots are shrunk on the admin's own device before they travel
+  async function pickPnlShots(e) {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    setPnlShotBusy(true);
+    setPnlNote('');
+    try {
+      const picked = [];
+      const room = 8 - pnlShots.length;
+      for (const file of files.slice(0, Math.max(0, room))) {
+        try {
+          picked.push(await photoForUpload(file, 1400, 0.8));
+        } catch (err) {
+          flash(null, `${file.name}: ${err.message}`);
+        }
+      }
+      if (files.length > room) {
+        flash(null, '8 screenshots per result is the limit — the extra ones were skipped.');
+      }
+      setPnlShots((list) => [...list, ...picked].slice(0, 8));
+    } catch (err) {
+      flash(null, err.message || 'Could not read those pictures.');
+    } finally {
+      setPnlShotBusy(false);
+      e.target.value = '';
+    }
+  }
+
+  async function savePnl(e) {
+    e?.preventDefault?.();
+    setPnlNote('');
+    if (!pnlForm.trade_date) {
+      setPnlNote('Pick the date of the result.');
+      return;
+    }
+    if (!pnlShots.length) {
+      setPnlNote('Add at least one screenshot — the result needs proof.');
+      return;
+    }
+    setPnlBusy(true);
+    try {
+      const res = await adminFetch('/api/admin/pnl', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...pnlForm, images: pnlShots }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setPnlNote(data.error || 'Could not save that result.');
+        return;
+      }
+      flash(data.message || 'Result posted.');
+      setPnlForm({ trade_date: today(), pips: '', profit: '', note: '' });
+      setPnlShots([]);
+      loadPnl();
+    } catch {
+      setPnlNote('Could not save that result.');
+    } finally {
+      setPnlBusy(false);
+    }
+  }
+
+  async function deletePnl(entry) {
+    if (!entry) return;
+    if (
+      !confirm(
+        `Delete the ${entry.trade_date || ''} result and its screenshots? This cannot be undone.`
+      )
+    )
+      return;
+    setPnlBusy(true);
+    try {
+      const res = await adminFetch(`/api/admin/pnl?id=${encodeURIComponent(entry.id)}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Could not delete that result.');
+      flash(data.message || 'Result deleted.');
+      loadPnl();
+    } catch (err) {
+      flash(null, err.message);
+    } finally {
+      setPnlBusy(false);
+    }
+  }
+
   async function loadEvents() {
     setEventsNote('');
     try {
@@ -2634,6 +2755,7 @@ export default function AdminPage() {
     if (tab === 'lessons') loadLessons();
     if (tab === 'pdfs') loadPdfs();
     if (tab === 'events') loadEvents();
+    if (tab === 'pnl') loadPnl();
     if (tab === 'signals') loadSignals();
   }, [tab]);
 
@@ -5712,6 +5834,178 @@ export default function AdminPage() {
                               Delete
                             </button>
                           </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* ================= ROUND 61: PNL BOARD ================= */}
+              {tab === 'pnl' && (
+                <div className="admin-panel">
+                  <h2>PNL</h2>
+                  <p className="panel-sub">
+                    One entry per closed batch: the date, how many pips it made, and the profit it
+                    made on a <b>0.01 lot</b> — then the screenshots that prove it. The home page
+                    shows each entry as a card. Visitors see the numbers only; the screenshots stay
+                    blurred until they sign in, so add a picture to every entry.
+                  </p>
+
+                  {pnlNote && <div className="form-error">{pnlNote}</div>}
+
+                  <form onSubmit={savePnl}>
+                    <div className="form-section">
+                      <span>Add a result</span>
+                    </div>
+
+                    <div className="pnl-form-grid">
+                      <div className="form-group">
+                        <label htmlFor="pnl-date">Date</label>
+                        <input
+                          id="pnl-date"
+                          type="date"
+                          value={pnlForm.trade_date}
+                          onChange={(e) => setPnlForm({ ...pnlForm, trade_date: e.target.value })}
+                          required
+                        />
+                      </div>
+
+                      <div className="form-group">
+                        <label htmlFor="pnl-pips">Pips</label>
+                        <input
+                          id="pnl-pips"
+                          type="number"
+                          step="0.1"
+                          inputMode="decimal"
+                          value={pnlForm.pips}
+                          onChange={(e) => setPnlForm({ ...pnlForm, pips: e.target.value })}
+                          placeholder="e.g. 128.5"
+                        />
+                      </div>
+
+                      <div className="form-group">
+                        <label htmlFor="pnl-profit">Profit on 0.01 lot</label>
+                        <input
+                          id="pnl-profit"
+                          type="number"
+                          step="0.01"
+                          inputMode="decimal"
+                          value={pnlForm.profit}
+                          onChange={(e) => setPnlForm({ ...pnlForm, profit: e.target.value })}
+                          placeholder="e.g. 24.80"
+                        />
+                        <span className="field-hint">
+                          The money this batch made on a 0.01 lot — this is the number on the card.
+                        </span>
+                      </div>
+
+                      <div className="form-group pnl-form-note">
+                        <label htmlFor="pnl-note">Note (optional)</label>
+                        <input
+                          id="pnl-note"
+                          value={pnlForm.note}
+                          onChange={(e) => setPnlForm({ ...pnlForm, note: e.target.value })}
+                          placeholder="e.g. XAUUSD sell, closed in London session"
+                          maxLength={140}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="form-section">
+                      <span>Screenshots ({pnlShots.length}/8)</span>
+                    </div>
+
+                    <div className="pnl-shot-picker">
+                      <input
+                        id="pnl-shots"
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        onChange={pickPnlShots}
+                        hidden
+                      />
+                      <label htmlFor="pnl-shots" className="pnl-shot-add">
+                        <span aria-hidden="true">
+                          {pnlShotBusy ? <span className="spinner" /> : '+'}
+                        </span>
+                        <b>{pnlShotBusy ? 'Reading…' : 'Add screenshots'}</b>
+                        <em>JPG, PNG or WebP · up to 8 · resized on your device</em>
+                      </label>
+
+                      {pnlShots.map((shot, i) => (
+                        <span className="pnl-shot-thumb" key={`${i}-${shot.length}`}>
+                          <img src={shot} alt="" />
+                          <button
+                            type="button"
+                            className="pnl-shot-del"
+                            onClick={() => setPnlShots((list) => list.filter((_, n) => n !== i))}
+                            aria-label="Remove this screenshot"
+                          >
+                            <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                              <path d="M4 4l8 8M12 4l-8 8" />
+                            </svg>
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+
+                    <div className="pnl-form-actions">
+                      <button className="btn btn-primary btn-sm" disabled={pnlBusy || pnlShotBusy}>
+                        {pnlBusy ? <span className="spinner" /> : 'Post this result'}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-glass btn-sm"
+                        onClick={() => {
+                          setPnlForm({ trade_date: today(), pips: '', profit: '', note: '' });
+                          setPnlShots([]);
+                          setPnlNote('');
+                        }}
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  </form>
+
+                  <div className="form-section" style={{ marginTop: 26 }}>
+                    <span>Posted results ({pnlEntries.length})</span>
+                  </div>
+
+                  {pnlEntries.length === 0 ? (
+                    <div className="empty-state">
+                      <div className="big">▤</div>
+                      No PNL entries yet — post the first result above.
+                    </div>
+                  ) : (
+                    <div className="pnl-admin-list">
+                      {pnlEntries.map((entry) => (
+                        <div className="pnl-admin-row" key={entry.id}>
+                          <div className="pnl-admin-shots">
+                            {(entry.images || []).slice(0, 4).map((img) => (
+                              <img key={img.id} src={img.url} alt="" loading="lazy" />
+                            ))}
+                            {(entry.images || []).length > 4 && (
+                              <span>+{entry.images.length - 4}</span>
+                            )}
+                          </div>
+                          <div className="pnl-admin-copy">
+                            <b>{entry.trade_date || 'No date'}</b>
+                            <span>
+                              {Number(entry.pips) > 0 ? '+' : ''}
+                              {Number(entry.pips) || 0} pips ·{' '}
+                              {Number(entry.profit) > 0 ? '+' : ''}
+                              {Number(entry.profit) || 0} on 0.01 lot
+                            </span>
+                            {entry.note && <em>{entry.note}</em>}
+                          </div>
+                          <button
+                            className="btn btn-danger btn-sm"
+                            onClick={() => deletePnl(entry)}
+                            disabled={pnlBusy}
+                          >
+                            Delete
+                          </button>
                         </div>
                       ))}
                     </div>
