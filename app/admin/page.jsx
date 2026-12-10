@@ -2841,6 +2841,9 @@ export default function AdminPage() {
                       if (memberFilter === 'existing' && m.member_type !== 'existing') return false;
                       if (memberFilter === 'pending' && m.approval_status === 'approved') return false;
                       if (memberFilter === 'disabled' && m.is_enabled) return false;
+                      // ROUND 53 — confirmed address or not
+                      if (memberFilter === 'unverified' && m.email_verified) return false;
+                      if (memberFilter === 'verified' && !m.email_verified) return false;
                       if (!q) return true;
                       return [m.name, m.email, m.phone, m.city, m.platform, m.platform_id]
                         .filter(Boolean)
@@ -2911,11 +2914,25 @@ export default function AdminPage() {
                                 label: 'Disabled',
                                 count: members.filter((m) => !m.is_enabled).length,
                               },
+                              {
+                                id: 'unverified',
+                                label: 'Email not confirmed',
+                                count: members.filter((m) => !m.email_verified).length,
+                                tone: 'amber',
+                              },
+                              {
+                                id: 'verified',
+                                label: 'Email confirmed',
+                                count: members.filter((m) => m.email_verified).length,
+                                tone: 'green',
+                              },
                             ].map((f) => (
                               <button
                                 key={f.id}
                                 type="button"
-                                className={`m-filter${memberFilter === f.id ? ' is-on' : ''}`}
+                                className={`m-filter${memberFilter === f.id ? ' is-on' : ''}${
+                                  f.tone ? ` is-${f.tone}` : ''
+                                }`}
                                 onClick={() => setMemberFilter(f.id)}
                               >
                                 {f.label}
@@ -2943,6 +2960,7 @@ export default function AdminPage() {
                                   <th>Member</th>
                                   <th>Contact</th>
                                   <th>Type</th>
+                                  <th>Email</th>
                                   <th>Trading account</th>
                                   <th>Status</th>
                                   <th>Actions</th>
@@ -2981,6 +2999,21 @@ export default function AdminPage() {
                                     <td data-label="Type">
                                       <span className={`badge ${m.member_type === 'new' ? 'badge-blue' : 'badge-outline'}`}>
                                         {m.member_type === 'new' ? 'New' : 'Existing'}
+                                      </span>
+                                    </td>
+                                    <td data-label="Email">
+                                      <span
+                                        className={`m-verified ${m.email_verified ? 'is-ok' : 'is-wait'}`}
+                                        title={
+                                          m.email_verified
+                                            ? m.email_verified_at
+                                              ? `Confirmed ${String(m.email_verified_at).slice(0, 10)}`
+                                              : 'Email address confirmed'
+                                            : 'The member has not typed their code yet'
+                                        }
+                                      >
+                                        <i aria-hidden="true" />
+                                        {m.email_verified ? 'Confirmed' : 'Not confirmed'}
                                       </span>
                                     </td>
                                     <td data-label="Trading account">

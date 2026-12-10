@@ -17379,3 +17379,75 @@ section[id].is-arrived {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+/* ==========================================================
+   R53 — admin → Members: who confirmed their email, at a glance
+   ========================================================== */
+.m-filter.is-amber em {
+  background: rgba(240, 180, 41, 0.18);
+  color: #8a6100;
+}
+
+.m-filter.is-green em {
+  background: rgba(34, 168, 96, 0.14);
+  color: #17824c;
+}
+
+.m-filter.is-on.is-amber em,
+.m-filter.is-on.is-green em {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+
+.m-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.m-verified i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: 0 0 7px;
+  background: currentColor;
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.04);
+}
+
+.m-verified.is-ok {
+  color: #1d9e5b;
+}
+
+.m-verified.is-wait {
+  color: #b07d05;
+}
+
+/* the members table gained an Email column: keep it scrollable and compact */
+.members-table td,
+.members-table th {
+  padding: 12px 10px;
+}
+
+.members-table .m-verified {
+  white-space: nowrap;
+}
+
+/* the members table gained a column: keep it scrollable, not squeezed */
+.members-table .admin-table-wrap,
+.admin-table-wrap {
+  overflow-x: auto;
+}
+
+.admin-table {
+  min-width: 860px;
+}
+
+@media (max-width: 900px) {
+  .admin-table {
+    min-width: 820px;
+  }
+}

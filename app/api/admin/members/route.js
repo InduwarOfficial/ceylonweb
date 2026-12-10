@@ -14,14 +14,39 @@ function unauthorized() {
 export async function GET(request) {
   if (adminDenied(request, ['members'])) return adminDenied(request, ['members']);
   const supabase = getSupabaseAdmin();
-  const { data, error } = await supabase
+
+  // ROUND 53 — the email verification state comes with the list, so the panel
+  // can show who confirmed their address and who did not.
+  const rich =
+    'id, name, email, phone, city, birthday, member_type, platform, platform_id, is_enabled, approval_status, created_at, email_verified, email_verified_at, country, province';
+  const lean =
+    'id, name, email, phone, city, birthday, member_type, platform, platform_id, is_enabled, approval_status, created_at';
+
+  let { data, error } = await supabase
     .from('members')
-    .select(
-      'id, name, email, phone, city, birthday, member_type, platform, platform_id, is_enabled, approval_status, created_at'
-    )
+    .select(rich)
     .order('created_at', { ascending: false });
+
+  // an older database without the newest columns still lists everybody
+  if (error && /email_verified|country|province/i.test(error.message || '')) {
+    const retry = await supabase
+      .from('members')
+      .select(lean)
+      .order('created_at', { ascending: false });
+    data = retry.data;
+    error = retry.error;
+  }
+
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ members: data });
+
+  const members = (data || []).map((row) => ({
+    ...row,
+    // a database without the column treats the member as already confirmed,
+    // which is how the site behaved before verification existed
+    email_verified: row.email_verified === undefined ? true : !!row.email_verified,
+  }));
+
+  return NextResponse.json({ members });
 }
 
 // PATCH — enable / disable / delete
