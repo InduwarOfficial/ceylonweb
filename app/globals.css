@@ -17695,19 +17695,13 @@ section[id].is-arrived {
   position: relative;
 }
 
-.pnl-sub {
-  max-width: 620px;
-  margin-left: auto;
-  margin-right: auto;
-}
-
 /* ---- the three totals ---- */
 .pnl-totals {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   max-width: 720px;
-  margin: 26px auto 30px;
+  margin: 30px auto 30px;
 }
 
 .pnl-total {

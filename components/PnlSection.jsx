@@ -123,14 +123,6 @@ export default function PnlSection({ onNeedsAuth, member }) {
       <div className="container">
         <Reveal>
           <SectionBar label="PNL" meta="Real results, screenshot proof" />
-          <h2 className="section-title">
-            The numbers,
-            <span className="accent"> week after week.</span>
-          </h2>
-          <p className="section-sub pnl-sub">
-            Every closed batch our team posts — the date, the pips, and what it paid on a 0.01 lot.
-            Tap a card to read the screenshots behind the number.
-          </p>
         </Reveal>
 
         {ready && entries.length > 0 && (
