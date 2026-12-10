@@ -3,6 +3,7 @@ import { getSupabaseAdmin, PLATFORMS } from '../../../../lib/supabase';
 import { hashPassword } from '../../../../lib/auth';
 import { sendAdminNotification, sendVerifyCode } from '../../../../lib/mailer';
 import { randomInt } from 'crypto';
+import { normalizeId, findTakenId } from '../../../../lib/ids';
 
 /* Sri Lankan numbers only, in the two shapes people actually type:
      0771234567      → nine digits after the leading 0
@@ -142,6 +143,15 @@ export async function POST(request) {
       finalPlatform = platform;
       finalPlatformId = String(platformId).trim();
 
+      /* ROUND 53 — one account, one member.
+         A verified ID cannot be used again, and neither can one that is still
+         waiting for approval. The platform does not matter: the same number on
+         Exness today and Binance tomorrow is still the same trading account. */
+      const taken = await findTakenId(supabase, finalPlatformId);
+      if (taken.taken) {
+        return NextResponse.json({ error: taken.message, code: taken.code }, { status: 409 });
+      }
+
       // Is this ID already verified by an admin?
       const { data: saved, error: savedError } = await supabase
         .from('saved_ids')
@@ -197,6 +207,16 @@ export async function POST(request) {
       member = res.data;
       error = res.error;
       if (!error) break;
+      // two people pressed Register at the same moment with the same ID
+      if (error.code === '23505' || /duplicate key|platform_id_key/i.test(error.message || '')) {
+        return NextResponse.json(
+          {
+            error:
+              'This trading account ID was registered a moment ago. Sign in with that account, or contact us if it is not yours.',
+          },
+          { status: 409 }
+        );
+      }
       // only retry when a column we just added is missing
       if (!/avatar|country|province|email_verified/i.test(error.message || '')) break;
     }

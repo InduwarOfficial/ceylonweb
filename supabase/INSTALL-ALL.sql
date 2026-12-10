@@ -672,6 +672,33 @@ alter table public.site_settings add column if not exists mail_routes jsonb not 
 select 'mail_accounts', count(*) from public.mail_accounts;
 
 -- ============================================================================
+--  22. One trading account, one member  (ROUND 53)
+--      A platform ID is compared without case and without stray spaces, and
+--      without caring which platform it came from. Rejected registrations are
+--      left out of the rule so a member can fix a mistake and try again.
+-- ============================================================================
+alter table public.members
+  add column if not exists platform_id_key text
+  generated always as (
+    nullif(upper(regexp_replace(coalesce(platform_id, ''), '\s+', '', 'g')), '')
+  ) stored;
+
+-- if old rows already share an ID the index cannot be built: say so and carry on
+do $block$
+begin
+  begin
+    execute $sql$
+      create unique index if not exists members_platform_id_key_unique
+        on public.members (platform_id_key)
+        where platform_id_key is not null and approval_status <> 'rejected'
+    $sql$;
+  exception
+    when others then
+      raise notice 'platform_id_key index skipped: %', sqlerrm;
+  end;
+end $block$;
+
+-- ============================================================================
 --  Done. Nothing else to run.
 -- ============================================================================
 

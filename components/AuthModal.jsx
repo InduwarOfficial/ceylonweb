@@ -167,6 +167,48 @@ export default function AuthModal({ open, initialMode, onClose }) {
   const [success, setSuccess] = useState('');
   const [waitingPlatform, setWaitingPlatform] = useState('');
   const [showPw, setShowPw] = useState(false);
+  // ROUND 53 — does this trading account already belong to a member?
+  const [idCheck, setIdCheck] = useState({ busy: false, taken: false, message: '' });
+
+  useEffect(() => {
+    if (mode !== 'register' || memberType !== 'existing' || step !== 'form') {
+      setIdCheck({ busy: false, taken: false, message: '' });
+      return undefined;
+    }
+    const value = String(form.platformId || '').replace(/\s+/g, '');
+    if (value.length < 4) {
+      setIdCheck({ busy: false, taken: false, message: '' });
+      return undefined;
+    }
+
+    let alive = true;
+    setIdCheck((prev) => ({ ...prev, busy: true }));
+    const timer = setTimeout(() => {
+      fetch('/api/auth/check-id', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ platformId: value }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (!alive || !data) return;
+          setIdCheck({
+            busy: false,
+            taken: data.available === false,
+            message: data.available === false ? data.message || 'That ID is already registered.' : '',
+          });
+        })
+        .catch(() => {
+          if (alive) setIdCheck({ busy: false, taken: false, message: '' });
+        });
+    }, 550);
+
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form.platformId, memberType, mode, step]);
 
   useEffect(() => {
     if (open) {
@@ -221,6 +263,11 @@ export default function AuthModal({ open, initialMode, onClose }) {
   async function handleRegister(e) {
     e.preventDefault();
     setError('');
+    // one trading account, one member — say it before the request goes out
+    if (memberType === 'existing' && idCheck.taken) {
+      setError(idCheck.message || 'That trading account ID is already registered.');
+      return;
+    }
     if (memberType === 'existing' && !form.platform) {
       setError('Please choose your trading platform.');
       return;
@@ -862,13 +909,23 @@ export default function AuthModal({ open, initialMode, onClose }) {
                           onChange={(e) => set('platformId', e.target.value)}
                           required
                         />
-                        <p className="field-hint">
-                          {['Exness', 'Neex'].includes(form.platform)
-                            ? 'The MT5 account number on your trading terminal — not your login email.'
-                            : 'The UID shown in your exchange profile.'}{' '}
-                          Checked against our verified list — if it is not there yet, an admin
-                          approves it manually.
-                        </p>
+                        {idCheck.taken ? (
+                          <p className="field-hint id-taken">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                              <circle cx="12" cy="12" r="9" />
+                              <path d="M12 7.5v5.2M12 16.2v.1" />
+                            </svg>
+                            {idCheck.message}
+                          </p>
+                        ) : (
+                          <p className="field-hint">
+                            {['Exness', 'Neex'].includes(form.platform)
+                              ? 'The MT5 account number on your trading terminal — not your login email.'
+                              : 'The UID shown in your exchange profile.'}{' '}
+                            One account can belong to one member only — the same number cannot be
+                            registered twice, on any platform.
+                          </p>
+                        )}
                       </div>
                     )}
                   </>
