@@ -138,6 +138,21 @@ export default function Navbar({ onRegister, onSignIn }) {
             onClick={() => {
               setActive(i);
               close();
+              // Next updates the URL with pushState, which leaves :target
+              // untouched — set the hash ourselves so the section can pulse.
+              if (item.href.includes('#')) {
+                const id = item.href.split('#')[1];
+                // Next's pushState leaves :target alone, so the class does the
+                // work and :target still covers a link opened from outside.
+                setTimeout(() => {
+                  const el = document.getElementById(id);
+                  if (!el) return;
+                  el.classList.remove('is-arrived');
+                  void el.offsetWidth; // restart the animation
+                  el.classList.add('is-arrived');
+                  setTimeout(() => el.classList.remove('is-arrived'), 1700);
+                }, 90);
+              }
             }}
             onMouseEnter={() => setHover(i)}
             onFocus={() => setHover(i)}

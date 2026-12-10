@@ -17196,3 +17196,165 @@ html[data-homedark='on'] .navbar .nav-strip {
     font-size: 30px;
   }
 }
+
+/* ==========================================================
+   R53 — the phone menu: no grey slab, and every tap feels alive.
+
+   The sliding desktop pill was following the links into the vertical
+   drawer, where it became a wide grey bar across the row (the "Why Us"
+   highlight). It is gone on phones; each item now carries its own gold
+   tick and a soft press instead.
+   ========================================================== */
+@media (max-width: 860px) {
+  /* the desktop pill has no place in a vertical list */
+  .nav-links .nav-pill {
+    display: none !important;
+  }
+
+  .nav-links {
+    border-radius: 0 0 24px 24px;
+    transform-origin: top center;
+    transform: translateY(-12px) scale(0.985);
+    transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease,
+      visibility 0.4s;
+  }
+
+  .nav-links.open {
+    transform: translateY(0) scale(1);
+  }
+
+  .nav-links a {
+    position: relative;
+    padding: 13px 16px 13px 20px;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--ink-2, #4b5563);
+    opacity: 0;
+    transform: translateY(-8px);
+    transition: color 0.24s ease, padding-left 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* they drop in one after another when the drawer opens */
+  .nav-links.open a {
+    animation: navItemIn 0.44s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .nav-links.open a:nth-of-type(1) { animation-delay: 0.03s; }
+  .nav-links.open a:nth-of-type(2) { animation-delay: 0.07s; }
+  .nav-links.open a:nth-of-type(3) { animation-delay: 0.11s; }
+  .nav-links.open a:nth-of-type(4) { animation-delay: 0.15s; }
+  .nav-links.open a:nth-of-type(5) { animation-delay: 0.19s; }
+  .nav-links.open a:nth-of-type(6) { animation-delay: 0.23s; }
+  .nav-links.open a:nth-of-type(7) { animation-delay: 0.27s; }
+  .nav-links.open a:nth-of-type(8) { animation-delay: 0.31s; }
+  .nav-links.open a:nth-of-type(9) { animation-delay: 0.35s; }
+  .nav-links.open a:nth-of-type(10) { animation-delay: 0.39s; }
+
+  @keyframes navItemIn {
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* the gold tick grows out of the left edge for the section you are on */
+  .nav-links a::before {
+    content: '';
+    position: absolute;
+    left: 7px;
+    top: 50%;
+    width: 0;
+    height: 20px;
+    margin-top: -10px;
+    border-radius: 0 3px 3px 0;
+    background: linear-gradient(180deg, #ffd75e, #f0b429);
+    opacity: 0;
+    transform: scaleY(0.3);
+    transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease,
+      transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .nav-links a.is-lit {
+    color: var(--ink, #111);
+    font-weight: 600;
+    background: transparent;
+  }
+
+  .nav-links a.is-lit::before {
+    width: 3px;
+    opacity: 1;
+    transform: scaleY(1);
+  }
+
+  .nav-links a.is-lit {
+    padding-left: 24px;
+  }
+
+  /* a finger on the item: a small press, nothing grey left behind */
+  .nav-links a:active {
+    transform: scale(0.975);
+    color: var(--ink, #111);
+  }
+
+  .nav-links a:focus-visible {
+    outline: 2px solid rgba(240, 180, 41, 0.65);
+    outline-offset: 2px;
+  }
+
+  /* the action buttons at the bottom rise in last */
+  .nav-links .nav-mobile-actions {
+    opacity: 0;
+  }
+
+  .nav-links.open .nav-mobile-actions {
+    animation: navItemIn 0.44s cubic-bezier(0.22, 1, 0.36, 1) 0.34s forwards;
+  }
+}
+
+/* R53 — the section you land on gives one soft gold pulse, so the eye
+   knows where it arrived after tapping a menu item. */
+@keyframes sectionArrive {
+  0% {
+    box-shadow: 0 0 0 0 rgba(240, 180, 41, 0);
+  }
+  22% {
+    box-shadow: 0 0 0 7px rgba(240, 180, 41, 0.16);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(240, 180, 41, 0);
+  }
+}
+
+section[id]:target {
+  border-radius: 24px;
+  animation: sectionArrive 1.4s cubic-bezier(0.22, 1, 0.36, 1) 0.12s 1 both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-links,
+  .nav-links a,
+  .nav-links .nav-mobile-actions,
+  section[id]:target {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .nav-links a {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* the same pulse, driven by a class (Next's pushState does not move :target) */
+section[id].is-arrived {
+  border-radius: 24px;
+  animation: sectionArrive 1.4s cubic-bezier(0.22, 1, 0.36, 1) 0.05s 1 both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  section[id].is-arrived {
+    animation: none !important;
+  }
+}
