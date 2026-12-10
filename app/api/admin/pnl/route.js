@@ -18,6 +18,7 @@ import { getSupabaseAdmin } from '../../../../lib/supabase';
 
     GET    → every entry with its picture ids
     POST   → create an entry (with pictures)
+    PUT    → edit an entry: the numbers, the pictures, or hide/show it
     DELETE → remove an entry and its pictures
 */
 
@@ -68,6 +69,18 @@ async function imagesFor(supabase, entryIds) {
     });
   });
   return map;
+}
+
+// the picture ids an edit wants to keep
+function cleanKeepIds(list) {
+  const wanted = new Set();
+  for (const item of Array.isArray(list) ? list : []) {
+    const id = typeof item === 'string' ? item : item?.id;
+    if (id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      wanted.add(id);
+    }
+  }
+  return wanted;
 }
 
 // "2026-12-05" or anything the date input sends → a real date
@@ -166,6 +179,99 @@ export async function POST(request) {
   } catch (e) {
     console.error('[admin/pnl] POST error:', e?.message || e);
     return NextResponse.json({ error: 'Could not save that result.' }, { status: 500 });
+  }
+}
+
+export async function PUT(request) {
+  const denied = adminDenied(request, SECTIONS);
+  if (denied) return denied;
+
+  try {
+    const body = await request.json().catch(() => ({}));
+    if (!body.id) return NextResponse.json({ error: 'Which entry?' }, { status: 400 });
+
+    const supabase = getSupabaseAdmin();
+
+    // a quick hide/show sends only { id, published }
+    const onlyToggle =
+      body.toggle === true ||
+      (body.published !== undefined && body.trade_date === undefined && body.images === undefined);
+
+    if (onlyToggle && body.published !== undefined) {
+      const { data, error } = await supabase
+        .from('pnl_entries')
+        .update({ published: !!body.published })
+        .eq('id', body.id)
+        .select(META)
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) return NextResponse.json({ error: 'That result is gone.' }, { status: 404 });
+
+      const map = await imagesFor(supabase, [data.id]);
+      return NextResponse.json({
+        entry: { ...data, images: map[data.id] || [] },
+        message: data.published ? 'Result is showing on the site again.' : 'Result hidden from the site.',
+      });
+    }
+
+    const row = clean(body);
+    if (!row.trade_date) {
+      return NextResponse.json({ error: 'Pick the date of the result.' }, { status: 400 });
+    }
+
+    const keep = cleanKeepIds(body.keep_images);
+    const fresh = cleanImages(body.images || body.photos);
+
+    // what the entry will have once this edit is saved
+    const { data: existing, error: readErr } = await supabase
+      .from('pnl_images')
+      .select('id')
+      .eq('entry_id', body.id);
+    if (readErr && !isMissing(readErr)) throw readErr;
+
+    const existingIds = (existing || []).map((img) => img.id);
+    const keptIds = existingIds.filter((id) => keep.has(id));
+    if (keptIds.length + fresh.length === 0) {
+      return NextResponse.json(
+        { error: 'Keep at least one screenshot — the result needs proof.' },
+        { status: 400 }
+      );
+    }
+
+    const { data, error } = await supabase
+      .from('pnl_entries')
+      .update(row)
+      .eq('id', body.id)
+      .select(META)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return NextResponse.json({ error: 'That result is gone.' }, { status: 404 });
+
+    // drop the pictures the admin removed, then add the new ones
+    const dropped = existingIds.filter((id) => !keptIds.includes(id));
+    if (dropped.length) {
+      const { error: delErr } = await supabase.from('pnl_images').delete().in('id', dropped);
+      if (delErr && !isMissing(delErr)) throw delErr;
+    }
+    if (fresh.length) {
+      const startAt = keptIds.length;
+      const rows = fresh.map((image, index) => ({
+        entry_id: data.id,
+        data: image,
+        position: startAt + index,
+      }));
+      const { error: insErr } = await supabase.from('pnl_images').insert(rows);
+      if (insErr && !isMissing(insErr)) throw insErr;
+    }
+
+    const map = await imagesFor(supabase, [data.id]);
+    return NextResponse.json({
+      entry: { ...data, images: map[data.id] || [] },
+      message: 'Result updated.',
+    });
+  } catch (e) {
+    console.error('[admin/pnl] PUT error:', e?.message || e);
+    return NextResponse.json({ error: 'Could not update that result.' }, { status: 500 });
   }
 }
 

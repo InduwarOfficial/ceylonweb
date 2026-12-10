@@ -190,17 +190,21 @@ export default function PnlSection({ onNeedsAuth, member }) {
 
                   <span className="pnl-shots">
                     {locked || count === 0 ? (
-                      <span className="pnl-shot is-blur" aria-hidden="true">
-                        <span className="pnl-shot-fake" />
-                        <span className="pnl-shot-fake two" />
-                        <span className="pnl-lock">
-                          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                      // every picture behind a card is blurred, not just the first
+                      <>
+                        {Array.from({ length: Math.min(count || 1, 3) }).map((_, n) => (
+                          <span className="pnl-shot is-blur" aria-hidden="true" key={n}>
+                            <span className={`pnl-shot-fake${n === 1 ? ' two' : ''}`} />
+                          </span>
+                        ))}
+                        <span className="pnl-shots-lock" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                             <rect x="5" y="10.5" width="14" height="9.5" rx="2.5" />
                             <path d="M8.5 10.5V8a3.5 3.5 0 1 1 7 0v2.5" />
                           </svg>
                           Sign in to view
                         </span>
-                      </span>
+                      </>
                     ) : (
                       entry.image_ids.slice(0, 3).map((id, n) => (
                         <span className="pnl-shot" key={id} style={{ animationDelay: `${n * 70}ms` }}>

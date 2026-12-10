@@ -431,6 +431,8 @@ export default function AdminPage() {
   const [pnlNote, setPnlNote] = useState('');
   const [pnlBusy, setPnlBusy] = useState(false);
   const [pnlShots, setPnlShots] = useState([]);
+  const [pnlKeep, setPnlKeep] = useState([]);
+  const [editingPnl, setEditingPnl] = useState(null);
   const [pnlShotBusy, setPnlShotBusy] = useState(false);
   const [pnlForm, setPnlForm] = useState({
     trade_date: today(),
@@ -2049,16 +2051,27 @@ export default function AdminPage() {
       setPnlNote('Pick the date of the result.');
       return;
     }
-    if (!pnlShots.length) {
+    const shotCount = pnlShots.length + (editingPnl ? pnlKeep.length : 0);
+    if (!shotCount) {
       setPnlNote('Add at least one screenshot — the result needs proof.');
       return;
     }
     setPnlBusy(true);
     try {
       const res = await adminFetch('/api/admin/pnl', {
-        method: 'POST',
+        method: editingPnl ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...pnlForm, images: pnlShots }),
+        body: JSON.stringify(
+          editingPnl
+            ? {
+                id: editingPnl.id,
+                ...pnlForm,
+                published: editingPnl.published !== false,
+                keep_images: pnlKeep,
+                images: pnlShots,
+              }
+            : { ...pnlForm, images: pnlShots }
+        ),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -2066,11 +2079,56 @@ export default function AdminPage() {
         return;
       }
       flash(data.message || 'Result posted.');
-      setPnlForm({ trade_date: today(), pips: '', profit: '', note: '' });
-      setPnlShots([]);
+      cancelPnlEdit();
       loadPnl();
     } catch {
       setPnlNote('Could not save that result.');
+    } finally {
+      setPnlBusy(false);
+    }
+  }
+
+  function cancelPnlEdit() {
+    setEditingPnl(null);
+    setPnlKeep([]);
+    setPnlShots([]);
+    setPnlForm({ trade_date: today(), pips: '', profit: '', note: '' });
+    setPnlNote('');
+  }
+
+  function startEditPnl(entry) {
+    if (!entry) return;
+    setEditingPnl(entry);
+    setPnlKeep((entry.images || []).map((img) => img.id));
+    setPnlShots([]);
+    setPnlNote('');
+    setPnlForm({
+      trade_date: String(entry.trade_date || '').slice(0, 10),
+      pips: String(entry.pips ?? ''),
+      profit: String(entry.profit ?? ''),
+      note: entry.note || '',
+    });
+    if (typeof document !== 'undefined') {
+      document.querySelector('.admin-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  // hide / show a result on the site without deleting it
+  async function togglePnlPublished(entry) {
+    if (!entry) return;
+    setPnlBusy(true);
+    try {
+      const res = await adminFetch('/api/admin/pnl', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: entry.id, toggle: true, published: entry.published === false }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Could not change that result.');
+      flash(data.message || 'Done.');
+      loadPnl();
+    } catch (err) {
+      flash(null, err.message);
     } finally {
       setPnlBusy(false);
     }
@@ -5856,7 +5914,20 @@ export default function AdminPage() {
 
                   <form onSubmit={savePnl}>
                     <div className="form-section">
-                      <span>Add a result</span>
+                      <span>
+                        {editingPnl
+                          ? `Editing the ${editingPnl.trade_date || 'saved'} result`
+                          : 'Add a result'}
+                      </span>
+                      {editingPnl && (
+                        <button
+                          type="button"
+                          className="btn btn-glass btn-sm"
+                          onClick={cancelPnlEdit}
+                        >
+                          Cancel edit
+                        </button>
+                      )}
                     </div>
 
                     <div className="pnl-form-grid">
@@ -5913,7 +5984,10 @@ export default function AdminPage() {
                     </div>
 
                     <div className="form-section">
-                      <span>Screenshots ({pnlShots.length}/8)</span>
+                      <span>
+                        Screenshots ({pnlKeep.length + pnlShots.length}
+                        /8)
+                      </span>
                     </div>
 
                     <div className="pnl-shot-picker">
@@ -5932,6 +6006,27 @@ export default function AdminPage() {
                         <b>{pnlShotBusy ? 'Reading…' : 'Add screenshots'}</b>
                         <em>JPG, PNG or WebP · up to 8 · resized on your device</em>
                       </label>
+
+                      {editingPnl &&
+                        (editingPnl.images || [])
+                          .filter((img) => pnlKeep.includes(img.id))
+                          .map((img) => (
+                            <span className="pnl-shot-thumb is-kept" key={img.id}>
+                              <img src={img.url} alt="" />
+                              <button
+                                type="button"
+                                className="pnl-shot-del"
+                                onClick={() => setPnlKeep((list) => list.filter((id) => id !== img.id))}
+                                aria-label="Remove this screenshot"
+                                title="Remove on save"
+                              >
+                                <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                                  <path d="M4 4l8 8M12 4l-8 8" />
+                                </svg>
+                              </button>
+                              <span className="pnl-shot-tag">saved</span>
+                            </span>
+                          ))}
 
                       {pnlShots.map((shot, i) => (
                         <span className="pnl-shot-thumb" key={`${i}-${shot.length}`}>
@@ -5952,18 +6047,24 @@ export default function AdminPage() {
 
                     <div className="pnl-form-actions">
                       <button className="btn btn-primary btn-sm" disabled={pnlBusy || pnlShotBusy}>
-                        {pnlBusy ? <span className="spinner" /> : 'Post this result'}
+                        {pnlBusy ? (
+                          <span className="spinner" />
+                        ) : editingPnl ? (
+                          'Save changes'
+                        ) : (
+                          'Post this result'
+                        )}
                       </button>
                       <button
                         type="button"
                         className="btn btn-glass btn-sm"
-                        onClick={() => {
+                        onClick={editingPnl ? cancelPnlEdit : () => {
                           setPnlForm({ trade_date: today(), pips: '', profit: '', note: '' });
                           setPnlShots([]);
                           setPnlNote('');
                         }}
                       >
-                        Clear
+                        {editingPnl ? 'Cancel' : 'Clear'}
                       </button>
                     </div>
                   </form>
@@ -5980,7 +6081,10 @@ export default function AdminPage() {
                   ) : (
                     <div className="pnl-admin-list">
                       {pnlEntries.map((entry) => (
-                        <div className="pnl-admin-row" key={entry.id}>
+                        <div
+                          className={`pnl-admin-row${entry.published === false ? ' is-hidden' : ''}`}
+                          key={entry.id}
+                        >
                           <div className="pnl-admin-shots">
                             {(entry.images || []).slice(0, 4).map((img) => (
                               <img key={img.id} src={img.url} alt="" loading="lazy" />
@@ -5990,7 +6094,14 @@ export default function AdminPage() {
                             )}
                           </div>
                           <div className="pnl-admin-copy">
-                            <b>{entry.trade_date || 'No date'}</b>
+                            <b>
+                              {entry.trade_date || 'No date'}
+                              <span
+                                className={`pnl-state${entry.published === false ? ' is-hidden' : ''}`}
+                              >
+                                {entry.published === false ? 'Hidden' : 'Showing'}
+                              </span>
+                            </b>
                             <span>
                               {Number(entry.pips) > 0 ? '+' : ''}
                               {Number(entry.pips) || 0} pips ·{' '}
@@ -5999,13 +6110,34 @@ export default function AdminPage() {
                             </span>
                             {entry.note && <em>{entry.note}</em>}
                           </div>
-                          <button
-                            className="btn btn-danger btn-sm"
-                            onClick={() => deletePnl(entry)}
-                            disabled={pnlBusy}
-                          >
-                            Delete
-                          </button>
+                          <div className="pnl-admin-actions">
+                            <button
+                              className="btn btn-glass btn-sm"
+                              onClick={() => startEditPnl(entry)}
+                              disabled={pnlBusy}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              className="btn btn-glass btn-sm"
+                              onClick={() => togglePnlPublished(entry)}
+                              disabled={pnlBusy}
+                              title={
+                                entry.published === false
+                                  ? 'Show this result on the site again'
+                                  : 'Hide this result from the site'
+                              }
+                            >
+                              {entry.published === false ? 'Show' : 'Hide'}
+                            </button>
+                            <button
+                              className="btn btn-danger btn-sm"
+                              onClick={() => deletePnl(entry)}
+                              disabled={pnlBusy}
+                            >
+                              Delete
+                            </button>
+                          </div>
                         </div>
                       ))}
                     </div>

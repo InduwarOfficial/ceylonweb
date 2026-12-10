@@ -18478,3 +18478,195 @@ section[id].is-arrived {
     width: calc(50% - 5px);
   }
 }
+
+/* ---- ROUND 62: five results to a row, and every screenshot blurred ---- */
+.pnl-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.pnl-grid .pnl-card {
+  padding: 14px;
+  gap: 10px;
+  border-radius: 16px;
+}
+
+.pnl-grid .pnl-money b {
+  font-size: 24px;
+}
+
+.pnl-grid .pnl-shot {
+  height: 62px;
+  border-radius: 10px;
+}
+
+.pnl-grid .pnl-shots {
+  gap: 6px;
+  min-height: 62px;
+}
+
+.pnl-grid .pnl-date {
+  font-size: 11.5px;
+}
+
+.pnl-grid .pnl-pips {
+  font-size: 10px;
+  padding: 3px 8px;
+}
+
+.pnl-grid .pnl-open {
+  font-size: 11.5px;
+}
+
+.pnl-grid .pnl-note {
+  font-size: 11.5px;
+  -webkit-line-clamp: 1;
+}
+
+.pnl-shot.is-blur {
+  flex: 1 1 0;
+}
+
+.pnl-lock {
+  font-size: 10.5px;
+  gap: 5px;
+}
+
+@media (max-width: 1240px) {
+  .pnl-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1020px) {
+  .pnl-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 780px) {
+  .pnl-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pnl-grid .pnl-money b {
+    font-size: 22px;
+  }
+}
+
+@media (max-width: 520px) {
+  .pnl-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pnl-grid .pnl-shot {
+    height: 76px;
+  }
+}
+
+/* ---- ROUND 62: hidden state + per-row actions in the console ---- */
+.pnl-admin-row.is-hidden {
+  background: #fbfbfc;
+  border-style: dashed;
+}
+
+.pnl-admin-row.is-hidden .pnl-admin-shots img {
+  opacity: 0.55;
+}
+
+.pnl-state {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  vertical-align: 1px;
+  color: #106c43;
+  background: rgba(31, 157, 99, 0.12);
+}
+
+.pnl-state.is-hidden {
+  color: #8a6508;
+  background: rgba(212, 175, 55, 0.18);
+}
+
+.pnl-admin-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.pnl-shot-thumb.is-kept {
+  outline: 2px solid rgba(31, 157, 99, 0.45);
+  outline-offset: 1px;
+}
+
+.pnl-shot-tag {
+  position: absolute;
+  left: 5px;
+  bottom: 5px;
+  padding: 1px 6px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  color: #0b1220;
+  background: rgba(74, 222, 155, 0.92);
+}
+
+.form-section .btn {
+  margin-left: auto;
+}
+
+@media (max-width: 640px) {
+  .pnl-admin-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+
+/* one clean lock label over the whole blurred strip */
+.pnl-shots-lock {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #f2e9d2;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.65);
+  background: rgba(8, 8, 10, 0.34);
+  border-radius: 12px;
+  -webkit-backdrop-filter: blur(1.5px);
+  backdrop-filter: blur(1.5px);
+  pointer-events: none;
+}
+
+.pnl-grid .pnl-shots-lock {
+  font-size: 10.5px;
+  border-radius: 10px;
+}
+
+.pnl-card-top {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.pnl-grid .pnl-pips {
+  font-size: 9.5px;
+  letter-spacing: 0.02em;
+  padding: 3px 7px;
+}
+
+@media (max-width: 520px) {
+  .pnl-shots-lock {
+    font-size: 12px;
+  }
+}
