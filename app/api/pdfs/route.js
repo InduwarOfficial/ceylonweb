@@ -5,6 +5,7 @@ export const revalidate = 0;
 import { NextResponse } from 'next/server';
 import { getMemberSession } from '../../../lib/auth';
 import { getSupabaseAdmin } from '../../../lib/supabase';
+import { checkEmailAccess } from '../../../lib/memberAccess';
 
 // The PDFs a signed-in member is allowed to see: the admin can send a file to
 // existing members, to new members, or to both.
@@ -14,6 +15,19 @@ export async function GET(request) {
 
   try {
     const supabase = getSupabaseAdmin();
+
+    // ROUND 60 — an unconfirmed email keeps the library shut
+    const access = await checkEmailAccess(supabase, session.memberId);
+    if (access.locked) {
+      return NextResponse.json({
+        pdfs: [],
+        total: 0,
+        locked: true,
+        reason: 'email_unverified',
+        email: access.email,
+        message: access.message,
+      });
+    }
 
     const { data: member } = await supabase
       .from('members')

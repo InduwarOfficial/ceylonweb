@@ -1003,6 +1003,73 @@ export default function AdminPage() {
     }
   }
 
+  // ROUND 60 — delete straight from the list, without opening the chat first
+  async function deleteChat(session) {
+    if (!session) return;
+    const closed = session.status === 'closed';
+    if (
+      !confirm(
+        closed
+          ? `Delete the closed chat with ${session.name || 'this visitor'} and all of its messages? This cannot be undone.`
+          : `Delete the open chat with ${session.name || 'this visitor'}? The visitor loses the whole conversation and this cannot be undone.`
+      )
+    )
+      return;
+    setChatBusy(true);
+    try {
+      const res = await adminFetch('/api/admin/livechat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'delete', id: session.id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Could not delete that chat.');
+      if (activeChat?.id === session.id) {
+        setActiveChat(null);
+        setChatMessages([]);
+      }
+      flash(data.message || 'Chat deleted.');
+      loadChats();
+    } catch (err) {
+      flash(null, err.message);
+    } finally {
+      setChatBusy(false);
+    }
+  }
+
+  async function deleteClosedChats() {
+    const closed = chats.filter((c) => c.status === 'closed');
+    if (!closed.length) return;
+    if (
+      !confirm(
+        `Delete ${closed.length} closed chat${closed.length === 1 ? '' : 's'} and all of their messages? This cannot be undone.`
+      )
+    )
+      return;
+    setChatBusy(true);
+    let gone = 0;
+    try {
+      for (const c of closed) {
+        const res = await adminFetch('/api/admin/livechat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'delete', id: c.id }),
+        });
+        if (res.ok) gone += 1;
+      }
+      if (activeChat?.status === 'closed') {
+        setActiveChat(null);
+        setChatMessages([]);
+      }
+      flash(`${gone} closed chat${gone === 1 ? '' : 's'} deleted.`);
+      loadChats();
+    } catch (err) {
+      flash(null, err.message);
+    } finally {
+      setChatBusy(false);
+    }
+  }
+
   async function chatAction(action) {
     if (!activeChat) return;
     if (
@@ -4563,19 +4630,36 @@ export default function AdminPage() {
                   <div className="lc-admin">
                     <div className="lc-admin-list">
                       <div className="lc-admin-list-head">
-                        <span>{chats.length} conversation{chats.length === 1 ? '' : 's'}</span>
-                        <button className="btn btn-glass btn-sm" onClick={loadChats}>
-                          Refresh
-                        </button>
+                        <span>
+                          {chats.length} chat{chats.length === 1 ? '' : 's'}
+                        </span>
+                        <div className="lc-head-actions">
+                          {chats.some((c) => c.status === 'closed') && (
+                            <button
+                              className="btn btn-danger btn-sm"
+                              onClick={deleteClosedChats}
+                              disabled={chatBusy}
+                              title="Delete every closed chat and its messages"
+                            >
+                              Delete closed
+                            </button>
+                          )}
+                          <button className="btn btn-glass btn-sm" onClick={loadChats}>
+                            Refresh
+                          </button>
+                        </div>
                       </div>
 
                       {chats.length === 0 ? (
                         <div className="lc-empty">No live chats yet.</div>
                       ) : (
                         chats.map((c) => (
-                          <button
+                          <div
                             key={c.id}
-                            className={`lc-session${activeChat?.id === c.id ? ' is-active' : ''}`}
+                            className={`lc-session-row${activeChat?.id === c.id ? ' is-active' : ''}`}
+                          >
+                          <button
+                            className={`lc-session${activeChat?.id === c.id ? ' is-active' : ''}${c.status === 'closed' ? ' is-closed' : ''}`}
                             onClick={() => openChat(c.id)}
                           >
                             <span className="lc-session-top">
@@ -4590,6 +4674,23 @@ export default function AdminPage() {
                               {new Date(c.updated_at || c.created_at).toLocaleString()}
                             </span>
                           </button>
+                          <button
+                            type="button"
+                            className="lc-row-del"
+                            onClick={() => deleteChat(c)}
+                            disabled={chatBusy}
+                            title={
+                              c.status === 'closed'
+                                ? 'Delete this closed chat'
+                                : 'Delete this chat'
+                            }
+                            aria-label={`Delete chat with ${c.name || 'visitor'}`}
+                          >
+                            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <path d="M2.8 4.4h10.4M6.3 4.4V3.2a.9.9 0 0 1 .9-.9h1.6a.9.9 0 0 1 .9.9v1.2M4.3 4.4l.6 8a1 1 0 0 0 1 .9h4.2a1 1 0 0 0 1-.9l.6-8" />
+                            </svg>
+                          </button>
+                          </div>
                         ))
                       )}
                     </div>

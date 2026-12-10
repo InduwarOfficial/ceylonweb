@@ -1,7 +1,8 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import Navbar from '../../components/Navbar';
+import EmailGateCard from '../../components/EmailGateCard';
 import Footer from '../../components/Footer';
 import AuthModal from '../../components/AuthModal';
 import LiveChat from '../../components/LiveChat';
@@ -49,6 +50,8 @@ export default function LessonsPage() {
   const [authMode, setAuthMode] = useState('signin');
 
   const [lessons, setLessons] = useState([]);
+  // ROUND 60 — set when the API says the email is not confirmed yet
+  const [gate, setGate] = useState({ locked: false, email: '' });
   const [openLesson, setOpenLesson] = useState(null);
   const [thread, setThread] = useState([]);
   const [threadBusy, setThreadBusy] = useState(false);
@@ -71,13 +74,20 @@ export default function LessonsPage() {
       .finally(() => setChecking(false));
   }, []);
 
-  useEffect(() => {
-    if (!member) return;
-    fetch('/api/lessons')
+  const loadLessons = useCallback(() => {
+    if (!member) return Promise.resolve();
+    return fetch('/api/lessons')
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setLessons(d?.lessons || []))
+      .then((d) => {
+        setLessons(d?.lessons || []);
+        setGate({ locked: !!d?.locked, email: d?.email || member?.email || '' });
+      })
       .catch(() => {});
   }, [member]);
+
+  useEffect(() => {
+    loadLessons();
+  }, [loadLessons]);
 
   async function loadThread(lessonId) {
     setThreadBusy(true);
@@ -170,7 +180,11 @@ export default function LessonsPage() {
         <div className="container">
           <SectionBar
             label="Lessons"
-            meta={`${lessons.length} video${lessons.length === 1 ? '' : 's'} · members only`}
+            meta={
+              gate.locked
+                ? 'Confirm your email · members only'
+                : `${lessons.length} video${lessons.length === 1 ? '' : 's'} · members only`
+            }
           />
           <h1>
             Learn with us,
@@ -218,6 +232,12 @@ export default function LessonsPage() {
               Sign in
             </button>
           </div>
+        ) : gate.locked ? (
+          <EmailGateCard
+            what="lessons"
+            email={gate.email}
+            onVerified={() => loadLessons()}
+          />
         ) : lessons.length === 0 ? (
           <div className="lessons-empty">
             <span className="lessons-empty-icon" aria-hidden="true">

@@ -4,6 +4,7 @@ export const revalidate = 0;
 import { NextResponse } from 'next/server';
 import { getMemberSession } from '../../../lib/auth';
 import { getSupabaseAdmin } from '../../../lib/supabase';
+import { checkEmailAccess } from '../../../lib/memberAccess';
 
 // Members-only: the published lessons for the member asking. A lesson can be
 // sent to new members, to existing members, or to both — the admin picks.
@@ -12,6 +13,21 @@ export async function GET(request) {
 
   try {
     const supabase = getSupabaseAdmin();
+
+    // ROUND 60 — an unconfirmed email keeps the library shut
+    if (session) {
+      const access = await checkEmailAccess(supabase, session.memberId);
+      if (access.locked) {
+        return NextResponse.json({
+          lessons: [],
+          total: 0,
+          locked: true,
+          reason: 'email_unverified',
+          email: access.email,
+          message: access.message,
+        });
+      }
+    }
 
     // which kind of member is asking? no session -> show the common ones only
     let type = '';

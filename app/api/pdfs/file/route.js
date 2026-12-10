@@ -5,6 +5,7 @@ export const revalidate = 0;
 import { NextResponse } from 'next/server';
 import { getMemberSession } from '../../../../lib/auth';
 import { getSupabaseAdmin } from '../../../../lib/supabase';
+import { checkEmailAccess } from '../../../../lib/memberAccess';
 
 // Streams one PDF to a signed-in member. The file stays inside the site: the
 // browser opens it in the built-in viewer, and ?download=1 saves it instead.
@@ -19,6 +20,15 @@ export async function GET(request) {
 
   try {
     const supabase = getSupabaseAdmin();
+
+    // ROUND 60 — no confirmed email, no file
+    const access = await checkEmailAccess(supabase, session.memberId);
+    if (access.locked) {
+      return NextResponse.json(
+        { error: access.message, locked: true, reason: 'email_unverified' },
+        { status: 403 }
+      );
+    }
 
     let { data: pdf, error } = await supabase
       .from('education_pdfs')

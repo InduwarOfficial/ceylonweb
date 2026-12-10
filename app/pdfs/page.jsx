@@ -1,7 +1,8 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import Navbar from '../../components/Navbar';
+import EmailGateCard from '../../components/EmailGateCard';
 import Footer from '../../components/Footer';
 import AuthModal from '../../components/AuthModal';
 import LiveChat from '../../components/LiveChat';
@@ -20,6 +21,8 @@ export default function PdfLibraryPage() {
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState('signin');
   const [pdfs, setPdfs] = useState([]);
+  // ROUND 60 — set when the API says the email is not confirmed yet
+  const [gate, setGate] = useState({ locked: false, email: '' });
   const [query, setQuery] = useState('');
 
   function openAuth(mode) {
@@ -35,13 +38,20 @@ export default function PdfLibraryPage() {
       .finally(() => setChecking(false));
   }, []);
 
-  useEffect(() => {
-    if (!member) return;
-    fetch('/api/pdfs')
+  const loadPdfs = useCallback(() => {
+    if (!member) return Promise.resolve();
+    return fetch('/api/pdfs')
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setPdfs(d?.pdfs || []))
+      .then((d) => {
+        setPdfs(d?.pdfs || []);
+        setGate({ locked: !!d?.locked, email: d?.email || member?.email || '' });
+      })
       .catch(() => {});
   }, [member]);
+
+  useEffect(() => {
+    loadPdfs();
+  }, [loadPdfs]);
 
   // Opening a PDF clears its "new" dot — and it stays cleared until the admin
   // uploads something newer.
@@ -70,7 +80,11 @@ export default function PdfLibraryPage() {
         <div className="container">
           <SectionBar
             label="PDF Library"
-            meta={`${pdfs.length} file${pdfs.length === 1 ? '' : 's'} · members only`}
+            meta={
+              gate.locked
+                ? 'Confirm your email · members only'
+                : `${pdfs.length} file${pdfs.length === 1 ? '' : 's'} · members only`
+            }
           />
           <h1>
             Read it.
@@ -126,6 +140,12 @@ export default function PdfLibraryPage() {
               Sign in
             </button>
           </div>
+        ) : gate.locked ? (
+          <EmailGateCard
+            what="PDF library"
+            email={gate.email}
+            onVerified={() => loadPdfs()}
+          />
         ) : shown.length === 0 ? (
           <div className="pdfs-empty">
             <span className="pdfs-empty-icon" aria-hidden="true">

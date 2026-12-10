@@ -5,6 +5,7 @@ export const revalidate = 0;
 import { NextResponse } from 'next/server';
 import { getMemberSession } from '../../../../lib/auth';
 import { getSupabaseAdmin } from '../../../../lib/supabase';
+import { checkEmailAccess } from '../../../../lib/memberAccess';
 
 // A member's own conversation for one lesson: their question, the team's
 // answers, and anything the member added afterwards — read as one comment
@@ -18,6 +19,16 @@ export async function GET(request) {
 
   try {
     const supabase = getSupabaseAdmin();
+
+    // ROUND 60 — the thread lives inside the lesson, so it is gated too
+    const access = await checkEmailAccess(supabase, session.memberId);
+    if (access.locked) {
+      return NextResponse.json(
+        { thread: [], locked: true, reason: 'email_unverified', error: access.message },
+        { status: 403 }
+      );
+    }
+
     const { data: questions, error } = await supabase
       .from('lesson_questions')
       .select('id, body, created_at, lesson_id')
@@ -76,6 +87,15 @@ export async function POST(request) {
       return NextResponse.json({ error: 'That message is too long.' }, { status: 400 });
 
     const supabase = getSupabaseAdmin();
+
+    // ROUND 60 — questions come from members whose email is confirmed
+    const access = await checkEmailAccess(supabase, session.memberId);
+    if (access.locked) {
+      return NextResponse.json(
+        { error: access.message, locked: true, reason: 'email_unverified' },
+        { status: 403 }
+      );
+    }
 
     /* ---- a follow-up comment inside an existing thread ---- */
     if (questionId) {

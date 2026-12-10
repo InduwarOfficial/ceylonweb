@@ -177,6 +177,15 @@ export default function DashboardPage() {
       setVerify((v) => ({ ...v, verified: true }));
       setVerifyNote({ type: 'ok', text: data.message || 'Email verified.' });
       setVerifyCode('');
+      // ROUND 60 — the two libraries were empty, so reload them now
+      fetch('/api/pdfs')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => setPdfs(d?.pdfs || []))
+        .catch(() => {});
+      fetch('/api/lessons')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => setLessons(d?.lessons || []))
+        .catch(() => {});
     } catch {
       setVerifyNote({ type: 'error', text: 'Could not verify right now.' });
     } finally {
@@ -302,6 +311,8 @@ export default function DashboardPage() {
   if (!member) return null;
 
   const approved = member.approval_status === 'approved';
+  // ROUND 60 — lessons + PDFs stay locked until the email is confirmed
+  const gateLocked = verify.checked && verify.enabled && !verify.verified;
 
   return (
     <div className="dashboard-wrap">
@@ -379,7 +390,7 @@ export default function DashboardPage() {
             </span>
             <span className={`dash-hero-state ${approved ? 'is-ok' : 'is-wait'}`}>
               <i />
-              {approved ? 'Account verified' : 'Awaiting verification'}
+              {approved ? 'Account approved' : 'Awaiting approval'}
             </span>
           </div>
 
@@ -485,9 +496,31 @@ export default function DashboardPage() {
           </div>
         </section>
 
+        {/* ---------- ROUND 60: the library needs a confirmed email ---------- */}
+        {gateLocked && (
+          <section className="dash-gate" aria-live="polite">
+            <span className="dash-gate-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="5" y="10.5" width="14" height="9.5" rx="2.5" />
+                <path d="M8.5 10.5V8a3.5 3.5 0 1 1 7 0v2.5" />
+              </svg>
+            </span>
+            <div className="dash-gate-copy">
+              <b>Lessons and PDFs are locked</b>
+              <em>
+                Confirm <strong>{verify.email || member.email}</strong> with the 6 digit code —
+                then both libraries open for you.
+              </em>
+            </div>
+            <a className="btn btn-primary btn-sm" href="#verify">
+              Confirm email
+            </a>
+          </section>
+        )}
+
         {/* ---------- quick links ---------- */}
         <section className="dash-quick" aria-label="Your library">
-          <Link className="dash-quick-tile" href="/lessons">
+          <Link className={`dash-quick-tile${gateLocked ? ' is-gated' : ''}`} href={gateLocked ? '#verify' : '/lessons'}>
             <span className="dash-quick-icon is-lessons" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5V5.5Z" />
@@ -497,14 +530,20 @@ export default function DashboardPage() {
             <span className="dash-quick-copy">
               <small>Learn</small>
               <b>Lessons</b>
-              <em>{lessons.length ? `${lessons.length} video${lessons.length === 1 ? '' : 's'}` : 'Open the library'}</em>
+              <em>
+                {gateLocked
+                  ? 'Confirm email to unlock'
+                  : lessons.length
+                  ? `${lessons.length} video${lessons.length === 1 ? '' : 's'}`
+                  : 'Open the library'}
+              </em>
             </span>
             <svg className="dash-quick-go" viewBox="0 0 16 16" aria-hidden="true">
               <path d="M5.5 10.5 10.5 5.5M6.6 5.5h3.9v3.9" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </Link>
 
-          <Link className="dash-quick-tile" href="/pdfs">
+          <Link className={`dash-quick-tile${gateLocked ? ' is-gated' : ''}`} href={gateLocked ? '#verify' : '/pdfs'}>
             <span className="dash-quick-icon is-pdfs" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M7 3h7l4 4v14H7V3Z" />
@@ -515,7 +554,9 @@ export default function DashboardPage() {
               <small>Read</small>
               <b>PDF library</b>
               <em>
-                {newPdfCount > 0
+                {gateLocked
+                  ? 'Confirm email to unlock'
+                  : newPdfCount > 0
                   ? `${newPdfCount} new handout${newPdfCount === 1 ? '' : 's'}`
                   : 'Up to date'}
               </em>
@@ -559,6 +600,78 @@ export default function DashboardPage() {
             </svg>
           </Link>
         </section>
+
+        {/* ---------- ROUND 60: confirm the email right where the lock is ---------- */}
+        {verify.checked && verify.enabled && !verify.verified && (
+          <section className="dash-section" id="verify">
+            <div className="dash-verify">
+              <span className="dash-verify-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="5.5" width="18" height="13" rx="2.6" />
+                  <path d="m4.6 8 7.4 5.2L19.4 8" />
+                </svg>
+              </span>
+              <div className="dash-verify-copy">
+                <b>Confirm your email address</b>
+                <p>
+                  We sent a 6 digit code to <strong>{verify.email || member.email}</strong>. Type it
+                  below so we know the address is really yours.
+                </p>
+
+                <form className="dash-verify-form" onSubmit={checkVerifyCode}>
+                  <input
+                    className="dash-verify-code"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    placeholder="123456"
+                    value={verifyCode}
+                    onChange={(e) => setVerifyCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    aria-label="Verification code"
+                  />
+                  <button className="btn btn-primary btn-sm" disabled={!!verifyBusy}>
+                    {verifyBusy === 'check' ? <span className="spinner" /> : 'Verify email'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-glass btn-sm"
+                    onClick={sendVerifyCode}
+                    disabled={!!verifyBusy}
+                  >
+                    {verifyBusy === 'send' ? <span className="spinner" /> : 'Send a new code'}
+                  </button>
+                </form>
+
+                {verifyNote.text && (
+                  <p className={`dash-verify-note ${verifyNote.type === 'ok' ? 'is-ok' : 'is-bad'}`}>
+                    {verifyNote.text}
+                  </p>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* ---------- already verified: a quiet confirmation, not a prompt ---------- */}
+        {verify.checked && verify.enabled && verify.verified && (
+          <section className="dash-section" id="verify">
+            <div className="dash-verify is-ok">
+              <span className="dash-verify-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="m8 12.4 2.6 2.6L16 9.6" />
+                </svg>
+              </span>
+              <div className="dash-verify-copy">
+                <b>Email verified</b>
+                <p>
+                  <strong>{verify.email || member.email}</strong> is confirmed — nothing else to do
+                  here.
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* ---------- security: change your own password ---------- */}
         <section className="dash-section" id="security">
@@ -724,78 +837,6 @@ export default function DashboardPage() {
             </form>
           </div>
         </section>
-
-        {/* ---------- email verification ---------- */}
-        {verify.checked && verify.enabled && !verify.verified && (
-          <section className="dash-section" id="verify">
-            <div className="dash-verify">
-              <span className="dash-verify-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="3" y="5.5" width="18" height="13" rx="2.6" />
-                  <path d="m4.6 8 7.4 5.2L19.4 8" />
-                </svg>
-              </span>
-              <div className="dash-verify-copy">
-                <b>Confirm your email address</b>
-                <p>
-                  We sent a 6 digit code to <strong>{verify.email || member.email}</strong>. Type it
-                  below so we know the address is really yours.
-                </p>
-
-                <form className="dash-verify-form" onSubmit={checkVerifyCode}>
-                  <input
-                    className="dash-verify-code"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    maxLength={6}
-                    placeholder="123456"
-                    value={verifyCode}
-                    onChange={(e) => setVerifyCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    aria-label="Verification code"
-                  />
-                  <button className="btn btn-primary btn-sm" disabled={!!verifyBusy}>
-                    {verifyBusy === 'check' ? <span className="spinner" /> : 'Verify email'}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-glass btn-sm"
-                    onClick={sendVerifyCode}
-                    disabled={!!verifyBusy}
-                  >
-                    {verifyBusy === 'send' ? <span className="spinner" /> : 'Send a new code'}
-                  </button>
-                </form>
-
-                {verifyNote.text && (
-                  <p className={`dash-verify-note ${verifyNote.type === 'ok' ? 'is-ok' : 'is-bad'}`}>
-                    {verifyNote.text}
-                  </p>
-                )}
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* ---------- already verified: a quiet confirmation, not a prompt ---------- */}
-        {verify.checked && verify.enabled && verify.verified && (
-          <section className="dash-section" id="verify">
-            <div className="dash-verify is-ok">
-              <span className="dash-verify-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="m8 12.4 2.6 2.6L16 9.6" />
-                </svg>
-              </span>
-              <div className="dash-verify-copy">
-                <b>Email verified</b>
-                <p>
-                  <strong>{verify.email || member.email}</strong> is confirmed — nothing else to do
-                  here.
-                </p>
-              </div>
-            </div>
-          </section>
-        )}
 
         {/* ---------- events ---------- */}
         <section className="dash-section" id="events">
