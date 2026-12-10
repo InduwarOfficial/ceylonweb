@@ -5,7 +5,8 @@ export const revalidate = 0;
 import { NextResponse } from 'next/server';
 import { getMemberSession } from '../../../../lib/auth';
 import { getSupabaseAdmin } from '../../../../lib/supabase';
-import { sendVerifyCode } from '../../../../lib/mailer';
+import { sendVerifyCode, sendVerifiedEmail } from '../../../../lib/mailer';
+import { randomInt } from 'crypto';
 
 /*
   ROUND 53 — email verification for members.
@@ -15,7 +16,24 @@ import { sendVerifyCode } from '../../../../lib/mailer';
 */
 
 function newCode() {
-  return String(Math.floor(100000 + Math.random() * 900000));
+  // a real random number, not Math.random
+  return String(randomInt(100000, 1000000));
+}
+
+// turns a raw database/sending failure into something the member can act on
+function explain(err) {
+  const msg = String((err && err.message) || err || '');
+  if (/relation .*member_verifications.* does not exist|42P01/i.test(msg))
+    return 'Email verification is not set up yet. Run supabase/INSTALL-ALL.sql once in Supabase.';
+  if (/gen_random_uuid|42883/i.test(msg))
+    return 'The database needs the pgcrypto extension. Run supabase/INSTALL-ALL.sql again.';
+  if (/email_verified/i.test(msg))
+    return 'The members table is missing the email_verified column. Run supabase/INSTALL-ALL.sql.';
+  if (/duplicate key|23505/i.test(msg))
+    return 'A code was just created. Wait a second and press Send a new code again.';
+  if (/permission|42501/i.test(msg))
+    return 'The site cannot write to the database. Check SUPABASE_SERVICE_ROLE_KEY on Vercel.';
+  return 'Could not finish that just now. Please try again in a moment.';
 }
 
 async function loadMember(supabase, memberId) {
@@ -95,7 +113,8 @@ export async function POST(request) {
             { status: 500 }
           );
         }
-        throw error;
+        console.error('[member/verify] insert failed:', error.message);
+        return NextResponse.json({ error: explain(error) }, { status: 500 });
       }
 
       const sent = await sendVerifyCode({
@@ -108,9 +127,10 @@ export async function POST(request) {
       if (!sent.sent) {
         return NextResponse.json(
           {
-            error:
-              sent.reason ||
-              'The code was created but the email could not be sent. Check Admin → Email.',
+            error: sent.reason
+              ? `The code was created but the email could not be sent — ${sent.reason}`
+              : 'The code was created but the email could not be sent. Check Admin → Email.',
+            email_failed: true,
           },
           { status: 502 }
         );
@@ -145,7 +165,8 @@ export async function POST(request) {
           { status: 500 }
         );
       }
-      throw readErr;
+      console.error('[member/verify] read failed:', readErr.message);
+      return NextResponse.json({ error: explain(readErr) }, { status: 500 });
     }
 
     const live = (rows || []).filter(
@@ -186,16 +207,26 @@ export async function POST(request) {
         .eq('id', member.id);
       saveErr = retry.error;
     }
-    if (saveErr) throw saveErr;
+    if (saveErr) {
+      console.error('[member/verify] save failed:', saveErr.message);
+      return NextResponse.json({ error: explain(saveErr) }, { status: 500 });
+    }
+
+    // the "you are confirmed" email — never let it block the verification
+    try {
+      await sendVerifiedEmail({ to: member.email, name: member.name });
+    } catch (err) {
+      console.error('[member/verify] confirmed email failed:', err?.message || err);
+    }
 
     return NextResponse.json({
       success: true,
       verified: true,
-      message: 'Email verified — thank you.',
+      message: 'Email verified — a confirmation email is on its way.',
     });
   } catch (e) {
     console.error('[member/verify] POST error:', e?.message || e);
-    return NextResponse.json({ error: 'Could not verify right now. Please try again.' }, { status: 500 });
+    return NextResponse.json({ error: explain(e) }, { status: 500 });
   }
 }
 

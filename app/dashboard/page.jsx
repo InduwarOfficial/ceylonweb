@@ -129,7 +129,13 @@ export default function DashboardPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setVerifyNote({ type: 'error', text: data.error || 'Could not send the code.' });
+        setVerifyNote({
+          type: 'error',
+          text:
+            data.email_failed
+              ? `${data.error} Ask the admin to press Send test in Admin → Email, then try again.`
+              : data.error || 'Could not send the code.',
+        });
         return;
       }
       setVerifyNote({ type: 'ok', text: data.message || 'Code sent — check your inbox.' });

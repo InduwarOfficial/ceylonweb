@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getSupabaseAdmin, PLATFORMS } from '../../../../lib/supabase';
 import { hashPassword } from '../../../../lib/auth';
 import { sendAdminNotification, sendVerifyCode } from '../../../../lib/mailer';
+import { randomInt } from 'crypto';
 
 /* Sri Lankan numbers only, in the two shapes people actually type:
      0771234567      → nine digits after the leading 0
@@ -272,7 +273,7 @@ async function startVerification(supabase, member, country) {
     }
 
     const minutes = Math.min(180, Math.max(5, parseInt(settings?.verify_minutes || '30', 10) || 30));
-    const code = String(Math.floor(100000 + Math.random() * 900000));
+    const code = String(randomInt(100000, 1000000));
 
     const { error } = await supabase.from('member_verifications').insert({
       member_id: member.id,
