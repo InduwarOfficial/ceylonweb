@@ -30,6 +30,19 @@ function niceDate(value) {
   return SHORT_DATE.format(date).replace(/ /g, ' ');
 }
 
+const SHORT_DATE_UP = new Intl.DateTimeFormat('en-GB', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+});
+
+function dateUpper(value) {
+  if (!value) return '—';
+  const date = new Date(`${String(value).slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return SHORT_DATE_UP.format(date).replace(/ /g, ' ').toUpperCase();
+}
+
 function money(value) {
   const n = Number(value) || 0;
   return n.toLocaleString('en-US', {
@@ -130,15 +143,20 @@ export default function PnlSection({ onNeedsAuth, member }) {
             <div className="pnl-totals">
               <div className="pnl-total">
                 <small>Results posted</small>
-                <b>{data.entries.length}</b>
+                <b>{String(data.entries.length).padStart(2, '0')}</b>
               </div>
               <div className="pnl-total">
                 <small>Pips in total</small>
-                <b className="is-gold">{money(data.total_pips)}</b>
+                <b className="is-gold">
+                  {data.total_pips > 0 ? '+' : ''}
+                  {money(data.total_pips)}
+                </b>
               </div>
               <div className="pnl-total">
-                <small>Profit on 0.01 lot</small>
-                <b className="is-green">{money(data.total_profit)}</b>
+                <small>Profit · 0.01 lot</small>
+                <b className="is-green">
+                  {data.total_profit > 0 ? '+' : ''}${money(Math.abs(data.total_profit))}
+                </b>
               </div>
             </div>
           </Reveal>
@@ -173,18 +191,19 @@ export default function PnlSection({ onNeedsAuth, member }) {
                   }
                 >
                   <span className="pnl-card-top">
-                    <span className="pnl-date">{niceDate(entry.trade_date)}</span>
+                    <span className="pnl-date">{dateUpper(entry.trade_date)}</span>
                     <span className={`pnl-pips${entry.pips < 0 ? ' is-down' : ''}`}>
-                      {entry.pips > 0 ? '+' : ''}
-                      {money(entry.pips)} pips
+                      <b>{entry.pips > 0 ? '+' : entry.pips < 0 ? '−' : ''}{money(Math.abs(entry.pips))}</b>
+                      <em>pips</em>
                     </span>
                   </span>
 
                   <span className="pnl-money">
-                    <small>Profit on 0.01 lot</small>
+                    <small>Profit · 0.01 lot</small>
                     <b className={entry.profit < 0 ? 'is-down' : ''}>
-                      {entry.profit > 0 ? '+' : ''}
-                      {money(entry.profit)}
+                      <span className="pnl-sign">{entry.profit < 0 ? '−' : '+'}</span>
+                      <span className="pnl-amount">{money(Math.abs(entry.profit))}</span>
+                      <span className="pnl-unit">usd</span>
                     </b>
                   </span>
 
@@ -218,7 +237,9 @@ export default function PnlSection({ onNeedsAuth, member }) {
                   {entry.note && <span className="pnl-note">{entry.note}</span>}
 
                   <span className="pnl-open">
-                    {locked ? 'Sign in to open' : `${count} screenshot${count === 1 ? '' : 's'}`}
+                    {locked
+                      ? 'Sign in to open'
+                      : `${count} screenshot${count === 1 ? '' : 's'}`}
                     <svg viewBox="0 0 16 16" aria-hidden="true">
                       <path
                         d="M3 8h9.2M8.6 4.2 12.6 8l-4 3.8"
@@ -260,10 +281,10 @@ export default function PnlSection({ onNeedsAuth, member }) {
                 <div>
                   <b>{niceDate(active.trade_date)}</b>
                   <span>
-                    {active.pips > 0 ? '+' : ''}
-                    {money(active.pips)} pips ·{' '}
-                    {active.profit > 0 ? '+' : ''}
-                    {money(active.profit)} on 0.01 lot
+                    {active.pips > 0 ? '+' : active.pips < 0 ? '−' : ''}
+                    {money(Math.abs(active.pips))} pips ·{' '}
+                    {active.profit > 0 ? '+' : active.profit < 0 ? '−' : ''}$
+                    {money(Math.abs(active.profit))} on 0.01 lot
                   </span>
                 </div>
                 <button className="pnl-viewer-x" onClick={close} aria-label="Close">

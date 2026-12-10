@@ -18670,3 +18670,179 @@ section[id].is-arrived {
     font-size: 12px;
   }
 }
+
+/* ==========================================================================
+   ROUND 63 — the PNL numbers, typeset like a trading terminal
+   ========================================================================== */
+.pnl-section {
+  --pnl-num: "tnum" 1, "zero" 1, "ss01" 1;
+}
+
+.pnl-card,
+.pnl-total,
+.pnl-viewer-head {
+  font-feature-settings: var(--pnl-num);
+}
+
+.pnl-date {
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  font-size: 10.5px;
+  font-weight: 650;
+  color: #c9c9d0;
+}
+
+.pnl-pips {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 3px 8px 3px 9px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, rgba(240, 213, 133, 0.95), rgba(212, 175, 55, 0.92));
+  color: #20180a;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+.pnl-pips b {
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+
+.pnl-pips em {
+  font-style: normal;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  opacity: 0.66;
+}
+
+.pnl-pips.is-down {
+  background: linear-gradient(180deg, rgba(255, 154, 154, 0.95), rgba(226, 85, 85, 0.92));
+  color: #2b0808;
+}
+
+.pnl-money {
+  gap: 4px;
+}
+
+.pnl-money small {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #6f6f77;
+}
+
+.pnl-money b {
+  display: flex;
+  align-items: baseline;
+  gap: 1px;
+  font-size: 27px;
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  color: #4ade9b;
+  font-variant-numeric: tabular-nums;
+}
+
+.pnl-money .pnl-sign {
+  font-size: 0.52em;
+  font-weight: 700;
+  letter-spacing: 0;
+  opacity: 0.8;
+  margin-right: 0;
+  transform: translateY(-0.34em);
+  align-self: flex-start;
+}
+
+.pnl-money .pnl-amount {
+  letter-spacing: -0.05em;
+}
+
+.pnl-money .pnl-unit {
+  margin-left: 5px;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #6f6f77;
+  align-self: flex-end;
+  transform: translateY(-2px);
+}
+
+.pnl-money b.is-down {
+  color: #ff7b7b;
+}
+
+.pnl-open {
+  color: #9a9aa2;
+  font-weight: 550;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.pnl-card:hover .pnl-open {
+  color: #e8c25a;
+}
+
+.pnl-open svg {
+  width: 12px;
+  height: 12px;
+}
+
+.pnl-note {
+  font-size: 11.5px;
+  letter-spacing: 0.005em;
+  color: #86868d;
+}
+
+.pnl-total small {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.pnl-total b {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+}
+
+.pnl-viewer-head b {
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  font-size: 12px;
+}
+
+.pnl-viewer-head span {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+.pnl-grid .pnl-date {
+  font-size: 10px;
+  letter-spacing: 0.05em;
+}
+
+.pnl-grid .pnl-money b {
+  font-size: 23px;
+}
+
+.pnl-grid .pnl-pips b {
+  font-size: 10.5px;
+}
+
+.pnl-dots {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 520px) {
+  .pnl-money b {
+    font-size: 25px;
+  }
+  .pnl-date {
+    font-size: 10.5px;
+  }
+}
